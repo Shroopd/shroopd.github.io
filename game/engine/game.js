@@ -34,6 +34,8 @@ export class Game {
   setInput(text) {
     if (this.#ended) return;
     this.#input = text;
+    const winner = this.#open.find((p) => p.text === this.#input);
+    if (winner) this.#commit(winner);
   }
 
   view() {
@@ -75,6 +77,14 @@ export class Game {
           this.#passage = op.name;
           this.#pc++;
           break;
+        case 'prompt':
+          if (!this.#open.some((p) => p.id === op.id)) this.#open.push(op);
+          this.#pc++;
+          break;
+        case 'close':
+          this.#open = this.#open.filter((p) => p.id !== op.id);
+          this.#pc++;
+          break;
         case 'wait':
           this.#waiting = true;
           break;
@@ -83,11 +93,23 @@ export class Game {
           break;
         case 'end':
           this.#ended = true;
+          this.#open = [];
           break;
         default:
           throw new Error(`Unhandled op kind "${op.kind}"`);
       }
     }
+  }
+
+  // A match: clear the input, close every open prompt, drop the unrevealed
+  // text and continue from the destination.
+  #commit(prompt) {
+    this.#input = '';
+    this.#open = [];
+    this.#waiting = false;
+    this.#budget = 0;
+    this.#goToOp(this.#program.passages.get(prompt.destination));
+    this.#run();
   }
 
   // Moves the reveal to an op, dropping whatever was left of the current one.

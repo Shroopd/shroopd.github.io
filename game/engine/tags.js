@@ -36,6 +36,25 @@ export const TAGS = {
     return op;
   },
 
+  // {prompt id "text" -> destination setting...}
+  prompt(args) {
+    const [id, text, arrow, destination, ...settings] = args;
+    const op = { kind: 'prompt', id: expectName(id, 'prompt id') };
+    if (!text || text.type !== 'string') throw malformed('prompt text must be in double quotes');
+    op.text = text.value;
+    if (!arrow || arrow.type !== 'arrow') throw malformed('expected -> before the destination');
+    op.destination = expectName(destination, 'destination passage name');
+    for (const setting of settings) applyPromptSetting(op, setting);
+    return op;
+  },
+
+  close(args) {
+    const [id, ...rest] = args;
+    const op = { kind: 'close', id: expectName(id, 'prompt id') };
+    noMore(rest);
+    return op;
+  },
+
   dt(args) {
     const [value, ...rest] = args;
     noMore(rest);
@@ -50,6 +69,19 @@ export const TAGS = {
     return { kind: 'rate', charsPerSecond };
   },
 };
+
+// Optional prompt settings, written `key=value` after the destination. Each
+// entry checks its value and stores it on the prompt op.
+const PROMPT_SETTINGS = {};
+
+function applyPromptSetting(op, token) {
+  const match = token.type === 'word' && /^([a-z]+)=(.*)$/.exec(token.value);
+  if (!match) throw malformed('unexpected text after the destination');
+  const [, key, value] = match;
+  const setting = PROMPT_SETTINGS[key];
+  if (!setting) throw malformed(`unknown prompt setting "${key}"`);
+  setting(op, value);
+}
 
 function expectName(token, what) {
   if (!token || token.type !== 'word' || !NAME.test(token.value)) {
