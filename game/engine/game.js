@@ -20,7 +20,10 @@ export class Game {
   #multiplier = 1; // scales every authored duration
   #prose = '';
   #input = '';
-  #open = []; // open prompts, in opening order
+  #open = []; // open prompts (their ops), in opening order
+  #justOpened = new Set(); // ids opened since the last tick or input
+  #justClosed = []; // prompts closed since the last tick or input
+  #commitDepth = 0;
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #passage = null;
   #waiting = false;
@@ -34,6 +37,7 @@ export class Game {
   }
 
   tick(ms) {
+    this.#clearMarks();
     if (this.#ended) return;
     this.#budget += ms / this.#multiplier;
     this.#run();
@@ -50,9 +54,10 @@ export class Game {
   }
 
   setInput(text) {
+    this.#clearMarks();
     if (this.#ended) return;
     this.#input = text;
-    const winner = this.#open.find((p) => p.text === this.#input);
+    const winner = this.#open.find((p) => this.#matches(p));
     if (winner) this.#commit(winner);
   }
 
@@ -68,7 +73,13 @@ export class Game {
       prose: this.#prose,
       paragraphs: paragraphsOf(this.#prose),
       input: this.#input,
-      prompts: this.#open.map(({ id, text }) => ({ id, text })),
+      prompts: this.#open.map((p) => ({
+        id: p.id,
+        text: p.text,
+        highlighted: this.#isHighlighted(p),
+        justOpened: this.#justOpened.has(p.id),
+      })),
+      justClosed: this.#justClosed.map(({ id, text }) => ({ id, text })),
       passage: this.#passage,
       ended: this.#ended,
       flags: Object.fromEntries(this.#flags),
@@ -106,13 +117,19 @@ export class Game {
           this.#pc++;
           break;
         case 'prompt':
+          this.#pc++;
           if (this.#holds(op.condition) && !this.#open.some((p) => p.id === op.id)) {
             this.#open.push(op);
+            this.#justOpened.add(op.id);
+            // Typing ahead: input that already equals the prompt matches at once.
+            if (this.#matches(op)) {
+              this.#commit(op);
+              return;
+            }
           }
-          this.#pc++;
           break;
         case 'close':
-          this.#open = this.#open.filter((p) => p.id !== op.id);
+          this.#closePrompts((p) => p.id === op.id);
           this.#pc++;
           break;
         case 'clear':
@@ -136,7 +153,7 @@ export class Game {
           break;
         case 'end':
           this.#ended = true;
-          this.#open = [];
+          this.#closePrompts(() => true);
           break;
         default:
           throw new Error(`Unhandled op kind "${op.kind}"`);
@@ -144,15 +161,52 @@ export class Game {
     }
   }
 
-  // A match: clear the input, close every open prompt, drop the unrevealed
-  // text and continue from the destination.
+  // A match: clear the input (if `clear`), close the matched prompt and, if
+  // `closeothers`, every other open prompt, drop the unrevealed text and
+  // continue from the destination.
   #commit(prompt) {
-    this.#input = '';
-    this.#open = [];
+    // A script whose prompts keep matching the kept input in no time loops
+    // here; stop the reveal rather than overflow the stack.
+    if (this.#commitDepth > 1000) {
+      this.#stopped = true;
+      return;
+    }
+    if (prompt.clear !== false) this.#input = '';
+    const others = prompt.closeothers !== false;
+    this.#closePrompts((p) => p === prompt || others);
     this.#waiting = false;
     this.#budget = 0;
     this.#goToOp(this.#program.passages.get(prompt.destination));
-    this.#run();
+    this.#commitDepth++;
+    try {
+      this.#run();
+    } finally {
+      this.#commitDepth--;
+    }
+  }
+
+  #clearMarks() {
+    this.#justOpened.clear();
+    this.#justClosed = [];
+  }
+
+  #closePrompts(test) {
+    this.#justClosed.push(...this.#open.filter(test));
+    this.#open = this.#open.filter((p) => !test(p));
+  }
+
+  // Whether the input is exactly this prompt's text, ignoring case and outer
+  // spaces. Empty input never matches.
+  #matches(prompt) {
+    const input = normalise(this.#input);
+    return input !== '' && input === normalise(prompt.text);
+  }
+
+  // Whether the input so far is the start of this prompt's text. Empty input
+  // highlights nothing.
+  #isHighlighted(prompt) {
+    const input = normalise(this.#input);
+    return input !== '' && normalise(prompt.text).startsWith(input);
   }
 
   // Whether a condition holds now. No condition (undefined) always holds.
@@ -185,6 +239,11 @@ export class Game {
     this.#offset = 0;
     return true;
   }
+}
+
+// The form in which input and prompt text are compared.
+function normalise(text) {
+  return text.trim().toLowerCase();
 }
 
 // Splits revealed prose into paragraphs: runs of non-blank lines, with line

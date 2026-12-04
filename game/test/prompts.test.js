@@ -11,7 +11,7 @@ test('a prompt opens and closes as the reveal reaches its tags', () => {
   );
   assert.deepEqual(game.view().prompts, []);
   game.tick(1000);
-  assert.deepEqual(game.view().prompts, [{ id: 'p1', text: 'item one' }]);
+  assert.deepEqual(promptTexts(game), ['item one']);
   game.tick(1000);
   assert.deepEqual(game.view().prompts, []);
 });
@@ -78,4 +78,139 @@ test('after an end, input does nothing', () => {
   game.setInput('item one');
   assert.equal(game.view().prose, '');
   assert.deepEqual(promptTexts(game), []);
+});
+
+const SIMPLE =
+  '{passage a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> c}Lorem.{dt 1}{wait}' +
+  '{passage b}Ipsum.{dt 0}{wait}{passage c}Dolor.{dt 0}{wait}';
+const highlighted = (game) => game.view().prompts.filter((p) => p.highlighted).map((p) => p.id);
+
+test('matching ignores letter case and outer spaces on both sides', () => {
+  const game = play(
+    '{passage a}{prompt p1 "  Item One " -> b}Lorem.{dt 1}{wait}{passage b}Ipsum.{dt 0}{wait}',
+  );
+  game.setInput(' iTEM oNE  ');
+  assert.equal(game.view().passage, 'b');
+});
+
+test('inner spaces and punctuation must be exact', () => {
+  const game = play(
+    '{passage a}{prompt p1 "item, one" -> b}Lorem.{dt 1}{wait}{passage b}Ipsum.{dt 0}{wait}',
+  );
+  game.setInput('item,  one');
+  game.setInput('item one');
+  game.setInput('item,one');
+  assert.equal(game.view().passage, 'a');
+});
+
+test('a prompt is highlighted while the input is a prefix of its text', () => {
+  const game = play(SIMPLE);
+  assert.deepEqual(highlighted(game), []);
+  game.setInput('Item');
+  assert.deepEqual(highlighted(game), ['p1', 'p2']);
+  game.setInput(' item t');
+  assert.deepEqual(highlighted(game), ['p2']);
+  game.setInput('item x');
+  assert.deepEqual(highlighted(game), []);
+});
+
+test('typing ahead: input typed before a prompt opens counts once it opens', () => {
+  const game = play(
+    '{passage a}Lorem.{dt 1}{prompt p1 "item one" -> b}{wait}{passage b}Ipsum.{dt 0}{wait}',
+  );
+  game.setInput('item');
+  game.tick(1000);
+  assert.deepEqual(highlighted(game), ['p1']);
+});
+
+test('input that equals a prompt at the moment it opens matches at once', () => {
+  const game = play(
+    '{passage a}Lorem.{dt 1}{prompt p1 "item one" -> b}{wait}{passage b}Ipsum.{dt 0}{wait}',
+  );
+  game.setInput('ITEM ONE');
+  assert.equal(game.view().passage, 'a');
+  game.tick(1000);
+  assert.equal(game.view().passage, 'b');
+  assert.equal(game.view().input, '');
+  assert.equal(game.view().prose, 'Lorem.Ipsum.');
+});
+
+test('closing a prompt that is not open does nothing', () => {
+  const game = play('{passage a}{close p1}Lorem.{dt 0}{prompt p1 "item one" -> a}{wait}');
+  assert.deepEqual(promptTexts(game), ['item one']);
+});
+
+test('clear=false keeps the input after a match', () => {
+  const game = play(
+    '{passage a}{prompt p1 "item one" -> b clear=false}Lorem.{dt 1}{wait}{passage b}Ipsum.{dt 0}{wait}',
+  );
+  game.setInput('item one');
+  assert.equal(game.view().passage, 'b');
+  assert.equal(game.view().input, 'item one');
+});
+
+test('closeothers=false leaves other prompts open; the matched prompt still closes', () => {
+  const game = play(
+    '{passage a}{prompt p1 "item one" -> b closeothers=false}{prompt p2 "item two" -> c}' +
+      'Lorem.{dt 1}{wait}{passage b}Ipsum.{dt 0}{wait}{passage c}{end}',
+  );
+  game.setInput('item one');
+  assert.equal(game.view().passage, 'b');
+  assert.deepEqual(promptTexts(game), ['item two']);
+});
+
+test('closeothers=false leaves other prompts open for the destination to build on', () => {
+  const game = play(
+    '{passage a}{prompt p1 "item one" -> b closeothers=false}{prompt p2 "item two" -> c}' +
+      'Lorem.{dt 1}{wait}{passage b}{prompt p3 "item three" -> c}Ipsum.{dt 0}{wait}{passage c}{end}',
+  );
+  game.setInput('item one');
+  assert.deepEqual(promptTexts(game), ['item two', 'item three']);
+});
+
+test('prompts that overlap and nest open and close independently', () => {
+  const game = play(
+    '{passage a}{prompt p1 "item one" -> b}Lorem.{dt 1}{prompt p2 "item two" -> b}Ipsum.{dt 1}' +
+      '{close p1}Dolor.{dt 1}{close p2}{wait}{passage b}{end}',
+  );
+  game.tick(1000);
+  assert.deepEqual(promptTexts(game), ['item one', 'item two']);
+  game.tick(1000);
+  assert.deepEqual(promptTexts(game), ['item two']);
+  game.tick(1000);
+  assert.deepEqual(promptTexts(game), []);
+});
+
+test('the engine never adds the input to the prose', () => {
+  const game = play(SIMPLE);
+  game.setInput('item o');
+  game.setInput('item one');
+  assert.ok(!game.view().prose.includes('item'));
+  game.tick(5000);
+  assert.equal(game.view().prose, 'Ipsum.');
+});
+
+test('a prompt that just opened is marked until the next input or tick', () => {
+  const game = play('{passage a}Lorem.{dt 1}{prompt p1 "item one" -> b}{wait}{passage b}{end}');
+  game.tick(1000);
+  assert.equal(game.view().prompts[0].justOpened, true);
+  game.tick(10);
+  assert.equal(game.view().prompts[0].justOpened, false);
+});
+
+test('prompts that just closed are listed as justClosed until the next input or tick', () => {
+  const game = play(
+    '{passage a}{prompt p1 "item one" -> b}Lorem.{dt 1}{close p1}Ipsum.{dt 1}{wait}{passage b}{end}',
+  );
+  assert.deepEqual(game.view().justClosed, []);
+  game.tick(1000);
+  assert.deepEqual(game.view().justClosed, [{ id: 'p1', text: 'item one' }]);
+  game.tick(10);
+  assert.deepEqual(game.view().justClosed, []);
+});
+
+test('prompts closed by a match are listed as justClosed', () => {
+  const game = play(SIMPLE);
+  game.setInput('item one');
+  assert.deepEqual(game.view().justClosed.map((p) => p.id), ['p1', 'p2']);
 });

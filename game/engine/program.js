@@ -35,6 +35,13 @@ export function compile(ops, { checkUntimed = true } = {}) {
     }
   }
 
+  const promptIds = new Set(ops.filter((op) => op.kind === 'prompt').map((op) => op.id));
+  for (const op of ops) {
+    if (op.kind === 'close' && !promptIds.has(op.id)) {
+      errors.push({ line: op.line, message: `Close tag for "${op.id}", which no prompt uses` });
+    }
+  }
+
   assignTiming(ops, errors, checkUntimed);
 
   return { program: { ops, passages, flags: [...flags] }, errors };

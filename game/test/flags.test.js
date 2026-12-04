@@ -45,13 +45,13 @@ test('a prompt opens only when its condition holds, and a skipped prompt is not 
     '{passage a}{set flag_1}{prompt p1 "item one" -> b if flag_1}' +
       '{prompt p2 "item two" -> b if not flag_1}Lorem.{dt 1}{wait}{passage b}{end}',
   );
-  assert.deepEqual(game.view().prompts, [{ id: 'p1', text: 'item one' }]);
+  assert.deepEqual(game.view().prompts.map((p) => p.id), ['p1']);
 
   const other = play(
     '{passage a}{prompt p1 "item one" -> b if flag_1}' +
       '{prompt p2 "item two" -> b if not flag_1}Lorem.{dt 1}{wait}{passage b}{end}',
   );
-  assert.deepEqual(other.view().prompts, [{ id: 'p2', text: 'item two' }]);
+  assert.deepEqual(other.view().prompts.map((p) => p.id), ['p2']);
 });
 
 test('setFlag sets a flag directly, and the next check sees it', () => {

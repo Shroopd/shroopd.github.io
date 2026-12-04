@@ -13,3 +13,13 @@
   width: 100%;
   box-sizing: border-box;
 }
+
+.prompt-highlighted {
+  font-weight: bold;
+}
+
+/* Marks for the frame a prompt opens or closes in; the styling ticket can animate them. */
+.prompt-opening,
+.prompt-closing {
+  opacity: 1;
+}

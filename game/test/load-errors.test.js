@@ -78,7 +78,7 @@ test('a tag missing its closing brace is an error on the line it starts', () => 
 test('a prompt text may hold braces and escaped quotes', () => {
   const { errors, game } = load('{passage a}{prompt p1 "item {one} \\"two\\"" -> a}{wait}');
   assert.deepEqual(errors, []);
-  assert.deepEqual(game.view().prompts, [{ id: 'p1', text: 'item {one} "two"' }]);
+  assert.deepEqual(game.view().prompts.map((p) => p.text), ['item {one} "two"']);
 });
 
 test('an unknown destination is an error on the line of the jump or prompt', () => {
@@ -135,4 +135,15 @@ test('a span that holds only whitespace needs no timing tag and shows instantly'
 
 test('a comment or a clear tag between text and its timing tag does not hide untimed text', () => {
   assertErrors('{passage a}\nLorem.{# note}{clear}\n{end}', [[2, /untimed text/i]]);
+});
+
+test('a close tag whose id no prompt uses is an error on its line', () => {
+  assertErrors('{passage a}{prompt p1 "item one" -> a}\nLorem.{dt 0}\n{close p2}{wait}', [
+    [3, /p2/],
+  ]);
+});
+
+test('clear and closeothers take true or false', () => {
+  assertErrors('{passage a}{prompt p1 "item one" -> a clear=maybe}{wait}', [[1, /clear/]]);
+  assertErrors('{passage a}{prompt p1 "item one" -> a closeothers=}{wait}', [[1, /closeothers/]]);
 });

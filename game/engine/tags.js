@@ -99,7 +99,15 @@ export const TAGS = {
 
 // Optional prompt settings, written `key=value` after the destination. Each
 // entry checks its value and stores it on the prompt op.
-const PROMPT_SETTINGS = {};
+const PROMPT_SETTINGS = {
+  clear: (op, value) => (op.clear = expectBoolean('clear', value)),
+  closeothers: (op, value) => (op.closeothers = expectBoolean('closeothers', value)),
+};
+
+function expectBoolean(key, value) {
+  if (value !== 'true' && value !== 'false') throw malformed(`${key} must be true or false`);
+  return value === 'true';
+}
 
 function applyPromptSetting(op, token) {
   const match = token.type === 'word' && /^([a-z]+)=(.*)$/.exec(token.value);

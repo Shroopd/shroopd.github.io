@@ -91,16 +91,22 @@ function draw(view) {
     );
   }
 
-  const promptsKey = JSON.stringify(view.prompts);
+  // Highlighting and the opening and closing marks are CSS classes only; a
+  // prompt that just closed stays in the list for one draw with the closing class.
+  const promptsKey = JSON.stringify([view.prompts, view.justClosed]);
   if (promptsKey !== drawnPrompts) {
     drawnPrompts = promptsKey;
+    const item = (p, classes) => {
+      const el = document.createElement('li');
+      el.className = ['prompt', ...classes].join(' ');
+      el.textContent = p.text;
+      return el;
+    };
     promptListEl.replaceChildren(
-      ...view.prompts.map((p) => {
-        const item = document.createElement('li');
-        item.className = 'prompt';
-        item.textContent = p.text;
-        return item;
-      }),
+      ...view.prompts.map((p) =>
+        item(p, [p.highlighted && 'prompt-highlighted', p.justOpened && 'prompt-opening'].filter(Boolean)),
+      ),
+      ...view.justClosed.map((p) => item(p, ['prompt-closing'])),
     );
   }
 

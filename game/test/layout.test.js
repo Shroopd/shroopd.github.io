@@ -78,7 +78,7 @@ test('a line with an escaped brace is not a tag-only line', () => {
 
 test('prompt text takes an escaped quote as a literal quote', () => {
   const game = play('{prompt p1 "say \\"hi\\"" -> a}{dt 0}{wait}{passage a}X.{dt 0}{end}');
-  assert.deepEqual(game.view().prompts, [{ id: 'p1', text: 'say "hi"' }]);
+  assert.deepEqual(game.view().prompts.map((p) => p.text), ['say "hi"']);
   game.setInput('say "hi"');
   assert.equal(game.view().prose, 'X.');
 });

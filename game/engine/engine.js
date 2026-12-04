@@ -11,6 +11,9 @@
 //   game.tick(ms)        advance the game clock
 //   game.setFlag(name, value)  set a flag true or false directly (developer overlay)
 //   game.view()          everything the page draws, including flags: { name: boolean }
+//                        prompts: open ones in opening order, each { id, text, highlighted,
+//                        justOpened }; justClosed lists prompts closed since the last
+//                        tick or setInput
 
 import { parse } from './parse.js';
 import { compile } from './program.js';
