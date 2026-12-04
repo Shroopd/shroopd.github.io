@@ -51,3 +51,21 @@ test('an end stops the game and the reveal', () => {
   game.tick(10000);
   assert.equal(game.view().prose, 'Lorem.');
 });
+
+test('a jump continues the reveal from the named passage', () => {
+  const game = play(
+    '{passage a}Lorem.{dt 0}{jump c}' +
+      '{passage b}Ipsum.{dt 0}{end}' +
+      '{passage c}Dolor.{dt 0}{end}',
+  );
+  assert.equal(game.view().prose, 'Lorem.Dolor.');
+  assert.equal(game.view().passage, 'c');
+  assert.equal(game.view().ended, true);
+});
+
+test('a wait stops the reveal', () => {
+  const game = play('{passage a}Lorem.{dt 0}{wait}Ipsum.{dt 0}{end}');
+  game.tick(100000);
+  assert.equal(game.view().prose, 'Lorem.');
+  assert.equal(game.view().ended, false);
+});

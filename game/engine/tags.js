@@ -19,9 +19,21 @@ export const TAGS = {
     return op;
   },
 
+  wait(args) {
+    noMore(args);
+    return { kind: 'wait' };
+  },
+
   end(args) {
     noMore(args);
     return { kind: 'end' };
+  },
+
+  jump(args) {
+    const [target, ...rest] = args;
+    const op = { kind: 'jump', target: expectName(target, 'passage name') };
+    noMore(rest);
+    return op;
   },
 
   dt(args) {

@@ -75,6 +75,12 @@ export class Game {
           this.#passage = op.name;
           this.#pc++;
           break;
+        case 'wait':
+          this.#waiting = true;
+          break;
+        case 'jump':
+          this.#goToOp(this.#program.passages.get(op.target));
+          break;
         case 'end':
           this.#ended = true;
           break;
@@ -82,6 +88,12 @@ export class Game {
           throw new Error(`Unhandled op kind "${op.kind}"`);
       }
     }
+  }
+
+  // Moves the reveal to an op, dropping whatever was left of the current one.
+  #goToOp(index) {
+    this.#pc = index;
+    this.#offset = 0;
   }
 
   // Reveals as many characters of a text op as the budget pays for. Returns
