@@ -32,7 +32,7 @@ All flags start false.
 | `{rate 30}` | The text since the previous timing tag prints at 30 characters per second. |
 
 Two timing tags with nothing between them make a pause: `{dt 0}{dt 1.5}`.
-Text before a `{wait}`, `{jump}` or `{end}` with no timing tag after it is a load error.
+Text before a `{wait}`, `{jump}` or `{end}` with no timing tag after it is a load error. Whitespace alone (such as the line break after a timing tag) needs no timing tag and shows instantly.
 
 ## Prompts
 

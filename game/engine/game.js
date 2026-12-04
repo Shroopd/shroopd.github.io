@@ -16,7 +16,8 @@ export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
   #offset = 0; // characters of the current text op already revealed
-  #budget = 0; // ms of clock time not yet spent on the reveal
+  #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
+  #multiplier = 1; // scales every authored duration
   #prose = '';
   #input = '';
   #open = []; // open prompts, in opening order
@@ -32,8 +33,18 @@ export class Game {
 
   tick(ms) {
     if (this.#ended) return;
-    this.#budget += ms;
+    this.#budget += ms / this.#multiplier;
     this.#run();
+  }
+
+  // Scales every authored duration: 2 makes everything take twice as long, 0.5
+  // half as long. Takes effect from this moment, spans in progress included,
+  // because the time already spent is kept in unscaled script time.
+  setSpeedMultiplier(x) {
+    if (typeof x !== 'number' || !Number.isFinite(x) || x <= 0) {
+      throw new RangeError('The speed multiplier must be a number above zero');
+    }
+    this.#multiplier = x;
   }
 
   setInput(text) {

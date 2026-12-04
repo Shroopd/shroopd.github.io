@@ -6,6 +6,8 @@
 //
 //   game.setInput(text)  the full current contents of the input box; each
 //                        call is one input event
+//   game.setSpeedMultiplier(x)  scale every duration by x (2 is twice as slow,
+//                        0.5 twice as fast), from the moment it is called
 //   game.tick(ms)        advance the game clock
 //   game.view()          everything the page draws
 
