@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { play } from './helpers.js';
+import { load } from '../engine/engine.js';
 
 test('delta-T spreads its duration evenly over the span characters', () => {
   const game = play('{passage a}Lorem ipsum.{dt 1.2}{end}');
@@ -68,4 +69,20 @@ test('a wait stops the reveal', () => {
   game.tick(100000);
   assert.equal(game.view().prose, 'Lorem.');
   assert.equal(game.view().ended, false);
+});
+
+test('a loop that takes no time stops the reveal instead of hanging', () => {
+  const game = play('{passage a}Lorem.{dt 0}{jump a}');
+  game.tick(1000);
+  assert.equal(game.view().ended, false);
+});
+
+test('Windows line endings never reach the prose', () => {
+  const game = play('{passage a}\r\nLorem.\r\nIpsum.{dt 0}\r\n{end}');
+  assert.ok(!JSON.stringify(game.view()).includes('\\r'));
+});
+
+test('load error lines count Windows line endings once', () => {
+  const { errors } = load('{passage a}\r\nLorem.{dt 0}\r\n{lorem}{end}');
+  assert.deepEqual(errors.map((e) => e.line), [3]);
 });

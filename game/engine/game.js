@@ -7,6 +7,11 @@
 // Slack for floating point when deciding whether a character's time is up.
 const EPSILON = 1e-6;
 
+// Ops the reveal may pass in one go without time passing. A script that
+// loops forever in no time (a jump back with only instant text) stops here
+// instead of hanging the page.
+const MAX_INSTANT_STEPS = 100000;
+
 export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
@@ -51,7 +56,8 @@ export class Game {
   // Advances the reveal as far as the time budget allows.
   #run() {
     const ops = this.#program.ops;
-    for (;;) {
+    for (let steps = 0; ; steps++) {
+      if (steps > MAX_INSTANT_STEPS) this.#stopped = true;
       if (this.#ended || this.#waiting || this.#stopped) {
         this.#budget = 0;
         return;

@@ -1,0 +1,102 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from '../engine/engine.js';
+
+// Asserts the script fails to load with exactly these errors, given as
+// [line, pattern the message must match].
+function assertErrors(script, expected) {
+  const { errors, game } = load(script);
+  assert.equal(game, null);
+  assert.deepEqual(
+    errors.map((e) => e.line),
+    expected.map(([line]) => line),
+    `error lines: ${JSON.stringify(errors)}`,
+  );
+  errors.forEach((e, i) => assert.match(e.message, expected[i][1]));
+}
+
+test('a script without errors loads with empty diagnostics and a game', () => {
+  const { errors, warnings, game } = load('{passage a "Room A"}Lorem.{dt 0}{end}');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(warnings, []);
+  assert.ok(game);
+});
+
+test('an unknown tag name is an error on its line', () => {
+  assertErrors('{passage a}\nLorem.{dt 0}\n{lorem}{end}', [[3, /unknown tag name "lorem"/i]]);
+});
+
+test('malformed tags are errors on their lines', () => {
+  const lines = [
+    '{passage a}',
+    '{passage}',
+    '{passage b c}',
+    '{passage d Room}',
+    '{dt lorem}',
+    '{dt -1}',
+    '{rate 0}',
+    '{rate}',
+    '{prompt p1 item -> a}',
+    '{prompt p1 "item one" a}',
+    '{prompt p1 "item one" ->}',
+    '{prompt "item one" -> a}',
+    '{prompt p1 "item one" -> a lorem}',
+    '{close}',
+    '{jump}',
+    '{wait now}',
+    '{end now}',
+    '{}',
+    'Lorem } ipsum.{dt 0}',
+    '{end}',
+  ];
+  assertErrors(lines.join('\n'), [
+    [2, /malformed/i],
+    [3, /malformed/i],
+    [4, /malformed/i],
+    [5, /malformed/i],
+    [6, /malformed/i],
+    [7, /malformed/i],
+    [8, /malformed/i],
+    [9, /malformed/i],
+    [10, /malformed/i],
+    [11, /malformed/i],
+    [12, /malformed/i],
+    [13, /malformed/i],
+    [14, /malformed/i],
+    [15, /malformed/i],
+    [16, /malformed/i],
+    [17, /malformed/i],
+    [18, /malformed/i],
+    [19, /malformed/i],
+  ]);
+});
+
+test('a tag missing its closing brace is an error on the line it starts', () => {
+  assertErrors('{passage a}\nLorem.{dt 0\n\n{end}', [[2, /malformed/i]]);
+});
+
+test('a prompt text may hold braces and escaped quotes', () => {
+  const { errors, game } = load('{passage a}{prompt p1 "item {one} \\"two\\"" -> a}{wait}');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(game.view().prompts, [{ id: 'p1', text: 'item {one} "two"' }]);
+});
+
+test('an unknown destination is an error on the line of the jump or prompt', () => {
+  assertErrors('{passage a}\n{prompt p1 "item one" -> b}\nLorem.{dt 0}\n{jump c}', [
+    [2, /unknown destination "b"/i],
+    [4, /unknown destination "c"/i],
+  ]);
+});
+
+test('a duplicate passage name is an error on the line of the repeat', () => {
+  assertErrors('{passage a}Lorem.{dt 0}{end}\n{passage a}Ipsum.{dt 0}{end}', [
+    [2, /duplicate passage name "a"/i],
+  ]);
+});
+
+test('errors after a tag missing its closing brace are still reported', () => {
+  assertErrors('{passage a}\nLorem.{dt 0\n{lorem}\n{end}', [
+    [2, /malformed/i],
+    [3, /unknown tag name/i],
+  ]);
+});

@@ -29,7 +29,13 @@ export function parse(source) {
       const end = findTagEnd(source, i + 1);
       if (end === -1) {
         errors.push({ line: tagLine, message: 'Malformed tag: missing closing brace' });
-        break;
+        // Recover at the next opening brace so later errors still show.
+        const next = source.indexOf('{', i + 1);
+        const stop = next === -1 ? source.length : next;
+        for (let j = i; j < stop; j++) if (source[j] === '\n') line++;
+        i = stop;
+        textLine = line;
+        continue;
       }
       const body = source.slice(i + 1, end);
       try {

@@ -14,7 +14,7 @@ import { compile } from './program.js';
 import { Game } from './game.js';
 
 export function load(scriptText) {
-  const parsed = parse(scriptText);
+  const parsed = parse(scriptText.replace(/\r\n?/g, '\n'));
   const compiled = compile(parsed.ops);
   const errors = [...parsed.errors, ...compiled.errors].sort((a, b) => a.line - b.line);
   const warnings = [];
