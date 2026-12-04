@@ -8,16 +8,43 @@
 import { TAGS, ScriptError } from './tags.js';
 
 // Returns { ops, errors }.
+//
+// Layout: source lines are handled one at a time. A line that holds tags and
+// nothing else but whitespace (a comment counts as a tag) is dropped whole,
+// newline included, so tags take no space on screen.
 export function parse(source) {
   const ops = [];
   const errors = [];
   let line = 1;
   let text = '';
   let textLine = 1;
+  let segs = []; // pieces of the current source line: { text, line } or { tag: true, op }
 
   const flushText = () => {
-    if (text !== '') ops.push({ kind: 'text', text, line: textLine });
+    if (text !== '') segs.push({ text, line: textLine });
     text = '';
+  };
+
+  const pushText = (value, at) => {
+    const last = ops[ops.length - 1];
+    if (last && last.kind === 'text') last.text += value;
+    else ops.push({ kind: 'text', text: value, line: at });
+  };
+
+  // Ends the current source line; `newline` says whether it ended at a line break.
+  const endLine = (newline) => {
+    flushText();
+    const hasTag = segs.some((s) => s.tag);
+    const tagOnly = hasTag && segs.every((s) => s.tag || /^\s*$/.test(s.text));
+    for (const s of segs) {
+      if (s.tag) {
+        if (s.op) ops.push(s.op);
+      } else if (!tagOnly) {
+        pushText(s.text, s.line);
+      }
+    }
+    if (newline && !tagOnly) pushText('\n', line);
+    segs = [];
   };
 
   let i = 0;
@@ -26,7 +53,8 @@ export function parse(source) {
     if (ch === '{') {
       flushText();
       const tagLine = line;
-      const end = findTagEnd(source, i + 1);
+      const isComment = source[i + 1] === '#';
+      const end = isComment ? findCommentEnd(source, i + 2) : findTagEnd(source, i + 1);
       if (end === -1) {
         errors.push({ line: tagLine, message: 'Malformed tag: missing closing brace' });
         // Recover at the next opening brace so later errors still show.
@@ -38,13 +66,16 @@ export function parse(source) {
         continue;
       }
       const body = source.slice(i + 1, end);
-      try {
-        const op = parseTag(body);
-        if (op) ops.push({ ...op, line: tagLine });
-      } catch (e) {
-        if (!(e instanceof ScriptError)) throw e;
-        errors.push({ line: tagLine, message: e.message });
+      let op = null;
+      if (!isComment) {
+        try {
+          op = parseTag(body);
+        } catch (e) {
+          if (!(e instanceof ScriptError)) throw e;
+          errors.push({ line: tagLine, message: e.message });
+        }
       }
+      segs.push({ tag: true, op: op && { ...op, line: tagLine } });
       for (const c of body) if (c === '\n') line++;
       i = end + 1;
       textLine = line;
@@ -55,13 +86,34 @@ export function parse(source) {
       i++;
       continue;
     }
+    if (ch === '\n') {
+      endLine(true);
+      line++;
+      i++;
+      textLine = line;
+      continue;
+    }
     if (text === '') textLine = line;
+    if (ch === '\\' && (source[i + 1] === '{' || source[i + 1] === '}')) {
+      text += source[i + 1];
+      i += 2;
+      continue;
+    }
     text += ch;
-    if (ch === '\n') line++;
     i++;
   }
-  flushText();
+  endLine(false);
   return { ops, errors };
+}
+
+// Index of the brace that closes a comment whose note starts at `from`, or
+// -1. A comment may hold anything, braces included when escaped.
+function findCommentEnd(source, from) {
+  for (let i = from; i < source.length; i++) {
+    if (source[i] === '\\') i++;
+    else if (source[i] === '}') return i;
+  }
+  return -1;
 }
 
 // Index of the brace that closes a tag starting at `from`, or -1. Quoted

@@ -75,10 +75,21 @@ function run(game) {
   requestAnimationFrame(frame);
 }
 
+let drawnProse = '';
 let drawnPrompts = '';
 
 function draw(view) {
-  if (proseEl.textContent !== view.prose) proseEl.textContent = view.prose;
+  if (view.prose !== drawnProse) {
+    drawnProse = view.prose;
+    proseEl.replaceChildren(
+      ...view.paragraphs.map((text) => {
+        const p = document.createElement('p');
+        p.className = 'paragraph';
+        p.textContent = text;
+        return p;
+      }),
+    );
+  }
 
   const promptsKey = JSON.stringify(view.prompts);
   if (promptsKey !== drawnPrompts) {

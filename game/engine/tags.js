@@ -29,6 +29,11 @@ export const TAGS = {
     return { kind: 'end' };
   },
 
+  clear(args) {
+    noMore(args);
+    return { kind: 'clear' };
+  },
+
   jump(args) {
     const [target, ...rest] = args;
     const op = { kind: 'jump', target: expectName(target, 'passage name') };

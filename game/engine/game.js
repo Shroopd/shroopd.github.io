@@ -46,6 +46,7 @@ export class Game {
   view() {
     return {
       prose: this.#prose,
+      paragraphs: paragraphsOf(this.#prose),
       input: this.#input,
       prompts: this.#open.map(({ id, text }) => ({ id, text })),
       passage: this.#passage,
@@ -89,6 +90,10 @@ export class Game {
           break;
         case 'close':
           this.#open = this.#open.filter((p) => p.id !== op.id);
+          this.#pc++;
+          break;
+        case 'clear':
+          this.#prose = '';
           this.#pc++;
           break;
         case 'wait':
@@ -141,4 +146,21 @@ export class Game {
     this.#offset = 0;
     return true;
   }
+}
+
+// Splits revealed prose into paragraphs: runs of non-blank lines, with line
+// breaks kept as newlines. Blank lines (empty or whitespace only) separate them.
+function paragraphsOf(prose) {
+  const paragraphs = [];
+  let lines = [];
+  for (const line of prose.split('\n')) {
+    if (line.trim() === '') {
+      if (lines.length > 0) paragraphs.push(lines.join('\n'));
+      lines = [];
+    } else {
+      lines.push(line);
+    }
+  }
+  if (lines.length > 0) paragraphs.push(lines.join('\n'));
+  return paragraphs;
 }

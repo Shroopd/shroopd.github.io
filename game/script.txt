@@ -1,3 +1,4 @@
+{# placeholder script, lorem ipsum only}
 {passage room_a "Room A"}
 Lorem ipsum dolor sit amet, consectetur adipiscing elit.{rate 30}
 {prompt p1 "item one" -> room_b}
@@ -5,6 +6,7 @@ Sed do eiusmod tempor incididunt ut labore.{dt 4}
 {prompt p2 "item two" -> room_c}
 Ut enim ad minim veniam.{dt 3}
 {close p1}
+
 Quis nostrud exercitation.{dt 2}
 {wait}
 
