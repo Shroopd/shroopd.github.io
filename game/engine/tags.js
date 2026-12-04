@@ -29,6 +29,18 @@ export const TAGS = {
     return { kind: 'end' };
   },
 
+  set(args) {
+    const [flag, ...rest] = args;
+    noMore(rest);
+    return { kind: 'set', flag: expectFlag(flag) };
+  },
+
+  unset(args) {
+    const [flag, ...rest] = args;
+    noMore(rest);
+    return { kind: 'unset', flag: expectFlag(flag) };
+  },
+
   clear(args) {
     noMore(args);
     return { kind: 'clear' };
@@ -37,7 +49,8 @@ export const TAGS = {
   jump(args) {
     const [target, ...rest] = args;
     const op = { kind: 'jump', target: expectName(target, 'passage name') };
-    noMore(rest);
+    const after = takeIfCondition(op, rest);
+    noMore(after);
     return op;
   },
 
@@ -49,7 +62,16 @@ export const TAGS = {
     op.text = text.value;
     if (!arrow || arrow.type !== 'arrow') throw malformed('expected -> before the destination');
     op.destination = expectName(destination, 'destination passage name');
-    for (const setting of settings) applyPromptSetting(op, setting);
+    let rest = settings;
+    while (rest.length > 0) {
+      const [token, ...after] = rest;
+      if (isWord(token, 'if')) {
+        rest = takeIfCondition(op, rest);
+      } else {
+        applyPromptSetting(op, token);
+        rest = after;
+      }
+    }
     return op;
   },
 
@@ -93,6 +115,32 @@ function expectName(token, what) {
     throw malformed(`expected a ${what} (letters, digits and underscores)`);
   }
   return token.value;
+}
+
+// "not" is reserved for negating a condition, so it cannot name a flag.
+function expectFlag(token) {
+  const name = expectName(token, 'flag name');
+  if (name === 'not') throw malformed('"not" is reserved and cannot be a flag name');
+  return name;
+}
+
+function isWord(token, word) {
+  return Boolean(token) && token.type === 'word' && token.value === word;
+}
+
+// If the tokens open with `if`, reads `if [not] flag` into op.condition and
+// returns the tokens after it. Otherwise returns the tokens unchanged.
+function takeIfCondition(op, tokens) {
+  if (!isWord(tokens[0], 'if')) return tokens;
+  if (op.condition) throw malformed('a tag takes one condition, not two');
+  let [first, ...rest] = tokens.slice(1);
+  let negated = false;
+  if (isWord(first, 'not') && rest.length > 0) {
+    negated = true;
+    [first, ...rest] = rest;
+  }
+  op.condition = { flag: expectFlag(first), negated };
+  return rest;
 }
 
 function expectNumber(token, what) {

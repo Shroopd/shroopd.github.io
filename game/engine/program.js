@@ -11,6 +11,12 @@ const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
 export function compile(ops, { checkUntimed = true } = {}) {
   const errors = [];
   const passages = new Map();
+  const flags = new Set();
+
+  for (const op of ops) {
+    if (op.kind === 'set' || op.kind === 'unset') flags.add(op.flag);
+    if (op.condition) flags.add(op.condition.flag);
+  }
 
   ops.forEach((op, index) => {
     if (op.kind !== 'passage') return;
@@ -31,7 +37,7 @@ export function compile(ops, { checkUntimed = true } = {}) {
 
   assignTiming(ops, errors, checkUntimed);
 
-  return { program: { ops, passages }, errors };
+  return { program: { ops, passages, flags: [...flags] }, errors };
 }
 
 function destinations(op) {

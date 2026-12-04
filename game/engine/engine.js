@@ -9,7 +9,8 @@
 //   game.setSpeedMultiplier(x)  scale every duration by x (2 is twice as slow,
 //                        0.5 twice as fast), from the moment it is called
 //   game.tick(ms)        advance the game clock
-//   game.view()          everything the page draws
+//   game.setFlag(name, value)  set a flag true or false directly (developer overlay)
+//   game.view()          everything the page draws, including flags: { name: boolean }
 
 import { parse } from './parse.js';
 import { compile } from './program.js';

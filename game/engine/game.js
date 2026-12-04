@@ -21,6 +21,7 @@ export class Game {
   #prose = '';
   #input = '';
   #open = []; // open prompts, in opening order
+  #flags = new Map(); // flag name -> true or false; every flag starts false
   #passage = null;
   #waiting = false;
   #stopped = false; // the reveal ran off the end of the script
@@ -28,6 +29,7 @@ export class Game {
 
   constructor(program) {
     this.#program = program;
+    for (const name of program.flags) this.#flags.set(name, false);
     this.#run();
   }
 
@@ -54,6 +56,13 @@ export class Game {
     if (winner) this.#commit(winner);
   }
 
+  // Sets a flag directly, for the developer overlay. Open prompts are not
+  // re-checked: a prompt is opened only when the reveal reaches it.
+  setFlag(name, value) {
+    if (typeof value !== 'boolean') throw new TypeError('A flag value must be true or false');
+    this.#flags.set(name, value);
+  }
+
   view() {
     return {
       prose: this.#prose,
@@ -62,6 +71,7 @@ export class Game {
       prompts: this.#open.map(({ id, text }) => ({ id, text })),
       passage: this.#passage,
       ended: this.#ended,
+      flags: Object.fromEntries(this.#flags),
     };
   }
 
@@ -96,7 +106,9 @@ export class Game {
           this.#pc++;
           break;
         case 'prompt':
-          if (!this.#open.some((p) => p.id === op.id)) this.#open.push(op);
+          if (this.#holds(op.condition) && !this.#open.some((p) => p.id === op.id)) {
+            this.#open.push(op);
+          }
           this.#pc++;
           break;
         case 'close':
@@ -107,11 +119,20 @@ export class Game {
           this.#prose = '';
           this.#pc++;
           break;
+        case 'set':
+        case 'unset':
+          this.#flags.set(op.flag, op.kind === 'set');
+          this.#pc++;
+          break;
         case 'wait':
           this.#waiting = true;
           break;
         case 'jump':
-          this.#goToOp(this.#program.passages.get(op.target));
+          if (this.#holds(op.condition)) {
+            this.#goToOp(this.#program.passages.get(op.target));
+          } else {
+            this.#pc++;
+          }
           break;
         case 'end':
           this.#ended = true;
@@ -132,6 +153,13 @@ export class Game {
     this.#budget = 0;
     this.#goToOp(this.#program.passages.get(prompt.destination));
     this.#run();
+  }
+
+  // Whether a condition holds now. No condition (undefined) always holds.
+  #holds(condition) {
+    if (!condition) return true;
+    const on = this.#flags.get(condition.flag) === true;
+    return condition.negated ? !on : on;
   }
 
   // Moves the reveal to an op, dropping whatever was left of the current one.
