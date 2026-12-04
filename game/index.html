@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="game" class="game" hidden>
+    <div class="prose"></div>
+    <ul class="prompt-list"></ul>
+    <input class="input" type="text" aria-label="Input"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  </main>
+  <section id="errors" class="error-screen" hidden>
+    <h1>Script errors</h1>
+    <ul class="error-list"></ul>
+  </section>
+</body>
+</html>

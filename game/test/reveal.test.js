@@ -86,3 +86,20 @@ test('load error lines count Windows line endings once', () => {
   const { errors } = load('{passage a}\r\nLorem.{dt 0}\r\n{lorem}{end}');
   assert.deepEqual(errors.map((e) => e.line), [3]);
 });
+
+test('many small ticks add up like one large tick', () => {
+  const game = play('{passage a}Lorem ipsum.{dt 1.2}{end}');
+  for (let i = 0; i < 36; i++) game.tick(1000 / 60);
+  assert.equal(game.view().prose, 'Lorem ');
+  for (let i = 0; i < 36; i++) game.tick(1000 / 60);
+  assert.equal(game.view().prose, 'Lorem ipsum.');
+  assert.equal(game.view().ended, true);
+});
+
+test('a pause made by a timing tag with no text before it waits its duration', () => {
+  const game = play('{passage a}Lorem.{dt 0}{dt 1}Ipsum.{dt 0}{end}');
+  game.tick(999);
+  assert.equal(game.view().prose, 'Lorem.');
+  game.tick(1);
+  assert.equal(game.view().prose, 'Lorem.Ipsum.');
+});

@@ -1,0 +1,15 @@
+/* Bare, neutral defaults. Visual design is the author's, in a later ticket. */
+
+.prose {
+  white-space: pre-wrap;
+}
+
+.prompt-list {
+  list-style: none;
+  padding: 0;
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+}

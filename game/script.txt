@@ -1,0 +1,17 @@
+{passage room_a "Room A"}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.{rate 30}
+{prompt p1 "item one" -> room_b}
+Sed do eiusmod tempor incididunt ut labore.{dt 4}
+{prompt p2 "item two" -> room_c}
+Ut enim ad minim veniam.{dt 3}
+{close p1}
+Quis nostrud exercitation.{dt 2}
+{wait}
+
+{passage room_b "Room B"}
+Duis aute irure dolor.{rate 30}
+{end}
+
+{passage room_c "Room C"}
+Excepteur sint occaecat.{rate 30}
+{end}
