@@ -9,6 +9,10 @@ import { TAGS, ScriptError } from './tags.js';
 
 // Returns { ops, errors }.
 //
+// Text ops carry `marks`: where in the op's text each source piece starts and
+// its line, so a later check can name the line of any character (merged text
+// skips lines that held only tags).
+//
 // Layout: source lines are handled one at a time. A line that holds tags and
 // nothing else but whitespace (a comment counts as a tag) is dropped whole,
 // newline included, so tags take no space on screen.
@@ -27,8 +31,12 @@ export function parse(source) {
 
   const pushText = (value, at) => {
     const last = ops[ops.length - 1];
-    if (last && last.kind === 'text') last.text += value;
-    else ops.push({ kind: 'text', text: value, line: at });
+    if (last && last.kind === 'text') {
+      last.marks.push({ at: last.text.length, line: at });
+      last.text += value;
+    } else {
+      ops.push({ kind: 'text', text: value, line: at, marks: [{ at: 0, line: at }] });
+    }
   };
 
   // Ends the current source line; `newline` says whether it ended at a line break.

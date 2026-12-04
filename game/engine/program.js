@@ -8,7 +8,7 @@ const TIMING = new Set(['dt', 'rate']);
 const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
 
 // Returns { program, errors }.
-export function compile(ops) {
+export function compile(ops, { checkUntimed = true } = {}) {
   const errors = [];
   const passages = new Map();
 
@@ -29,7 +29,7 @@ export function compile(ops) {
     }
   }
 
-  assignTiming(ops);
+  assignTiming(ops, errors, checkUntimed);
 
   return { program: { ops, passages }, errors };
 }
@@ -45,7 +45,7 @@ function destinations(op) {
 // partway is prorated by characters for free. A timing tag that ends an empty
 // span gets `pauseMs` instead. Text whose span ends without a timing tag has
 // no timing and reveals instantly.
-function assignTiming(ops) {
+function assignTiming(ops, errors, checkUntimed) {
   let span = [];
   for (const op of ops) {
     if (op.kind === 'text') {
@@ -64,8 +64,27 @@ function assignTiming(ops) {
         op.pauseMs = 0;
       }
     }
+    if (checkUntimed && !TIMING.has(op.kind)) {
+      const line = firstVisibleLine(span);
+      if (line !== null) {
+        errors.push({ line, message: 'Untimed text: add a timing tag ({dt} or {rate}) after it' });
+      }
+    }
     for (const t of span) t.msPerChar = msPerChar;
     span = [];
   }
   for (const t of span) t.msPerChar = 0;
+}
+
+// The line of the first character in the span that is not whitespace, or null
+// when the span is only whitespace (which needs no timing and shows instantly).
+function firstVisibleLine(span) {
+  for (const t of span) {
+    const at = t.text.search(/\S/);
+    if (at === -1) continue;
+    let line = t.line;
+    for (const mark of t.marks) if (mark.at <= at) line = mark.line;
+    return line;
+  }
+  return null;
 }

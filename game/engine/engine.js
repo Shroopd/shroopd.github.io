@@ -15,7 +15,9 @@ import { Game } from './game.js';
 
 export function load(scriptText) {
   const parsed = parse(scriptText.replace(/\r\n?/g, '\n'));
-  const compiled = compile(parsed.ops);
+  // A tag that failed to parse may have held the timing, so untimed text would
+  // only be a follow-on error until the parse errors are fixed.
+  const compiled = compile(parsed.ops, { checkUntimed: parsed.errors.length === 0 });
   const errors = [...parsed.errors, ...compiled.errors].sort((a, b) => a.line - b.line);
   const warnings = [];
   const game = errors.length === 0 ? new Game(compiled.program) : null;

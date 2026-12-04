@@ -100,3 +100,39 @@ test('errors after a tag missing its closing brace are still reported', () => {
     [3, /unknown tag name/i],
   ]);
 });
+
+test('text before a wait, jump or end with no timing tag is an untimed text error on its line', () => {
+  assertErrors(
+    '{passage a}\nLorem.\n{wait}\n{passage b}\nIpsum.\n{jump c}\n{passage c}\nDolor.\n{end}',
+    [
+      [2, /untimed text/i],
+      [5, /untimed text/i],
+      [8, /untimed text/i],
+    ],
+  );
+});
+
+test('untimed text is reported on the line of its first visible character', () => {
+  assertErrors('{passage a}\n\n  \nLorem.\nIpsum.\n{end}', [[4, /untimed text/i]]);
+});
+
+test('untimed text counts across passage tags, because passage tags do not end spans', () => {
+  assert.deepEqual(load('{passage a}\nLorem.\n{passage b}\nIpsum.{dt 0}\n{end}').errors, []);
+  assertErrors('{passage a}Lorem.{dt 0}\n{passage b}\nIpsum.\n{passage c}\n{end}', [
+    [3, /untimed text/i],
+  ]);
+});
+
+test('a span that holds only whitespace needs no timing tag and shows instantly', () => {
+  const { errors, game } = load('{passage a}Lorem.{dt 0}\n{wait}');
+  assert.deepEqual(errors, []);
+  assert.equal(game.view().prose, 'Lorem.\n');
+  const second = load('{passage a}Lorem.{dt 1}\n\n  {end}');
+  assert.deepEqual(second.errors, []);
+  second.game.tick(1000);
+  assert.equal(second.game.view().prose, 'Lorem.\n\n');
+});
+
+test('a comment or a clear tag between text and its timing tag does not hide untimed text', () => {
+  assertErrors('{passage a}\nLorem.{# note}{clear}\n{end}', [[2, /untimed text/i]]);
+});
