@@ -57,7 +57,7 @@ export class Game {
     this.#clearMarks();
     if (this.#ended) return;
     this.#input = text;
-    const winner = this.#open.find((p) => this.#matches(p));
+    const winner = this.#winner();
     if (winner) this.#commit(winner);
   }
 
@@ -195,6 +195,27 @@ export class Game {
     this.#open = this.#open.filter((p) => !test(p));
   }
 
+  // The open prompt the input matches: of those within their radius, the
+  // nearest, and the first opened among equals. Empty input matches nothing.
+  #winner() {
+    if (normalise(this.#input) === '') return undefined;
+    let winner;
+    let best = Infinity;
+    for (const p of this.#open) {
+      const distance = this.#distance(p);
+      if (distance <= (p.radius ?? 0) && distance < best) {
+        winner = p;
+        best = distance;
+      }
+    }
+    return winner;
+  }
+
+  // Edit distance from the input to this prompt's text, both normalised.
+  #distance(prompt) {
+    return levenshtein(normalise(this.#input), normalise(prompt.text));
+  }
+
   // Whether the input is exactly this prompt's text, ignoring case and outer
   // spaces. Empty input never matches.
   #matches(prompt) {
@@ -244,6 +265,24 @@ export class Game {
 // The form in which input and prompt text are compared.
 function normalise(text) {
   return text.trim().toLowerCase();
+}
+
+// The Levenshtein edit distance between two strings, counted in characters:
+// the fewest single-character insertions, deletions and substitutions that
+// turn one into the other.
+function levenshtein(a, b) {
+  const from = [...a];
+  const to = [...b];
+  let row = Array.from({ length: to.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= from.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= to.length; j++) {
+      const swap = row[j - 1] + (from[i - 1] === to[j - 1] ? 0 : 1);
+      next[j] = Math.min(swap, row[j] + 1, next[j - 1] + 1);
+    }
+    row = next;
+  }
+  return row[to.length];
 }
 
 // Splits revealed prose into paragraphs: runs of non-blank lines, with line

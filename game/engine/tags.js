@@ -102,6 +102,10 @@ export const TAGS = {
 const PROMPT_SETTINGS = {
   clear: (op, value) => (op.clear = expectBoolean('clear', value)),
   closeothers: (op, value) => (op.closeothers = expectBoolean('closeothers', value)),
+  radius: (op, value) => {
+    if (!/^\d+$/.test(value)) throw malformed('radius must be a whole number, zero or more');
+    op.radius = Number(value);
+  },
 };
 
 function expectBoolean(key, value) {
