@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** opus
+
+**Effort:** high
+
 - [ ] Flow analysis follows the reveal from the top of the script and from every passage tag, through fall-through, jumps and prompt destinations, treating each condition as possibly true or possibly false, and terminating on loops.
 - [ ] Load error: flow that can run off the end of the script.
 - [ ] Warning: text that no flow can reach (for example, after a wait, jump or end with no passage tag before it).

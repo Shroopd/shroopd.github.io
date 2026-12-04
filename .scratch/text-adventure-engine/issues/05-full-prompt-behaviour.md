@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** sonnet
+
+**Effort:** medium
+
 - [ ] Any number of prompts can be open at once, opening and closing independently (overlapping and nested). `view()` lists open prompts in opening order.
 - [ ] Normalisation: comparisons ignore letter case and leading or trailing whitespace on both sides. Inner spaces and punctuation must be exact.
 - [ ] A prompt is highlighted while the normalised input is a prefix of its normalised text.

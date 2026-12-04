@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** sonnet
+
+**Effort:** medium
+
 - [ ] Line breaks show as written. A blank line starts a new paragraph, and `view()` exposes paragraph structure.
 - [ ] Tags take no space. A line holding only tags (and whitespace) produces no line on screen.
 - [ ] Escapes `\{`, `\}` in prose and `\"` in prompt text produce the literal characters.

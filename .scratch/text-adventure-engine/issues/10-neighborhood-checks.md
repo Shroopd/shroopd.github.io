@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** opus
+
+**Effort:** high
+
 - [ ] Using the flow analysis, compute each prompt's neighborhood, and record whether each neighbor pair depends on a condition.
 - [ ] Load error: neighbors sharing an id.
 - [ ] Load error: a truly unreachable prompt (distance to a neighbor + its own radius ≤ the neighbor's radius) when the pair doesn't depend on a condition. It is downgraded to a warning when it does.

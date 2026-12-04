@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** sonnet
+
+**Effort:** medium
+
 - [ ] An overlay toggle in the options menu. Off by default.
 - [ ] Shows each open prompt's radius, live distance and highlight state.
 - [ ] Shows the current timing span and its remaining time.

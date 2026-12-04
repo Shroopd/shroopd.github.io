@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** sonnet
+
+**Effort:** high
+
 - [ ] A timing span ends at a timing tag, wait, jump or end. Passage tags do not end spans.
 - [ ] Two timing tags with nothing between them make a pause of the second tag's duration.
 - [ ] Delta-T 0 reveals the span instantly.

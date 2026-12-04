@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** opus
+
+**Effort:** high
+
 - [ ] Plain HTML/CSS/JS ES modules with no build step and no npm runtime dependencies. The engine module imports cleanly in both the browser and Node.
 - [ ] Tests use Node's built-in test runner and drive the engine only through the seam, with placeholder scripts.
 - [ ] Parses passage tags (with optional title), prose, delta-T and rate tags, prompt open tag (id, quoted text, destination), close tag, wait, jump (unconditional) and end.

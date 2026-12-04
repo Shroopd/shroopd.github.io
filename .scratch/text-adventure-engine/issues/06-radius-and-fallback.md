@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** sonnet
+
+**Effort:** high
+
 - [ ] `radius` (default 0) on the prompt open tag. Distance is Levenshtein edit distance between the normalised input and the normalised prompt text.
 - [ ] On each `setInput`, every open prompt within its radius is a candidate. Exact candidates beat near ones; then the smallest distance wins; ties go to the prompt opened first.
 - [ ] A prompt that opens while the input is within its radius but not exact does not match until the next input change.

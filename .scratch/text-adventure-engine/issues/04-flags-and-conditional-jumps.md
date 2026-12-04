@@ -6,6 +6,10 @@
 
 **Status:** ready-for-agent
 
+**Model:** haiku
+
+**Effort:** medium
+
 - [ ] Set-flag and unset-flag tags fire when the reveal reaches them. All flags start false.
 - [ ] Conditional jumps: `if flag` and `if not flag`. A jump whose condition is false is passed over and the reveal continues.
 - [ ] Prompt open tags accept an optional condition. An open tag whose condition is false is skipped.
