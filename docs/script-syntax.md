@@ -1,0 +1,82 @@
+# Script syntax
+
+Every tag is written in curly braces. Text outside tags is prose. Names (passages, prompt ids, flags) use letters, digits and underscores.
+
+## Structure
+
+| Tag | Meaning |
+|---|---|
+| `{passage name}` | A passage label. Jumps and passage select go here. The reveal flows past it. |
+| `{passage name "Title"}` | Same, with the title passage select shows. Without a title, the name is shown. |
+| `{wait}` | The reveal stops until a prompt matches. |
+| `{end}` | The game is over. Only the menu remains. |
+| `{jump name}` | Continue from passage `name`. |
+| `{jump name if flag}` / `{jump name if not flag}` | Jump only when the flag is true / false. |
+| `{clear}` | Wipe the prose on screen. |
+| `{# any note}` | Comment. Never shown. |
+
+## Flags
+
+| Tag | Meaning |
+|---|---|
+| `{set flag}` | Make the flag true. |
+| `{unset flag}` | Make the flag false. |
+
+All flags start false.
+
+## Timing
+
+| Tag | Meaning |
+|---|---|
+| `{dt 2.5}` | The text since the previous timing tag takes 2.5 seconds, spread evenly. `{dt 0}` shows it instantly. |
+| `{rate 30}` | The text since the previous timing tag prints at 30 characters per second. |
+
+Two timing tags with nothing between them make a pause: `{dt 0}{dt 1.5}`.
+Text before a `{wait}`, `{jump}` or `{end}` with no timing tag after it is a load error.
+
+## Prompts
+
+```
+{prompt id "text" -> destination}
+{close id}
+{snapstop id}
+```
+
+Optional settings go after the destination, in any order:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `if flag` / `if not flag` | (none) | Only open the prompt when the flag is true / false. |
+| `radius=2` | `0` | Match when the input is this many edits away or closer. |
+| `fallback=name` | (none) | Where an exact paste goes instead. Needs a radius of 1 or more. |
+| `clear=false` | `true` | Keep the input after matching. |
+| `closeothers=false` | `true` | Leave other open prompts open after matching. |
+| `snap=close` / `snap=marker` | off | On match, reveal the rest of the text instantly up to this prompt's `{close id}` / `{snapstop id}`. |
+
+A literal brace in prose is written `\{` or `\}`. A literal double quote inside prompt text is written `\"`.
+
+## Whitespace
+
+Line breaks show as written, and a blank line starts a new paragraph. Tags take no space. A line that holds only tags shows nothing, not an empty line.
+
+## Example (placeholders only)
+
+An excerpt: passages `room_c`, `room_d` and `room_e` are left out.
+
+```
+{passage room_a "Room A"}
+Lorem ipsum dolor sit amet.{rate 40}
+{prompt p1 "item one" -> room_b}
+{prompt p2 "item two" -> room_c radius=2 clear=false fallback=room_e}
+Consectetur adipiscing elit.{dt 6}
+{close p1}
+Sed do eiusmod.{dt 3}
+{close p2}
+{jump room_d}
+
+{passage room_b}
+{set flag_1}
+Ut enim ad minim.{dt 0}
+{prompt p3 "item three" -> room_a}
+{wait}
+```
