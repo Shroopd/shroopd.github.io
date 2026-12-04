@@ -188,3 +188,25 @@ test('a fallback that is not a passage name is an error on its line', () => {
     [2, /malformed/i],
   ]);
 });
+
+test('snap takes close or marker', () => {
+  assertErrors('{passage a}{prompt p1 "item one" -> a snap=}{wait}', [[1, /snap/]]);
+  assertErrors('{passage a}{prompt p1 "item one" -> a snap=lorem}{wait}', [[1, /snap/]]);
+  assertErrors('{passage a}{snapstop}{wait}', [[1, /prompt id/]]);
+  assertErrors('{passage a}{snapstop p1 p2}{wait}', [[1, /too many/]]);
+});
+
+test('a snap-to-marker prompt with no snap-stop for its id is an error on the prompt line', () => {
+  assertErrors('{passage a}\n{prompt p1 "item one" -> a snap=marker}\n{prompt p2 "item two" -> a}{snapstop p2}{wait}', [
+    [2, /snap-stop.*"p1"|"p1".*snap-stop/i],
+  ]);
+});
+
+test('a snap-stop tag whose id no prompt uses is an error on its line', () => {
+  assertErrors('{passage a}{prompt p1 "item one" -> a}\n{snapstop p2}{wait}', [[2, /snap-stop.*"p2"/i]]);
+});
+
+test('snap=close and snap=marker with their tags load without errors', () => {
+  const ok = '{passage a}{prompt p1 "item one" -> a snap=marker}{snapstop p1}{prompt p2 "item two" -> a snap=close}{close p2}{wait}';
+  assert.deepEqual(load(ok).errors, []);
+});

@@ -42,6 +42,16 @@ export function compile(ops, { checkUntimed = true } = {}) {
     }
   }
 
+  const snapstopIds = new Set(ops.filter((op) => op.kind === 'snapstop').map((op) => op.id));
+  for (const op of ops) {
+    if (op.kind === 'snapstop' && !promptIds.has(op.id)) {
+      errors.push({ line: op.line, message: `Snap-stop tag for "${op.id}", which no prompt uses` });
+    }
+    if (op.kind === 'prompt' && op.snap === 'marker' && !snapstopIds.has(op.id)) {
+      errors.push({ line: op.line, message: `Prompt "${op.id}" snaps to a marker but has no snap-stop tag` });
+    }
+  }
+
   assignTiming(ops, errors, checkUntimed);
 
   return { program: { ops, passages, flags: [...flags] }, errors };

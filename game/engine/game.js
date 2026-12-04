@@ -149,6 +149,9 @@ export class Game {
           this.#flags.set(op.flag, op.kind === 'set');
           this.#pc++;
           break;
+        case 'snapstop': // only a snap looks at these
+          this.#pc++;
+          break;
         case 'wait':
           this.#waiting = true;
           break;
@@ -169,9 +172,10 @@ export class Game {
     }
   }
 
-  // A match: clear the input (if `clear`), close the matched prompt and, if
-  // `closeothers`, every other open prompt, drop the unrevealed text and
-  // continue from the destination (the prompt's, or its fallback).
+  // A match: run the snap (if set), clear the input (if `clear`), close the
+  // matched prompt and, if `closeothers`, every other open prompt, drop the
+  // unrevealed text and continue from the destination (the prompt's, or its
+  // fallback).
   #commit(prompt, destination) {
     // A script whose prompts keep matching the kept input in no time loops
     // here; stop the reveal rather than overflow the stack.
@@ -179,6 +183,7 @@ export class Game {
       this.#stopped = true;
       return;
     }
+    this.#snap(prompt);
     if (prompt.clear !== false) this.#input = '';
     const others = prompt.closeothers !== false;
     this.#closePrompts((p) => p === prompt || others);
@@ -191,6 +196,56 @@ export class Game {
       this.#run();
     } finally {
       this.#commitDepth--;
+    }
+  }
+
+  // Reveals forward instantly from where the reveal is, following normal flow,
+  // until the matched prompt's snap target (its close tag, or its snap-stop)
+  // or the first wait, jump or end. Timing tags are ignored; flags, clear and
+  // prompt opens and closes take effect. Opened prompts are not matched
+  // against the input here: the commit that follows closes or keeps them.
+  #snap(prompt) {
+    if (!prompt.snap) return;
+    const ops = this.#program.ops;
+    for (; this.#pc < ops.length; this.#pc++) {
+      const op = ops[this.#pc];
+      switch (op.kind) {
+        case 'text':
+          this.#prose += [...op.text].slice(this.#offset).join('');
+          this.#offset = 0;
+          break;
+        case 'passage':
+          this.#passage = op.name;
+          break;
+        case 'prompt':
+          if (this.#holds(op.condition) && !this.#open.some((p) => p.id === op.id)) {
+            this.#open.push(op);
+            this.#justOpened.add(op.id);
+          }
+          break;
+        case 'close':
+          if (prompt.snap === 'close' && op.id === prompt.id) return;
+          this.#closePrompts((p) => p.id === op.id);
+          break;
+        case 'clear':
+          this.#prose = '';
+          break;
+        case 'set':
+        case 'unset':
+          this.#flags.set(op.flag, op.kind === 'set');
+          break;
+        case 'snapstop':
+          if (prompt.snap === 'marker' && op.id === prompt.id) return;
+          break;
+        case 'wait':
+        case 'end':
+          return;
+        case 'jump':
+          if (this.#holds(op.condition)) return;
+          break;
+        default:
+          break;
+      }
     }
   }
 

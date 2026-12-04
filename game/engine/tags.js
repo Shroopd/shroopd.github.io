@@ -85,6 +85,13 @@ export const TAGS = {
     return op;
   },
 
+  snapstop(args) {
+    const [id, ...rest] = args;
+    const op = { kind: 'snapstop', id: expectName(id, 'prompt id') };
+    noMore(rest);
+    return op;
+  },
+
   dt(args) {
     const [value, ...rest] = args;
     noMore(rest);
@@ -106,6 +113,10 @@ const PROMPT_SETTINGS = {
   clear: (op, value) => (op.clear = expectBoolean('clear', value)),
   closeothers: (op, value) => (op.closeothers = expectBoolean('closeothers', value)),
   fallback: (op, value) => (op.fallback = expectName({ type: 'word', value }, 'fallback passage name')),
+  snap: (op, value) => {
+    if (value !== 'close' && value !== 'marker') throw malformed('snap must be close or marker');
+    op.snap = value;
+  },
   radius: (op, value) => {
     if (!/^\d+$/.test(value)) throw malformed('radius must be a whole number, zero or more');
     op.radius = Number(value);
