@@ -147,3 +147,44 @@ test('clear and closeothers take true or false', () => {
   assertErrors('{passage a}{prompt p1 "item one" -> a clear=maybe}{wait}', [[1, /clear/]]);
   assertErrors('{passage a}{prompt p1 "item one" -> a closeothers=}{wait}', [[1, /closeothers/]]);
 });
+
+test('a fallback on a prompt with radius 0 or no radius is an error on its line', () => {
+  assertErrors(
+    '{passage a}\n{prompt p1 "item one" -> a fallback=a}\n{prompt p2 "item two" -> a radius=0 fallback=a}\n{wait}',
+    [
+      [2, /fallback/i],
+      [3, /fallback/i],
+    ],
+  );
+});
+
+test('a radius that is not a non-negative whole number is an error on its line', () => {
+  assertErrors(
+    [
+      '{passage a}',
+      '{prompt p1 "item one" -> a radius=}',
+      '{prompt p2 "item two" -> a radius=-1}',
+      '{prompt p3 "item three" -> a radius=1.5}',
+      '{prompt p4 "item four" -> a radius=lorem}',
+      '{wait}',
+    ].join('\n'),
+    [
+      [2, /radius/],
+      [3, /radius/],
+      [4, /radius/],
+      [5, /radius/],
+    ],
+  );
+});
+
+test('an unknown fallback destination is an error on the line of the prompt', () => {
+  assertErrors('{passage a}\n{prompt p1 "item one" -> a radius=1 fallback=b}\n{wait}', [
+    [2, /unknown destination "b"/i],
+  ]);
+});
+
+test('a fallback that is not a passage name is an error on its line', () => {
+  assertErrors('{passage a}\n{prompt p1 "item one" -> a radius=1 fallback=}\n{wait}', [
+    [2, /malformed/i],
+  ]);
+});

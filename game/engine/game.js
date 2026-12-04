@@ -23,6 +23,7 @@ export class Game {
   #open = []; // open prompts (their ops), in opening order
   #justOpened = new Set(); // ids opened since the last tick or input
   #justClosed = []; // prompts closed since the last tick or input
+  #before = new Map(); // open prompt -> its distance as of the previous input event
   #commitDepth = 0;
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #passage = null;
@@ -58,7 +59,13 @@ export class Game {
     if (this.#ended) return;
     this.#input = text;
     const winner = this.#winner();
-    if (winner) this.#commit(winner);
+    if (winner) {
+      // Typing moves the distance by one at a time, so only a paste can land
+      // on the exact text from beyond the radius.
+      const jumped = this.#distance(winner) === 0 && this.#before.get(winner) > (winner.radius ?? 0);
+      this.#commit(winner, jumped && winner.fallback ? winner.fallback : winner.destination);
+    }
+    this.#rememberDistances();
   }
 
   // Sets a flag directly, for the developer overlay. Open prompts are not
@@ -120,10 +127,11 @@ export class Game {
           this.#pc++;
           if (this.#holds(op.condition) && !this.#open.some((p) => p.id === op.id)) {
             this.#open.push(op);
+            this.#before.set(op, this.#distance(op));
             this.#justOpened.add(op.id);
             // Typing ahead: input that already equals the prompt matches at once.
             if (this.#matches(op)) {
-              this.#commit(op);
+              this.#commit(op, op.destination);
               return;
             }
           }
@@ -163,8 +171,8 @@ export class Game {
 
   // A match: clear the input (if `clear`), close the matched prompt and, if
   // `closeothers`, every other open prompt, drop the unrevealed text and
-  // continue from the destination.
-  #commit(prompt) {
+  // continue from the destination (the prompt's, or its fallback).
+  #commit(prompt, destination) {
     // A script whose prompts keep matching the kept input in no time loops
     // here; stop the reveal rather than overflow the stack.
     if (this.#commitDepth > 1000) {
@@ -174,9 +182,10 @@ export class Game {
     if (prompt.clear !== false) this.#input = '';
     const others = prompt.closeothers !== false;
     this.#closePrompts((p) => p === prompt || others);
+    this.#rememberDistances();
     this.#waiting = false;
     this.#budget = 0;
-    this.#goToOp(this.#program.passages.get(prompt.destination));
+    this.#goToOp(this.#program.passages.get(destination));
     this.#commitDepth++;
     try {
       this.#run();
@@ -209,6 +218,12 @@ export class Game {
       }
     }
     return winner;
+  }
+
+  // Takes note of how far each open prompt is from the input as it stands, to
+  // be the "before" of the next input event.
+  #rememberDistances() {
+    this.#before = new Map(this.#open.map((p) => [p, this.#distance(p)]));
   }
 
   // Edit distance from the input to this prompt's text, both normalised.

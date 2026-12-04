@@ -49,7 +49,7 @@ export function compile(ops, { checkUntimed = true } = {}) {
 
 function destinations(op) {
   if (op.kind === 'jump') return [op.target];
-  if (op.kind === 'prompt') return [op.destination];
+  if (op.kind === 'prompt') return op.fallback ? [op.destination, op.fallback] : [op.destination];
   return [];
 }
 
