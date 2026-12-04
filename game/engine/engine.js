@@ -1,0 +1,23 @@
+// The engine's single public seam. DOM-free: loads in the browser and in Node.
+//
+//   load(scriptText) -> { errors, warnings, game }
+//     errors and warnings are lists of { line, message }. game is null when
+//     there are errors.
+//
+//   game.setInput(text)  the full current contents of the input box; each
+//                        call is one input event
+//   game.tick(ms)        advance the game clock
+//   game.view()          everything the page draws
+
+import { parse } from './parse.js';
+import { compile } from './program.js';
+import { Game } from './game.js';
+
+export function load(scriptText) {
+  const parsed = parse(scriptText);
+  const compiled = compile(parsed.ops);
+  const errors = [...parsed.errors, ...compiled.errors].sort((a, b) => a.line - b.line);
+  const warnings = [];
+  const game = errors.length === 0 ? new Game(compiled.program) : null;
+  return { errors, warnings, game };
+}

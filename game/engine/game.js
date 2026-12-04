@@ -1,0 +1,104 @@
+// The running game. Time moves only through tick(); input only through
+// setInput(). Tags act at the moment the reveal reaches them.
+//
+// Internal to the engine: the public seam is load() in engine.js plus the
+// methods of Game listed there.
+
+// Slack for floating point when deciding whether a character's time is up.
+const EPSILON = 1e-6;
+
+export class Game {
+  #program;
+  #pc = 0; // index of the op the reveal is at
+  #offset = 0; // characters of the current text op already revealed
+  #budget = 0; // ms of clock time not yet spent on the reveal
+  #prose = '';
+  #input = '';
+  #open = []; // open prompts, in opening order
+  #passage = null;
+  #waiting = false;
+  #stopped = false; // the reveal ran off the end of the script
+  #ended = false;
+
+  constructor(program) {
+    this.#program = program;
+    this.#run();
+  }
+
+  tick(ms) {
+    if (this.#ended) return;
+    this.#budget += ms;
+    this.#run();
+  }
+
+  setInput(text) {
+    if (this.#ended) return;
+    this.#input = text;
+  }
+
+  view() {
+    return {
+      prose: this.#prose,
+      input: this.#input,
+      prompts: this.#open.map(({ id, text }) => ({ id, text })),
+      passage: this.#passage,
+      ended: this.#ended,
+    };
+  }
+
+  // Advances the reveal as far as the time budget allows.
+  #run() {
+    const ops = this.#program.ops;
+    for (;;) {
+      if (this.#ended || this.#waiting || this.#stopped) {
+        this.#budget = 0;
+        return;
+      }
+      const op = ops[this.#pc];
+      if (!op) {
+        this.#stopped = true;
+        continue;
+      }
+      switch (op.kind) {
+        case 'text':
+          if (!this.#revealText(op)) return;
+          break;
+        case 'dt':
+        case 'rate':
+          if (op.pauseMs > 0) {
+            if (this.#budget + EPSILON < op.pauseMs) return;
+            this.#budget -= op.pauseMs;
+          }
+          this.#pc++;
+          break;
+        case 'passage':
+          this.#passage = op.name;
+          this.#pc++;
+          break;
+        case 'end':
+          this.#ended = true;
+          break;
+        default:
+          throw new Error(`Unhandled op kind "${op.kind}"`);
+      }
+    }
+  }
+
+  // Reveals as many characters of a text op as the budget pays for. Returns
+  // true when the whole op is revealed and the reveal can move on.
+  #revealText(op) {
+    const chars = [...op.text];
+    const remaining = chars.length - this.#offset;
+    let count = remaining;
+    if (op.msPerChar > 0) {
+      count = Math.min(remaining, Math.floor((this.#budget + EPSILON) / op.msPerChar));
+      this.#budget = Math.max(0, this.#budget - count * op.msPerChar);
+    }
+    this.#prose += chars.slice(this.#offset, this.#offset + count).join('');
+    this.#offset += count;
+    if (this.#offset < chars.length) return false;
+    this.#pc++;
+    this.#offset = 0;
+    return true;
+  }
+}
