@@ -150,8 +150,8 @@ export class Game {
     };
   }
 
-  // The span the reveal is in the middle of, scaled by the multiplier, or null
-  // when it is not in one. Only what is left counts, up to the tag that ends
+  // The span the reveal is in the middle of (or the timed wait it is at),
+  // scaled by the multiplier, or null when it is not in one. Only what is left counts, up to the tag that ends
   // the span: time until the reveal moves past it, and characters not yet shown.
   #timing() {
     if (this.#ended || this.#waiting || this.#stopped) return null;
@@ -161,6 +161,10 @@ export class Game {
     if ((first.kind === 'dt' || first.kind === 'rate') && first.pauseMs > 0) {
       const left = Math.max(0, first.pauseMs - this.#budget);
       return { kind: 'pause', remainingMs: left * this.#multiplier, remainingChars: 0 };
+    }
+    if (first.kind === 'wait' && first.seconds !== undefined) {
+      const left = Math.max(0, first.seconds * 1000 - this.#budget);
+      return { kind: 'wait', remainingMs: left * this.#multiplier, remainingChars: 0 };
     }
     let chars = 0;
     let ms = 0;
@@ -209,6 +213,15 @@ export class Game {
           this.#pc++;
           break;
         case 'wait':
+          if (op.seconds !== undefined) {
+            // A timed wait: a match during it commits as during any wait,
+            // and once its time is up the reveal goes on past it.
+            const ms = op.seconds * 1000;
+            if (this.#budget + EPSILON < ms) return;
+            this.#budget -= ms;
+            this.#pc++;
+            break;
+          }
           if (this.#open.length === 0) this.#warn(op.line, 'The reveal reached a wait with no prompts open');
           this.#waiting = true;
           break;

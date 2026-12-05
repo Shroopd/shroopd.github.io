@@ -9,6 +9,7 @@ Every tag is written in curly braces. Text outside tags is prose. Names (scenes,
 | `{scene name}` | A scene label. Jumps and scene select go here. The reveal flows past it. |
 | `{scene name "Title"}` | Same, with the title scene select shows. Without a title, the name is shown. |
 | `{wait}` | The reveal stops until a prompt matches. |
+| `{wait 5}` | The reveal stops until a prompt matches or 5 seconds pass, whichever comes first. When the time runs out the reveal carries on after the wait; open prompts stay open and the input is kept. With no prompts open it is simply a pause. |
 | `{end}` | The game is over. Only the menu remains. |
 | `{jump name}` | Continue from scene `name`. |
 | `{jump name if flag}` / `{jump name if not flag}` | Jump only when the flag is true / false. |
@@ -34,7 +35,7 @@ All flags start false.
 Each character of a timed span gets an equal share of its time and appears at the start of its share. The first character appears as soon as the reveal reaches the span, and the reveal moves past the timing tag only once the last character's share has passed. So in `...{dt 3}!!!{dt 0}` the dots appear at 0, 1 and 2 seconds and `!!!` at 3 seconds.
 
 Two timing tags with nothing between them make a pause: `{dt 0}{dt 1.5}`.
-Text before a `{wait}`, `{jump}` or `{end}` with no timing tag after it is a load error. Whitespace alone (such as the line break after a timing tag) needs no timing tag and shows instantly.
+Text before a `{wait}` (timed or not), `{jump}` or `{end}` with no timing tag after it is a load error. Whitespace alone (such as the line break after a timing tag) needs no timing tag and shows instantly.
 
 ## Prompts
 
