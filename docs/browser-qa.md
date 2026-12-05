@@ -1,0 +1,41 @@
+# Browser QA checklist
+
+The page layer (`game/main.js`, `index.html`, `style.css`) has no DOM-free tests. This is how to check it.
+
+## Run the script
+
+From `game/`:
+
+```
+npm run qa
+```
+
+If `node` is not on PATH, call it by full path, for example in Git Bash: `"/c/Program Files/nodejs/node.exe" qa/browser-qa.js`. It needs Chrome or Edge installed (found in the usual Windows, Linux and macOS places; set `CHROME_PATH` to the executable to use another). No install: it uses Node's built-in `fetch` and `WebSocket` and the browser's DevTools protocol. It serves `game/` from its own throwaway server on a free port, with `/script.txt` answered by a placeholder script held in `qa/browser-qa.js`, so `game/script.txt` and the page are untouched. It exits 0 when every check passes, 1 when any fails (naming it), 2 when it could not run.
+
+Extend it: add a `check('name', async () => { ... })` in `qa/browser-qa.js` and, if the story needs new scenes, add them to the placeholder script there. Placeholder text only.
+
+## Launch the preview by hand
+
+From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/README.md`). Opening `index.html` from disk does not work.
+
+## Stories the script covers
+
+1. The game loads with no console errors, exceptions or failed requests, and the error screen stays hidden.
+2. Typing a prompt's text moves to its destination scene.
+3. Options opens and closes its panel; the speed slider updates its readout; Restart returns to the top.
+4. The debug panel (Options, "Debug panel") shows the scene list, search narrows it, and a scene button jumps there.
+5. Scene select opens its graph dialog, a box jumps to its scene, and Close closes the dialog.
+6. Wrapped transcript text gives up empty prompt rows (one long line that wraps over many screen lines).
+
+## Stories left to this checklist (by hand or by an agent with a browser tool)
+
+- Escape closes scene select; focus returns to the input after closing.
+- The current scene's box is highlighted in the graph (`scene-graph-current`).
+- Keystrokes typed in the menu, debug panel and scene select do not reach the game input.
+- Prompt rows keep their place and column; opening and closing marks animate; the highlight shows as input nears a prompt.
+- Debug panel readouts: prompt radius and distance, timing span, runtime and load warnings, flag checkboxes, prompt packing mode select.
+- After `{end}` the input row is hidden and the menu still works.
+- Scrolling: the transcript follows new text, stays put when scrolled up, and snaps back on a keystroke.
+- The PC notice shows on a narrow screen.
+- Script errors: a script with a load error shows the error screen with line numbers (needs a broken script; the QA script only serves a good one).
+- Anything visual (layout, colours, animation): judge by eye.

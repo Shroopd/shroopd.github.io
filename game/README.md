@@ -7,6 +7,7 @@ A browser text adventure engine. Plain HTML, CSS and JS modules: no build step, 
 - `main.js`, `index.html`, `style.css`: the page. `mermaid-graph.js` turns the engine's scene graph into Mermaid text for the scene select dialog; the label of the box for the top of the script is `START_LABEL` in `main.js`.
 - `vendor/mermaid/`: a fixed copy of Mermaid, loaded by the page only when scene select first opens (see `docs/adr/0004-no-build-step-vendored-page-only-libraries.md`).
 - `test/`: engine tests, and tests of `mermaid-graph.js`.
+- `qa/`: the browser QA script for the page (see `docs/browser-qa.md`).
 
 Needs Node 22 or later.
 
@@ -35,6 +36,16 @@ If `node` is not on PATH (common on Windows), call the executable by its full pa
 ```
 "/c/Program Files/nodejs/node.exe" --test test/*.test.js
 ```
+
+## Browser QA
+
+From this folder, with Chrome or Edge installed (no npm install; set `CHROME_PATH` for another browser):
+
+```
+npm run qa
+```
+
+Without `node` on PATH: `"/c/Program Files/nodejs/node.exe" qa/browser-qa.js`. It serves a placeholder script, not `script.txt`. Page tickets extend `qa/browser-qa.js`; see `docs/browser-qa.md` for the checks and the stories left to a manual checklist.
 
 ## Adding a tag
 

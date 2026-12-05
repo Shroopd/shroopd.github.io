@@ -3,6 +3,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "serve": "node serve.js"
+    "serve": "node serve.js",
+    "qa": "node qa/browser-qa.js",
+    "qa": "node qa/browser-qa.js"
   }
 }
