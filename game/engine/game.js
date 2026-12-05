@@ -27,7 +27,6 @@ export class Game {
   #justOpened = new Set(); // ids opened since the last tick or input
   #justClosed = []; // prompts closed since the last tick or input
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
-  #commitDepth = 0;
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #passage = null;
   #waiting = false;
@@ -67,7 +66,11 @@ export class Game {
       // Typing moves the distance by one at a time, so only a paste can land
       // on the exact text from beyond the radius.
       const jumped = this.#distance(winner) === 0 && this.#previousDistance.get(winner) > winner.radius;
+      // No tick is under way, so the destination starts fresh: time already
+      // spent towards the dropped text is not carried over.
+      this.#budget = 0;
       this.#commit(winner, jumped && winner.fallback ? winner.fallback : winner.destination);
+      this.#run();
     }
     this.#rememberDistances();
   }
@@ -187,7 +190,8 @@ export class Game {
           break;
         case 'prompt':
           this.#pc++;
-          if (this.#openPrompt(op) && this.#matchOnOpen(op)) return;
+          // A match here goes on from the destination with the time left.
+          if (this.#openPrompt(op)) this.#matchOnOpen(op);
           break;
         case 'snapstop': // only a snap looks at these
           this.#pc++;
@@ -264,29 +268,18 @@ export class Game {
 
   // A match: run the snap (if set), clear the input (if `clear`), close the
   // matched prompt and, if `closeothers`, every other open prompt, drop the
-  // unrevealed text and continue from the destination (the prompt's, or its
-  // fallback).
+  // unrevealed text and move the reveal to the destination (the prompt's, or
+  // its fallback). The caller then runs the reveal on from there. A script
+  // whose prompts keep matching the kept input in no time loops in #run, and
+  // MAX_INSTANT_STEPS stops it.
   #commit(prompt, destination) {
-    // A script whose prompts keep matching the kept input in no time loops
-    // here; stop the reveal rather than overflow the stack.
-    if (this.#commitDepth > 1000) {
-      this.#stopped = true;
-      return;
-    }
     this.#snap(prompt);
     if (prompt.clear !== false) this.#input = '';
     const others = prompt.closeothers !== false;
     this.#closePrompts((p) => p === prompt || others);
     this.#rememberDistances();
     this.#waiting = false;
-    this.#budget = 0;
     this.#goToOp(this.#program.passages.get(destination));
-    this.#commitDepth++;
-    try {
-      this.#run();
-    } finally {
-      this.#commitDepth--;
-    }
   }
 
   // Reveals forward instantly from where the reveal is, following normal flow,

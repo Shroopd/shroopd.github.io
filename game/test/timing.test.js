@@ -139,3 +139,30 @@ test('a very slow multiplier is allowed', () => {
   game.tick(1000);
   assert.equal(game.view().ended, true);
 });
+
+test('time left in a tick carries on into the destination of a prompt that matches as it opens', () => {
+  const game = play('Ab{dt 0.5}\n{prompt p "x" -> b}{wait}\n{passage b}12345{rate 10}{end}');
+  game.setInput('x');
+  game.tick(1000);
+  assert.equal(game.view().passage, 'b');
+  assert.equal(game.view().prose, 'Ab\n12345');
+  assert.equal(game.view().ended, true);
+});
+
+test('a match by input starts the destination fresh, without time left over from earlier ticks', () => {
+  const game = play('{passage a}{prompt p "x" -> b}Lorem.{dt 1}{wait}{passage b}12345{rate 10}{end}');
+  game.tick(150);
+  game.setInput('x');
+  assert.equal(game.view().prose, '');
+  game.tick(99);
+  assert.equal(game.view().prose, '');
+  game.tick(1);
+  assert.equal(game.view().prose, '1');
+});
+
+test('a loop that takes time keeps going through a long tick', () => {
+  const game = play('{passage a}Z{rate 1000}{prompt p "x" -> a clear=false}{wait}');
+  game.setInput('x');
+  game.tick(5000);
+  assert.equal(game.view().prose.length, 5000);
+});
