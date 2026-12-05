@@ -1,27 +1,59 @@
-/* Bare, neutral defaults. Visual design is the author's, in a later ticket. */
+/* Bare, neutral defaults: system fonts, black on white, no transitions or animation.
+   Visual design is the author's, in a later ticket. See STYLING.md for the class list. */
+
+html {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: CanvasText;
+  background: Canvas;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.game {
+  max-width: 40em;
+}
 
 .paragraph {
   white-space: pre-wrap;
+  margin: 0 0 1em;
 }
 
 .prompt-list {
   list-style: none;
   padding: 0;
+  margin: 1em 0;
 }
 
-.input {
-  width: 100%;
-  box-sizing: border-box;
+.prompt {
+  margin: 0 0 0.25em;
 }
 
+/* Highlighted prompts are bold, so they stand out without colour. */
 .prompt-highlighted {
   font-weight: bold;
 }
 
-/* Marks for the frame a prompt opens or closes in; the styling ticket can animate them. */
-.prompt-opening,
+/* Opening and closing marks are text decorations, shown as an instant swap. */
+.prompt-opening {
+  text-decoration: underline;
+}
+
 .prompt-closing {
-  opacity: 1;
+  text-decoration: line-through;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 0.25em;
+  border: 1px solid;
+  color: inherit;
+  background: Canvas;
 }
 
 .menu {
@@ -36,8 +68,13 @@
   overflow-y: auto;
   text-align: left;
   background: Canvas;
+  color: CanvasText;
   border: 1px solid;
   padding: 0.5em;
+}
+
+.menu-heading {
+  font-size: 1em;
 }
 
 .passage-list {
@@ -45,7 +82,7 @@
   padding: 0;
 }
 
-/* A side panel, so it never covers the prose, the prompt list or the input. */
+/* A side panel, so it never covers the input. */
 .overlay {
   position: fixed;
   top: 0;
@@ -56,12 +93,8 @@
   box-sizing: border-box;
   padding: 0.5em;
   background: Canvas;
+  color: CanvasText;
   border-right: 1px solid;
-  font-size: 0.8em;
-}
-
-.overlay[hidden] {
-  display: none;
 }
 
 .overlay-heading {
