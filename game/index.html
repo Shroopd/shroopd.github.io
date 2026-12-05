@@ -14,6 +14,20 @@
     <input class="input" type="text" aria-label="Input"
            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   </main>
+  <div id="menu" class="menu" hidden>
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu-panel">Options</button>
+    <div id="menu-panel" class="menu-panel" hidden>
+      <button type="button" class="menu-restart">Restart</button>
+      <div class="menu-speed">
+        <label for="speed">Text duration</label>
+        <input id="speed" type="range" min="0.25" max="8" step="0.25" value="1">
+        <output for="speed" class="speed-value">×1</output>
+      </div>
+      <h2 class="menu-heading">Passages</h2>
+      <ul class="passage-list"></ul>
+    </div>
+  </div>
+  <p id="pc-notice" class="pc-notice">This game is meant to be played on a PC.</p>
   <section id="errors" class="error-screen" hidden>
     <h1>Script errors</h1>
     <ul class="error-list"></ul>

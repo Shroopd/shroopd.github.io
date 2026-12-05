@@ -15,6 +15,7 @@ const gameEl = document.getElementById('game');
 const proseEl = gameEl.querySelector('.prose');
 const promptListEl = gameEl.querySelector('.prompt-list');
 const inputEl = gameEl.querySelector('.input');
+const menuEl = document.getElementById('menu');
 
 start();
 
@@ -60,8 +61,12 @@ function run(game) {
   inputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') e.preventDefault();
   });
-  document.addEventListener('click', () => inputEl.focus());
+  // Clicking anywhere but the menu returns focus to the input.
+  document.addEventListener('click', (e) => {
+    if (!menuEl.contains(e.target)) inputEl.focus();
+  });
   inputEl.focus();
+  setUpMenu(game);
 
   let last = performance.now();
   const frame = (now) => {
@@ -69,10 +74,56 @@ function run(game) {
     last = now;
     const view = game.view();
     draw(view);
-    if (!view.ended) requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
   };
   draw(game.view());
   requestAnimationFrame(frame);
+}
+
+// The menu is plain DOM outside the game. Its keystrokes stay in it so they
+// never reach the game input, and it stays usable after the game has ended.
+function setUpMenu(game) {
+  const toggle = menuEl.querySelector('.menu-toggle');
+  const panel = menuEl.querySelector('.menu-panel');
+  const speed = menuEl.querySelector('#speed');
+  const speedValue = menuEl.querySelector('.speed-value');
+  const list = menuEl.querySelector('.passage-list');
+
+  menuEl.hidden = false;
+  for (const type of ['keydown', 'keyup', 'keypress']) {
+    menuEl.addEventListener(type, (e) => e.stopPropagation());
+  }
+
+  toggle.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+
+  menuEl.querySelector('.menu-restart').addEventListener('click', () => {
+    game.goTo();
+    draw(game.view());
+    inputEl.focus();
+  });
+
+  speed.addEventListener('input', () => {
+    const x = Number(speed.value);
+    game.setSpeedMultiplier(x);
+    speedValue.textContent = `×${x}`;
+  });
+
+  for (const { name, title } of game.passages()) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = title;
+    button.addEventListener('click', () => {
+      game.goTo(name);
+      draw(game.view());
+      inputEl.focus();
+    });
+    item.append(button);
+    list.append(item);
+  }
 }
 
 let drawnProse = '';
@@ -111,8 +162,7 @@ function draw(view) {
   }
 
   if (inputEl.value !== view.input) inputEl.value = view.input;
-  if (view.ended) {
-    inputEl.disabled = true;
-    inputEl.hidden = true;
-  }
+  // After an end tag only the menu remains usable.
+  inputEl.disabled = view.ended;
+  inputEl.hidden = view.ended;
 }

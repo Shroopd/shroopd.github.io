@@ -23,3 +23,34 @@
 .prompt-closing {
   opacity: 1;
 }
+
+.menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  text-align: right;
+}
+
+.menu-panel {
+  max-height: 90vh;
+  overflow-y: auto;
+  text-align: left;
+  background: Canvas;
+  border: 1px solid;
+  padding: 0.5em;
+}
+
+.passage-list {
+  list-style: none;
+  padding: 0;
+}
+
+.pc-notice {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 40em) {
+  .pc-notice {
+    display: block;
+  }
+}

@@ -8,7 +8,14 @@
 //                        call is one input event
 //   game.setSpeedMultiplier(x)  scale every duration by x (2 is twice as slow,
 //                        0.5 twice as fast), from the moment it is called
-//   game.tick(ms)        advance the game clock
+//   game.goTo(passage)   start fresh at a passage: flags all false, prose cleared, no
+//                        prompts open, input empty; a timing span entered partway is
+//                        prorated. goTo() with no argument starts at the top of the
+//                        script, which may come before any passage tag: this is
+//                        Restart. Throws RangeError for an unknown passage.
+//   game.passages()      every passage in script order: [{ name, title }], title being
+//                        the name when the passage has none (for passage select)
+//   game.tick(ms)       advance the game clock
 //   game.setFlag(name, value)  set a flag true or false directly (developer overlay)
 //   game.view()          everything the page draws, including flags: { name: boolean }
 //                        prompts: open ones in opening order, each { id, text, highlighted,

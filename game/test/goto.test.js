@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { play } from './helpers.js';
+
+const SCRIPT =
+  '{passage a "Title A"}Aaaa{dt 0}{set flag_1}{prompt p1 "item one" -> b}{wait}' +
+  '{passage b}Bbbb{passage c}Cccccc{dt 1}{end}';
+
+test('goTo starts fresh at the passage: flags false, prose cleared, no prompts, empty input', () => {
+  const game = play(SCRIPT);
+  game.setInput('item');
+  assert.equal(game.view().flags.flag_1, true);
+  assert.equal(game.view().prompts.length, 1);
+
+  game.goTo('b');
+  const view = game.view();
+  assert.equal(view.prose, '');
+  assert.deepEqual(view.flags, { flag_1: false });
+  assert.deepEqual(view.prompts, []);
+  assert.equal(view.input, '');
+  assert.equal(view.passage, 'b');
+  assert.equal(view.ended, false);
+});
+
+test('goTo into a span partway prorates it by characters', () => {
+  const game = play(SCRIPT);
+  game.goTo('c');
+  game.tick(599);
+  assert.equal(game.view().ended, false);
+  game.tick(1);
+  assert.equal(game.view().prose, 'Cccccc');
+  assert.equal(game.view().ended, true);
+});
+
+test('goTo works after the game has ended, and clears pending time', () => {
+  const game = play(SCRIPT);
+  game.goTo('c');
+  game.tick(5000);
+  assert.equal(game.view().ended, true);
+  game.goTo('c');
+  assert.equal(game.view().ended, false);
+  assert.equal(game.view().prose, '');
+});
+
+test('goTo with no argument restarts at the top of the script, before any passage', () => {
+  const game = play('Lorem.{dt 0}{set flag_1}{wait}{passage a}Ipsum.{dt 0}{end}');
+  game.setFlag('flag_1', false);
+  game.goTo('a');
+  game.goTo();
+  assert.equal(game.view().prose, 'Lorem.');
+  assert.equal(game.view().passage, null);
+  assert.equal(game.view().flags.flag_1, true);
+});
+
+test('goTo rejects an unknown passage', () => {
+  const game = play(SCRIPT);
+  assert.throws(() => game.goTo('nope'), RangeError);
+});
+
+test('passages lists every passage by title, or by name when it has none', () => {
+  const game = play(SCRIPT);
+  assert.deepEqual(game.passages(), [
+    { name: 'a', title: 'Title A' },
+    { name: 'b', title: 'b' },
+    { name: 'c', title: 'c' },
+  ]);
+});

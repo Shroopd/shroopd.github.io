@@ -75,6 +75,39 @@ export class Game {
     this.#flags.set(name, value);
   }
 
+  // Starts fresh at a passage, or at the top of the script when called with no
+  // argument (restart; the top may come before any passage tag): all flags
+  // false, prose cleared, no prompts open, empty input, no pending time. A span
+  // entered partway is prorated by characters, as with a jump.
+  goTo(passage) {
+    let index = 0;
+    if (passage !== undefined) {
+      index = this.#program.passages.get(passage);
+      if (index === undefined) throw new RangeError(`Unknown passage "${passage}"`);
+    }
+    this.#clearMarks();
+    for (const name of this.#flags.keys()) this.#flags.set(name, false);
+    this.#prose = '';
+    this.#input = '';
+    this.#open = [];
+    this.#before = new Map();
+    this.#passage = null;
+    this.#waiting = false;
+    this.#stopped = false;
+    this.#ended = false;
+    this.#budget = 0;
+    this.#goToOp(index);
+    this.#run();
+  }
+
+  // Every passage in script order, as { name, title }; the title is the name
+  // when the passage has none.
+  passages() {
+    return this.#program.ops
+      .filter((op) => op.kind === 'passage')
+      .map((op) => ({ name: op.name, title: op.title || op.name }));
+  }
+
   view() {
     return {
       prose: this.#prose,
