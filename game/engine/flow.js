@@ -36,6 +36,7 @@
 // Internal to the engine: tests never look at analysis output.
 
 import { firstVisibleLine } from './parse.js';
+import { isTimedWait } from './tags.js';
 
 // Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
 // source whose reveal can reach op `index` (index ops.length being the end of
@@ -96,7 +97,7 @@ export function analyseFlow(ops, scenes) {
   }
 
   ops.forEach((op, i) => {
-    if (op.kind === 'wait' && op.seconds === undefined && atPoint[i].some((s) => s.mayBeEmpty)) {
+    if (op.kind === 'wait' && !isTimedWait(op) && atPoint[i].some((s) => s.mayBeEmpty)) {
       warnings.push({ line: op.line, message: 'This wait may be reached with no prompts open, and would be stuck' });
     }
   });
@@ -153,7 +154,7 @@ function successors(ops, scenes, i, state) {
   const op = ops[i];
   switch (op.kind) {
     case 'wait': // a timed wait goes on once its time is up
-      return op.seconds === undefined ? [] : [[i + 1, state]];
+      return isTimedWait(op) ? [[i + 1, state]] : [];
     case 'end':
       return [];
     case 'jump': {

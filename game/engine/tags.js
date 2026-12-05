@@ -5,6 +5,12 @@
 // A problem in the script, reported as a load error on the tag's line.
 export class ScriptError extends Error {}
 
+// Whether an op is a timed wait ({wait N}), which goes on once its time is up.
+// A plain {wait} goes on only through a match.
+export function isTimedWait(op) {
+  return op.kind === 'wait' && op.seconds !== undefined;
+}
+
 const NAME = /^[A-Za-z0-9_]+$/;
 
 export const TAGS = {

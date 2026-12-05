@@ -3,6 +3,8 @@
 //
 // Internal to the engine: the public seam is game.graph() (see engine.js).
 
+import { isTimedWait } from './tags.js';
+
 // Returns { nodes, edges }. The start node, for the top of the script, has
 // scene null, and so does the `from` of an edge leaving the top.
 //
@@ -35,7 +37,7 @@ export function sceneGraph(ops) {
         if (op.fallback) edges.push({ from, to: op.fallback, kind: 'fallback', text: op.text });
         break;
       case 'wait': // a timed wait goes on once its time is up
-        if (op.seconds === undefined) flowing = false;
+        if (!isTimedWait(op)) flowing = false;
         break;
       case 'end':
         flowing = false;

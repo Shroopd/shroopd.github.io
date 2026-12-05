@@ -9,6 +9,7 @@ import { sceneGraph } from './graph.js';
 import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK_SPACE, SCREEN_LINE_END } from './parse.js';
+import { isTimedWait } from './tags.js';
 
 // Slack for floating point when deciding whether a character's time is up.
 const EPSILON = 1e-6;
@@ -186,7 +187,7 @@ export class Game {
       const left = Math.max(0, first.pauseMs - this.#budget);
       return { kind: 'pause', remainingMs: left * this.#multiplier, remainingChars: 0 };
     }
-    if (first.kind === 'wait' && first.seconds !== undefined) {
+    if (isTimedWait(first)) {
       const left = Math.max(0, first.seconds * 1000 - this.#budget);
       return { kind: 'wait', remainingMs: left * this.#multiplier, remainingChars: 0 };
     }
@@ -237,7 +238,7 @@ export class Game {
           this.#pc++;
           break;
         case 'wait':
-          if (op.seconds !== undefined) {
+          if (isTimedWait(op)) {
             // A timed wait: a match during it commits as during any wait,
             // and once its time is up the reveal goes on past it.
             const ms = op.seconds * 1000;

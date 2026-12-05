@@ -187,6 +187,17 @@ test('kept input only concerns prompts the destination opens before a wait', () 
   );
 });
 
+test('kept input also concerns prompts the destination opens after a timed wait', () => {
+  assertWarnings(
+    [
+      '{scene a}{prompt p1 "item one" -> b radius=2 clear=false}Lorem.{dt 1}{wait}',
+      '{scene b}Ipsum.{dt 1}{wait 2}',
+      '{prompt p2 "item two" -> a radius=1}Dolor.{dt 1}{wait}',
+    ].join('\n'),
+    [[1, /p1.*keeps the input.*p2.*line 3/i]],
+  );
+});
+
 test('after a fallback the kept input is the exact text, so only the next prompt\'s radius counts', () => {
   assertWarnings(
     [

@@ -23,7 +23,7 @@
 //
 // A prompt P with clear=false keeps the input when it matches, so the input
 // is then within P's radius of P's text (exactly P's text after a fallback).
-// A prompt Q that P's destination (or fallback) opens before any wait, with
+// A prompt Q that P's destination (or fallback) opens before an untimed wait, with
 // that input possibly within Q's radius, gets a warning on P: distance(P, Q)
 // <= radius(P) + radius(Q) after the destination, <= radius(Q) after the
 // fallback.
@@ -38,6 +38,7 @@
 // Internal to the engine: tests never look at its output.
 
 import { levenshtein, normalise, promptDistance } from './text.js';
+import { isTimedWait } from './tags.js';
 
 // Returns { errors, warnings }.
 export function checkNeighbors(ops, scenes, flow) {
@@ -152,8 +153,9 @@ function checkKeptInput(p, ops, scenes, warnings) {
   }
 }
 
-// The prompt ops the reveal can reach from op `start` before a wait or end,
-// following fall-through and jumps (both ways for a conditional one).
+// The prompt ops the reveal can reach from op `start` before an untimed wait
+// or end, following fall-through (past a timed wait) and jumps (both ways for
+// a conditional one).
 function openedBeforeWait(ops, scenes, start) {
   const seen = new Set();
   const opened = [];
@@ -163,7 +165,7 @@ function openedBeforeWait(ops, scenes, start) {
     if (i >= ops.length || seen.has(i)) continue;
     seen.add(i);
     const op = ops[i];
-    if (op.kind === 'wait' || op.kind === 'end') continue;
+    if ((op.kind === 'wait' && !isTimedWait(op)) || op.kind === 'end') continue;
     if (op.kind === 'prompt') opened.push(op);
     if (op.kind === 'jump') {
       work.push(scenes.get(op.target));
