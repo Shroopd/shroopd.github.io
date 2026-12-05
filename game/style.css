@@ -1,19 +1,75 @@
-/* Bare, neutral defaults: system fonts, black on white, no transitions or animation.
-   Visual design is the author's, in a later ticket. See STYLING.md for the class list. */
+/* Structure and a minimal dark foundation only: one background and one text colour,
+   a monospace font, no transitions or animation. Visual design is the author's.
+   See STYLING.md for the class list. */
 
+:root {
+  --background: #000;
+  --text: #ddd;
+  /* The game column: 66 characters of the monospace font. */
+  --column-width: 66ch;
+  --debug-panel-width: 18em;
+  /* Space kept clear on the left for the debug panel; set below while it is open. */
+  --debug-panel-space: 0px;
+}
+
+:root:has(.debug-panel:not([hidden])) {
+  --debug-panel-space: var(--debug-panel-width);
+}
+
+/* The root background fills the whole window. */
 html {
-  font-family: system-ui, sans-serif;
+  font-family: ui-monospace, monospace;
   line-height: 1.5;
-  color: CanvasText;
-  background: Canvas;
+  color: var(--text);
+  background: var(--background);
+  color-scheme: dark;
+  /* The window scrolls; keeping room for its scrollbar stops the column jumping
+     sideways when the transcript first overflows. */
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
 }
 
 [hidden] {
   display: none !important;
 }
 
+/* At least the height of the window, beside the debug panel. The window scrolls the
+   transcript; the input area stays pinned to the bottom. */
 .game {
-  max-width: 40em;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: calc(var(--debug-panel-space) + var(--column-width));
+  padding-left: var(--debug-panel-space);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Pushed to the bottom while it is short, so new text appears just above the barrier. */
+.prose {
+  margin-top: auto;
+}
+
+/* Covers the transcript as it scrolls up behind it. */
+.input-area {
+  position: sticky;
+  bottom: 0;
+  background: var(--background);
+}
+
+/* The column. Auto margins centre it, and drop to zero when the space is too narrow,
+   so it moves right rather than under the debug panel. */
+.prose,
+.barrier,
+.prompt-list,
+.input-row {
+  box-sizing: border-box;
+  width: var(--column-width);
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* Spaces are kept as typed, and an empty line still takes a line's height. */
@@ -25,7 +81,8 @@ html {
 .prompt-list {
   list-style: none;
   padding: 0;
-  margin: 1em 0;
+  margin-top: 1em;
+  margin-bottom: 1em;
 }
 
 .prompt {
@@ -46,21 +103,32 @@ html {
   text-decoration: line-through;
 }
 
+.input-row {
+  display: flex;
+}
+
+/* Empty until the author gives it text. */
+.input-prefix {
+  white-space: pre;
+}
+
 .input {
-  display: block;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   box-sizing: border-box;
   font: inherit;
   padding: 0.25em;
   border: 1px solid;
   color: inherit;
-  background: Canvas;
+  background: var(--background);
 }
 
+/* Kept to the space right of the column, so it does not cover it. */
 .menu {
   position: fixed;
   top: 0;
   right: 0;
+  max-width: max(10em, calc((100vw - var(--debug-panel-space) - var(--column-width)) / 2));
   text-align: right;
 }
 
@@ -68,8 +136,7 @@ html {
   max-height: 90vh;
   overflow-y: auto;
   text-align: left;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--background);
   border: 1px solid;
   padding: 0.5em;
 }
@@ -85,12 +152,11 @@ html {
   top: 0;
   left: 0;
   bottom: 0;
-  width: 18em;
+  width: var(--debug-panel-width);
   overflow-y: auto;
   box-sizing: border-box;
   padding: 0.5em;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--background);
   border-right: 1px solid;
 }
 
@@ -103,8 +169,15 @@ html {
   padding: 0;
 }
 
+/* Over the top of the window, since the game fills it. */
 .pc-notice {
   display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  background: var(--background);
 }
 
 @media (pointer: coarse), (max-width: 40em) {

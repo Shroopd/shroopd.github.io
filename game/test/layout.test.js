@@ -183,3 +183,10 @@ test('clear wipes the revealed prose when the reveal reaches it', () => {
   assert.equal(g2.view().prose, 'B');
   assert.deepEqual(g2.view().lines, ['B']);
 });
+
+test('after a clear the transcript is empty until new text is revealed, which starts the first line', () => {
+  const game = play('A.{n}B.{dt 0}{clear}{prompt p1 "item one" -> b}{wait}{scene b}C.{n}D.{dt 0}{end}');
+  assert.deepEqual(game.view().lines, []);
+  game.setInput('item one');
+  assert.deepEqual(game.view().lines, ['C.', 'D.']);
+});

@@ -10,9 +10,15 @@
 <body>
   <main id="game" class="game" hidden>
     <div class="prose"></div>
-    <ul class="prompt-list"></ul>
-    <input class="input" type="text" aria-label="Input"
-           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div class="input-area">
+      <div class="barrier"></div>
+      <ul class="prompt-list"></ul>
+      <div class="input-row">
+        <span class="input-prefix" aria-hidden="true"></span>
+        <input class="input" type="text" aria-label="Input"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </div>
+    </div>
   </main>
   <div id="menu" class="menu" hidden>
     <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu-panel">Options</button>

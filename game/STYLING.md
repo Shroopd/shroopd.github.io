@@ -3,6 +3,12 @@
 Every class and id that `index.html` and `main.js` apply. Stylesheet: `style.css`.
 No element is styled by id; ids are listed for reference only.
 
+The stylesheet opens with its variables: `--background` and `--text` (the only two colours),
+`--column-width` (the game column, 66 characters of the monospace font) and
+`--debug-panel-width`. The window scrolls the transcript, and `.input-area` stays pinned to the
+bottom of the window over it. The page keeps the window scrolled to the newest text while the
+player is at the bottom; once they scroll up it stays put until they type a key into the input.
+
 Each prompt keeps one `li.prompt` element from frame to frame, keyed by its id, so the
 `prompt-opening` and `prompt-closing` classes stay on the same element for their whole
 window and can drive a CSS animation or transition. A prompt that closes keeps its element
@@ -12,16 +18,20 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 
 | Class | Element | What it marks | When it applies |
 | --- | --- | --- | --- |
-| `game` | `main#game` | The game area (prose, prompt list, input) | Shown once a script loads without errors; hidden otherwise |
-| `prose` | `div` in `#game` | The revealed text, accumulating | Always inside the game area; cleared by a clear tag |
+| `game` | `main#game` | The game area (prose, then the input area): at least the window's height, beside the debug panel while it is open | Shown once a script loads without errors; hidden otherwise |
+| `prose` | `div` in `#game` | The transcript: the revealed text, accumulating, in the game column. It sits at the bottom while short, so new text appears just above the barrier | Always inside the game area; cleared by a clear tag |
 | `line` | `div` in `.prose` | One screen line of revealed text | One per line; a line ends only at a `{n}` tag, so an empty `.line` is an empty line (two `{n}` in a row) or the start of the line the reveal goes on to |
-| `prompt-list` | `ul` in `#game` | The list of prompts, apart from the prose | Always inside the game area |
+| `input-area` | `div` in `#game` | Holds the barrier, prompt list and input row, pinned to the bottom of the window over the transcript | Always inside the game area |
+| `barrier` | `div` in `.input-area` | Separates the transcript from the prompts; empty and unstyled | Always inside the input area |
+| `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose, in the game column | Always inside the input area |
 | `prompt` | `li` in `.prompt-list` | One prompt's text | Every prompt listed, open or just closed |
 | `prompt-highlighted` | `li.prompt` | A prompt whose text matches the current input | While the prompt is open and highlighted |
 | `prompt-opening` | `li.prompt` | A prompt that has just opened | For 300 ms of game clock time after it opens (`MARK_MS` in `engine/game.js`, not scaled by the speed multiplier) |
 | `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed |
-| `input` | `input` in `#game` | The player's typed input box | Shown while the game has not ended; disabled after an end tag |
-| `menu` | `div#menu` | The options area, top right | Shown once the page has loaded |
+| `input-row` | `div` in `.input-area` | The input prefix and the input, in the game column | Shown while the game has not ended; hidden after an end tag |
+| `input-prefix` | `span` in `.input-row` | Hook for text before the input; empty, so it shows nothing until text is added (in the HTML or with `::before`) | Always inside the input row |
+| `input` | `input` in `.input-row` | The player's typed input box | Shown while the game has not ended; disabled after an end tag |
+| `menu` | `div#menu` | The options area, top right, kept to the space right of the game column | Shown once the page has loaded |
 | `menu-toggle` | `button` in `.menu` | Opens and closes the options panel | Always inside the menu |
 | `menu-panel` | `div#menu-panel` | The options panel body | Shown only while expanded via `.menu-toggle` |
 | `menu-restart` | `button` in `.menu-panel` | Restarts the game at the top of the script | Always inside the options panel |
@@ -37,7 +47,7 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 | `debug-panel-flags` | `ul` in `.debug-panel` | Flags, each with a checkbox | Inside the debug-panel; shows "None" when there are no flags |
 | `debug-panel-runtime-warnings` | `ul` in `.debug-panel` | Warnings raised while playing | Inside the debug-panel; shows "None" when empty |
 | `debug-panel-load-warnings` | `ul` in `.debug-panel` | Warnings from loading the script | Inside the debug-panel; shows "None" when empty |
-| `pc-notice` | `p#pc-notice` | Notice that the game is meant for a PC | Shown only on touch or narrow screens (`pointer: coarse` or width up to 40em) |
+| `pc-notice` | `p#pc-notice` | Notice that the game is meant for a PC, over the top of the window | Shown only on touch or narrow screens (`pointer: coarse` or width up to 40em) |
 | `error-screen` | `section#errors` | Replaces the game when the script has errors | Shown only when loading produced errors |
 | `error-list` | `ul` in `.error-screen` | Each load error, with its line and message | One item per error, inside the error screen |
 

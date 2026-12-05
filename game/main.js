@@ -14,6 +14,7 @@ const MAX_FRAME_MS = 100;
 const gameEl = document.getElementById('game');
 const proseEl = gameEl.querySelector('.prose');
 const promptListEl = gameEl.querySelector('.prompt-list');
+const inputRowEl = gameEl.querySelector('.input-row');
 const inputEl = gameEl.querySelector('.input');
 const menuEl = document.getElementById('menu');
 const debugPanelEl = document.getElementById('debug-panel');
@@ -58,9 +59,18 @@ function run(game, loadWarnings) {
     game.setInput(inputEl.value);
     draw(game.view());
   });
-  // Every action is typed and commits on a match: Enter does nothing.
+  // Every action is typed and commits on a match: Enter does nothing. Any
+  // keystroke snaps the transcript back to the newest text.
   inputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') e.preventDefault();
+    followNewest = true;
+    scrollToNewest();
+  });
+  // The transcript follows the newest text while the player is at the bottom,
+  // and stays put once they scroll up.
+  window.addEventListener('scroll', () => {
+    const { scrollTop, clientHeight, scrollHeight } = document.documentElement;
+    followNewest = scrollTop + clientHeight >= scrollHeight - 2;
   });
   // Clicking anywhere but the menu returns focus to the input.
   document.addEventListener('click', (e) => {
@@ -204,6 +214,13 @@ function drawDebugPanel(view) {
   }
 }
 
+// Whether the transcript is kept scrolled to its newest text.
+let followNewest = true;
+
+function scrollToNewest() {
+  document.documentElement.scrollTop = document.documentElement.scrollHeight;
+}
+
 let drawnProse = '';
 let drawnPrompts = '';
 const promptEls = new Map(); // prompt id -> its li, kept across draws
@@ -264,5 +281,9 @@ function draw(view) {
   if (inputEl.value !== view.input) inputEl.value = view.input;
   // After an end tag only the menu remains usable.
   inputEl.disabled = view.ended;
-  inputEl.hidden = view.ended;
+  inputRowEl.hidden = view.ended;
+
+  // Run every draw, since new text, new prompts or a resize can each leave the
+  // newest text out of view.
+  if (followNewest) scrollToNewest();
 }
