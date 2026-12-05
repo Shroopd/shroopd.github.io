@@ -23,25 +23,25 @@
         <input id="speed" type="range" min="0.25" max="8" step="0.25" value="1">
         <output for="speed" class="speed-value">×1</output>
       </div>
-      <div class="menu-overlay-toggle">
-        <input id="overlay-toggle" type="checkbox">
-        <label for="overlay-toggle">Developer overlay</label>
+      <div class="menu-debug-panel-toggle">
+        <input id="debug-panel-toggle" type="checkbox">
+        <label for="debug-panel-toggle">Debug panel</label>
       </div>
-      <h2 class="menu-heading">Passages</h2>
-      <ul class="passage-list"></ul>
+      <h2 class="menu-heading">Scenes</h2>
+      <ul class="scene-list"></ul>
     </div>
   </div>
-  <aside id="overlay" class="overlay" hidden>
-    <h2 class="overlay-heading">Prompts</h2>
-    <ul class="overlay-prompts"></ul>
-    <h2 class="overlay-heading">Timing</h2>
-    <p class="overlay-timing"></p>
-    <h2 class="overlay-heading">Flags</h2>
-    <ul class="overlay-flags"></ul>
-    <h2 class="overlay-heading">Runtime warnings</h2>
-    <ul class="overlay-runtime-warnings"></ul>
-    <h2 class="overlay-heading">Load warnings</h2>
-    <ul class="overlay-load-warnings"></ul>
+  <aside id="debug-panel" class="debug-panel" hidden>
+    <h2 class="debug-panel-heading">Prompts</h2>
+    <ul class="debug-panel-prompts"></ul>
+    <h2 class="debug-panel-heading">Timing</h2>
+    <p class="debug-panel-timing"></p>
+    <h2 class="debug-panel-heading">Flags</h2>
+    <ul class="debug-panel-flags"></ul>
+    <h2 class="debug-panel-heading">Runtime warnings</h2>
+    <ul class="debug-panel-runtime-warnings"></ul>
+    <h2 class="debug-panel-heading">Load warnings</h2>
+    <ul class="debug-panel-load-warnings"></ul>
   </aside>
   <p id="pc-notice" class="pc-notice">This game is meant to be played on a PC.</p>
   <section id="errors" class="error-screen" hidden>

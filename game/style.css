@@ -77,13 +77,13 @@ html {
   font-size: 1em;
 }
 
-.passage-list {
+.scene-list {
   list-style: none;
   padding: 0;
 }
 
 /* A side panel, so it never covers the input. */
-.overlay {
+.debug-panel {
   position: fixed;
   top: 0;
   left: 0;
@@ -97,11 +97,11 @@ html {
   border-right: 1px solid;
 }
 
-.overlay-heading {
+.debug-panel-heading {
   font-size: 1em;
 }
 
-.overlay ul {
+.debug-panel ul {
   list-style: none;
   padding: 0;
 }

@@ -37,7 +37,7 @@ export class Game {
   #commitDepth = 0; // commits chained by prompts a snap opened
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
-  #passage = null;
+  #scene = null;
   #waiting = false;
   #stopped = false; // the reveal ran off the end of the script
   #ended = false;
@@ -83,22 +83,22 @@ export class Game {
     this.#rememberDistances();
   }
 
-  // Sets a flag directly, for the developer overlay. Open prompts are not
+  // Sets a flag directly, for the debug panel. Open prompts are not
   // re-checked: a prompt is opened only when the reveal reaches it.
   setFlag(name, value) {
     if (typeof value !== 'boolean') throw new TypeError('A flag value must be true or false');
     this.#flags.set(name, value);
   }
 
-  // Starts fresh at a passage, or at the top of the script when called with no
-  // argument (restart; the top may come before any passage tag): all flags
+  // Starts fresh at a scene, or at the top of the script when called with no
+  // argument (restart; the top may come before any scene tag): all flags
   // false, prose cleared, no prompts open, empty input, no pending time. A span
   // entered partway is prorated by characters, as with a jump.
-  goTo(passage) {
+  goTo(scene) {
     let index = 0;
-    if (passage !== undefined) {
-      index = this.#program.passages.get(passage);
-      if (index === undefined) throw new RangeError(`Unknown passage "${passage}"`);
+    if (scene !== undefined) {
+      index = this.#program.scenes.get(scene);
+      if (index === undefined) throw new RangeError(`Unknown scene "${scene}"`);
     }
     this.#clearMarks();
     for (const name of this.#flags.keys()) this.#flags.set(name, false);
@@ -106,7 +106,7 @@ export class Game {
     this.#input = '';
     this.#open = [];
     this.#previousDistance = new Map();
-    this.#passage = null;
+    this.#scene = null;
     this.#waiting = false;
     this.#stopped = false;
     this.#ended = false;
@@ -116,11 +116,11 @@ export class Game {
     this.#run();
   }
 
-  // Every passage in script order, as { name, title }; the title is the name
-  // when the passage has none.
-  passages() {
+  // Every scene in script order, as { name, title }; the title is the name
+  // when the scene has none.
+  scenes() {
     return this.#program.ops
-      .filter((op) => op.kind === 'passage')
+      .filter((op) => op.kind === 'scene')
       .map((op) => ({ name: op.name, title: op.title || op.name }));
   }
 
@@ -138,7 +138,7 @@ export class Game {
         distance: this.#distance(p),
       })),
       justClosed: [...this.#closing.values()].map(({ prompt: { id, text } }) => ({ id, text })),
-      passage: this.#passage,
+      scene: this.#scene,
       ended: this.#ended,
       flags: Object.fromEntries(this.#flags),
       timing: this.#timing(),
@@ -210,7 +210,7 @@ export class Game {
           break;
         case 'jump':
           if (this.#holds(op.condition)) {
-            this.#goToOp(this.#program.passages.get(op.target));
+            this.#goToOp(this.#program.scenes.get(op.target));
           } else {
             this.#pc++;
           }
@@ -227,12 +227,12 @@ export class Game {
   }
 
   // Applies an op that acts at once and the same way whether the reveal or a
-  // snap reaches it: passage, close, clear, set and unset. Returns false for
+  // snap reaches it: scene, close, clear, set and unset. Returns false for
   // any other op, leaving it to the caller.
   #applyInstant(op) {
     switch (op.kind) {
-      case 'passage':
-        this.#passage = op.name;
+      case 'scene':
+        this.#scene = op.name;
         return true;
       case 'close':
         this.#closePrompts((p) => p.id === op.id);
@@ -299,7 +299,7 @@ export class Game {
     this.#closePrompts((p) => p === prompt || others);
     this.#rememberDistances();
     this.#waiting = false;
-    this.#goToOp(this.#program.passages.get(destination));
+    this.#goToOp(this.#program.scenes.get(destination));
     this.#commitDepth++;
     try {
       for (const op of opened) {

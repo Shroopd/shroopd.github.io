@@ -3,13 +3,13 @@
 // reports dead ends and leftovers.
 //
 // It is an abstract interpretation over ops. The reveal can start at the top of
-// the script, at any passage tag (passage select, or a prompt destination with
+// the script, at any scene tag (scene select, or a prompt destination with
 // closeothers on, both of which start with no prompts open), or at the
 // destination or fallback of a prompt with closeothers=false, which carries the
 // prompts it leaves open. Each such start is a *source*, identified by where it
 // starts and the prompts open there, so there are finitely many.
 //
-// From each source the analysis follows the flow: fall-through (past passage
+// From each source the analysis follows the flow: fall-through (past scene
 // tags too), unconditional jumps, both branches of a conditional jump, and it
 // stops at a wait (which goes on only through prompt destinations, that is
 // through other sources) or an end. Within one source the only branches come
@@ -22,11 +22,11 @@
 //   mayBeEmpty  whether some branch may have no prompt open there
 //
 // Different sources are kept apart, because which prompt the player matches (and
-// passage select) is not a condition. A passage tag's own source (nothing open) is
+// scene select) is not a condition. A scene tag's own source (nothing open) is
 // select-only when nothing in play starts there with nothing open: no prompt
 // with closeothers on has it as destination or fallback, no closeothers=false
 // match arrives there leaving nothing open, and it is not the top of the
-// script. Only passage select reaches a select-only source. A prompt's presence at a point depends on a
+// script. Only scene select reaches a select-only source. A prompt's presence at a point depends on a
 // condition unless some source has it `certain` there; two prompts are open
 // together without depending on a condition when one source has both certain.
 //
@@ -40,9 +40,9 @@ import { firstVisibleLine } from './parse.js';
 // Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
 // source whose reveal can reach op `index` (index ops.length being the end of
 // the script), { open, certain, mayBeEmpty, selectOnly } with open and certain
-// as Sets of prompt ops, and selectOnly whether only passage select reaches
+// as Sets of prompt ops, and selectOnly whether only scene select reaches
 // that source. `flow.reached(index)` says whether any source reaches it.
-export function analyseFlow(ops, passages) {
+export function analyseFlow(ops, scenes) {
   const atPoint = Array.from({ length: ops.length + 1 }, () => []);
   const seen = new Set();
   const queue = [];
@@ -53,24 +53,24 @@ export function analyseFlow(ops, passages) {
     queue.push([at, state]);
   };
 
-  // Starts with nothing open that play (not only passage select) can reach.
+  // Starts with nothing open that play (not only scene select) can reach.
   const startsInPlay = new Set([0]);
   for (const op of ops) {
     if (op.kind !== 'prompt' || op.closeothers === false) continue;
     for (const target of [op.destination, op.fallback]) {
-      if (target !== undefined) startsInPlay.add(passages.get(target));
+      if (target !== undefined) startsInPlay.add(scenes.get(target));
     }
   }
 
   addSource(0, NOTHING_OPEN);
   ops.forEach((op, i) => {
-    if (op.kind === 'passage') addSource(i, NOTHING_OPEN);
+    if (op.kind === 'scene') addSource(i, NOTHING_OPEN);
   });
 
   while (queue.length > 0) {
     const [start, init] = queue.shift();
     const fresh = init.open.size === 0 ? start : null; // a start with nothing open
-    for (const [i, state] of follow(ops, passages, start, init)) {
+    for (const [i, state] of follow(ops, scenes, start, init)) {
       atPoint[i].push({ ...state, fresh });
       for (const p of state.open) {
         const prompt = ops[p];
@@ -78,8 +78,8 @@ export function analyseFlow(ops, passages) {
         const kept = keptAfterCommit(ops, i, state, prompt);
         for (const target of [prompt.destination, prompt.fallback]) {
           if (target === undefined) continue;
-          if (kept.open.size === 0) startsInPlay.add(passages.get(target));
-          addSource(passages.get(target), kept);
+          if (kept.open.size === 0) startsInPlay.add(scenes.get(target));
+          addSource(scenes.get(target), kept);
         }
       }
     }
@@ -110,7 +110,7 @@ export function analyseFlow(ops, passages) {
     }
     const line = firstVisibleLine(stretch);
     if (line !== null) {
-      warnings.push({ line, message: 'Unreachable text: no route reaches it (add a passage tag before it?)' });
+      warnings.push({ line, message: 'Unreachable text: no route reaches it (add a scene tag before it?)' });
     }
     stretch = [];
   }
@@ -133,7 +133,7 @@ const NOTHING_OPEN = { open: new Set(), certain: new Set(), mayBeEmpty: true };
 
 // Follows the flow from one source to a fixed point. Returns a Map from op
 // index to the state just before that op.
-function follow(ops, passages, start, init) {
+function follow(ops, scenes, start, init) {
   const states = new Map();
   const work = [[start, init]];
   while (work.length > 0) {
@@ -142,13 +142,13 @@ function follow(ops, passages, start, init) {
     const state = old ? join(old, incoming) : incoming;
     if (old && sameState(old, state)) continue;
     states.set(i, state);
-    for (const next of successors(ops, passages, i, state)) work.push(next);
+    for (const next of successors(ops, scenes, i, state)) work.push(next);
   }
   return states;
 }
 
 // Where the reveal can go from op i, as [index, state] pairs.
-function successors(ops, passages, i, state) {
+function successors(ops, scenes, i, state) {
   if (i >= ops.length) return [];
   const op = ops[i];
   switch (op.kind) {
@@ -156,7 +156,7 @@ function successors(ops, passages, i, state) {
     case 'end':
       return [];
     case 'jump': {
-      const target = [passages.get(op.target), state];
+      const target = [scenes.get(op.target), state];
       return op.condition ? [target, [i + 1, state]] : [target];
     }
     default:

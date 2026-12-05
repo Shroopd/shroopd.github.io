@@ -27,16 +27,16 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 | `menu-restart` | `button` in `.menu-panel` | Restarts the game at the top of the script | Always inside the options panel |
 | `menu-speed` | `div` in `.menu-panel` | Wrapper for the text duration control | Always inside the options panel |
 | `speed-value` | `output` in `.menu-speed` | Current multiplier shown beside the slider | Always inside the text duration control |
-| `menu-overlay-toggle` | `div` in `.menu-panel` | Wrapper for the developer overlay checkbox | Always inside the options panel |
-| `menu-heading` | `h2` in `.menu-panel` | Heading above the passage list | Always inside the options panel |
-| `passage-list` | `ul` in `.menu-panel` | Passage select list | One item per passage in the script |
-| `overlay` | `aside#overlay` | The developer overlay side panel | Shown only when the developer overlay checkbox is checked |
-| `overlay-heading` | `h2` in `.overlay` | Section headings in the overlay (Prompts, Timing, Flags, Runtime warnings, Load warnings) | Always inside the overlay |
-| `overlay-prompts` | `ul` in `.overlay` | Open prompts with radius and distance | Inside the overlay; shows "None" when empty |
-| `overlay-timing` | `p` in `.overlay` | Current timing span: kind, time left, characters left | Inside the overlay; shows "None" when no span is running |
-| `overlay-flags` | `ul` in `.overlay` | Flags, each with a checkbox | Inside the overlay; shows "None" when there are no flags |
-| `overlay-runtime-warnings` | `ul` in `.overlay` | Warnings raised while playing | Inside the overlay; shows "None" when empty |
-| `overlay-load-warnings` | `ul` in `.overlay` | Warnings from loading the script | Inside the overlay; shows "None" when empty |
+| `menu-debug-panel-toggle` | `div` in `.menu-panel` | Wrapper for the debug panel checkbox | Always inside the options panel |
+| `menu-heading` | `h2` in `.menu-panel` | Heading above the scene list | Always inside the options panel |
+| `scene-list` | `ul` in `.menu-panel` | Scene select list | One item per scene in the script |
+| `debug-panel` | `aside#debug-panel` | The debug panel side panel | Shown only when the debug panel checkbox is checked |
+| `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Prompts, Timing, Flags, Runtime warnings, Load warnings) | Always inside the debug-panel |
+| `debug-panel-prompts` | `ul` in `.debug-panel` | Open prompts with radius and distance | Inside the debug-panel; shows "None" when empty |
+| `debug-panel-timing` | `p` in `.debug-panel` | Current timing span: kind, time left, characters left | Inside the debug-panel; shows "None" when no span is running |
+| `debug-panel-flags` | `ul` in `.debug-panel` | Flags, each with a checkbox | Inside the debug-panel; shows "None" when there are no flags |
+| `debug-panel-runtime-warnings` | `ul` in `.debug-panel` | Warnings raised while playing | Inside the debug-panel; shows "None" when empty |
+| `debug-panel-load-warnings` | `ul` in `.debug-panel` | Warnings from loading the script | Inside the debug-panel; shows "None" when empty |
 | `pc-notice` | `p#pc-notice` | Notice that the game is meant for a PC | Shown only on touch or narrow screens (`pointer: coarse` or width up to 40em) |
 | `error-screen` | `section#errors` | Replaces the game when the script has errors | Shown only when loading produced errors |
 | `error-list` | `ul` in `.error-screen` | Each load error, with its line and message | One item per error, inside the error screen |
@@ -49,7 +49,7 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 | `menu` | `div` | The options area (also `.menu`) | As `.menu` |
 | `menu-panel` | `div` | The options panel (also `.menu-panel`); target of `aria-controls` | As `.menu-panel` |
 | `speed` | `input type="range"` | Text duration slider | Inside the options panel; its label is `for="speed"` |
-| `overlay-toggle` | `input type="checkbox"` | Developer overlay checkbox | Inside the options panel; its label is `for="overlay-toggle"` |
-| `overlay` | `aside` | The developer overlay (also `.overlay`) | As `.overlay` |
+| `debug-panel-toggle` | `input type="checkbox"` | debug panel checkbox | Inside the options panel; its label is `for="debug-panel-toggle"` |
+| `debug-panel` | `aside` | The debug panel (also `.debug-panel`) | As `.debug-panel` |
 | `errors` | `section` | The error screen (also `.error-screen`) | As `.error-screen` |
 | `pc-notice` | `p` | The PC notice (also `.pc-notice`) | As `.pc-notice` |

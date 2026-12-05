@@ -8,11 +8,11 @@ export class ScriptError extends Error {}
 const NAME = /^[A-Za-z0-9_]+$/;
 
 export const TAGS = {
-  passage(args) {
+  scene(args) {
     const [name, title, ...rest] = args;
-    const op = { kind: 'passage', name: expectName(name, 'passage name') };
+    const op = { kind: 'scene', name: expectName(name, 'scene name') };
     if (title) {
-      if (title.type !== 'string') throw malformed('passage title must be in double quotes');
+      if (title.type !== 'string') throw malformed('scene title must be in double quotes');
       op.title = title.value;
     }
     noMore(rest);
@@ -48,7 +48,7 @@ export const TAGS = {
 
   jump(args) {
     const [target, ...rest] = args;
-    const op = { kind: 'jump', target: expectName(target, 'passage name') };
+    const op = { kind: 'jump', target: expectName(target, 'scene name') };
     const after = takeIfCondition(op, rest);
     noMore(after);
     return op;
@@ -61,7 +61,7 @@ export const TAGS = {
     if (!text || text.type !== 'string') throw malformed('prompt text must be in double quotes');
     op.text = text.value;
     if (!arrow || arrow.type !== 'arrow') throw malformed('expected -> before the destination');
-    op.destination = expectName(destination, 'destination passage name');
+    op.destination = expectName(destination, 'destination scene name');
     let rest = settings;
     while (rest.length > 0) {
       const [token, ...after] = rest;
@@ -112,7 +112,7 @@ export const TAGS = {
 const PROMPT_SETTINGS = {
   clear: (op, value) => (op.clear = expectBoolean('clear', value)),
   closeothers: (op, value) => (op.closeothers = expectBoolean('closeothers', value)),
-  fallback: (op, value) => (op.fallback = expectName({ type: 'word', value }, 'fallback passage name')),
+  fallback: (op, value) => (op.fallback = expectName({ type: 'word', value }, 'fallback scene name')),
   snap: (op, value) => {
     if (value !== 'close' && value !== 'marker') throw malformed('snap must be close or marker');
     op.snap = value;

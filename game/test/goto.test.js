@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { play } from './helpers.js';
 
 const SCRIPT =
-  '{passage a "Title A"}Aaaa{dt 0}{set flag_1}{prompt p1 "item one" -> b}{wait}' +
-  '{passage b}Bbbb{passage c}Cccccc{dt 1}{end}';
+  '{scene a "Title A"}Aaaa{dt 0}{set flag_1}{prompt p1 "item one" -> b}{wait}' +
+  '{scene b}Bbbb{scene c}Cccccc{dt 1}{end}';
 
-test('goTo starts fresh at the passage: flags false, prose cleared, no prompts, empty input', () => {
+test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, empty input', () => {
   const game = play(SCRIPT);
   game.setInput('item');
   assert.equal(game.view().flags.flag_1, true);
@@ -18,7 +18,7 @@ test('goTo starts fresh at the passage: flags false, prose cleared, no prompts, 
   assert.deepEqual(view.flags, { flag_1: false });
   assert.deepEqual(view.prompts, []);
   assert.equal(view.input, '');
-  assert.equal(view.passage, 'b');
+  assert.equal(view.scene, 'b');
   assert.equal(view.ended, false);
 });
 
@@ -42,24 +42,24 @@ test('goTo works after the game has ended, and clears pending time', () => {
   assert.equal(game.view().prose, '');
 });
 
-test('goTo with no argument restarts at the top of the script, before any passage', () => {
-  const game = play('Lorem.{dt 0}{set flag_1}{wait}{passage a}Ipsum.{dt 0}{end}');
+test('goTo with no argument restarts at the top of the script, before any scene', () => {
+  const game = play('Lorem.{dt 0}{set flag_1}{wait}{scene a}Ipsum.{dt 0}{end}');
   game.setFlag('flag_1', false);
   game.goTo('a');
   game.goTo();
   assert.equal(game.view().prose, 'Lorem.');
-  assert.equal(game.view().passage, null);
+  assert.equal(game.view().scene, null);
   assert.equal(game.view().flags.flag_1, true);
 });
 
-test('goTo rejects an unknown passage', () => {
+test('goTo rejects an unknown scene', () => {
   const game = play(SCRIPT);
   assert.throws(() => game.goTo('nope'), RangeError);
 });
 
-test('passages lists every passage by title, or by name when it has none', () => {
+test('scenes lists every scene by title, or by name when it has none', () => {
   const game = play(SCRIPT);
-  assert.deepEqual(game.passages(), [
+  assert.deepEqual(game.scenes(), [
     { name: 'a', title: 'Title A' },
     { name: 'b', title: 'b' },
     { name: 'c', title: 'c' },

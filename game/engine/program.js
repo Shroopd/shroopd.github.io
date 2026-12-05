@@ -1,4 +1,4 @@
-// Turns parsed ops into a playable program: resolves passage names and works
+// Turns parsed ops into a playable program: resolves scene names and works
 // out the timing of every span. Load-time checks that need the whole script
 // live here too.
 //
@@ -18,7 +18,7 @@ export const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
 export function compile(ops, { checkUntimed = true } = {}) {
   const errors = [];
   const warnings = [];
-  const passages = new Map();
+  const scenes = new Map();
   const flags = new Set();
 
   for (const op of ops) {
@@ -27,17 +27,17 @@ export function compile(ops, { checkUntimed = true } = {}) {
   }
 
   ops.forEach((op, index) => {
-    if (op.kind !== 'passage') return;
-    if (passages.has(op.name)) {
-      errors.push({ line: op.line, message: `Duplicate passage name "${op.name}"` });
+    if (op.kind !== 'scene') return;
+    if (scenes.has(op.name)) {
+      errors.push({ line: op.line, message: `Duplicate scene name "${op.name}"` });
     } else {
-      passages.set(op.name, index);
+      scenes.set(op.name, index);
     }
   });
 
   for (const op of ops) {
     for (const target of destinations(op)) {
-      if (!passages.has(target)) {
+      if (!scenes.has(target)) {
         errors.push({ line: op.line, message: `Unknown destination "${target}"` });
       }
     }
@@ -65,16 +65,16 @@ export function compile(ops, { checkUntimed = true } = {}) {
 
   let flow = null;
   if (checkUntimed && errors.length === 0) {
-    const analysis = analyseFlow(ops, passages);
+    const analysis = analyseFlow(ops, scenes);
     errors.push(...analysis.errors);
     warnings.push(...analysis.warnings);
     flow = analysis.flow;
-    const neighbors = checkNeighbors(ops, passages, flow);
+    const neighbors = checkNeighbors(ops, scenes, flow);
     errors.push(...neighbors.errors);
     warnings.push(...neighbors.warnings);
   }
 
-  return { program: { ops, passages, flags: [...flags], flow }, errors, warnings };
+  return { program: { ops, scenes, flags: [...flags], flow }, errors, warnings };
 }
 
 // Warns once per flag, on the line of its first check or set: a flag checked
@@ -104,7 +104,7 @@ function destinations(op) {
   return [];
 }
 
-// A span is the text since the previous span ender, in script order (passage
+// A span is the text since the previous span ender, in script order (scene
 // tags do not end spans). Each text op gets `msPerChar`, so entering a span
 // partway is prorated by characters for free. A timing tag that ends an empty
 // span gets `pauseMs` instead. Text whose span ends without a timing tag has

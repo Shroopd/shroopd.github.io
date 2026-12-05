@@ -16,7 +16,7 @@ const proseEl = gameEl.querySelector('.prose');
 const promptListEl = gameEl.querySelector('.prompt-list');
 const inputEl = gameEl.querySelector('.input');
 const menuEl = document.getElementById('menu');
-const overlayEl = document.getElementById('overlay');
+const debugPanelEl = document.getElementById('debug-panel');
 
 start();
 
@@ -68,7 +68,7 @@ function run(game, loadWarnings) {
   });
   inputEl.focus();
   setUpMenu(game);
-  setUpOverlay(game, loadWarnings);
+  setUpDebugPanel(game, loadWarnings);
 
   let last = performance.now();
   const frame = (now) => {
@@ -76,7 +76,7 @@ function run(game, loadWarnings) {
     last = now;
     const view = game.view();
     draw(view);
-    drawOverlay(view);
+    drawDebugPanel(view);
     requestAnimationFrame(frame);
   };
   draw(game.view());
@@ -90,7 +90,7 @@ function setUpMenu(game) {
   const panel = menuEl.querySelector('.menu-panel');
   const speed = menuEl.querySelector('#speed');
   const speedValue = menuEl.querySelector('.speed-value');
-  const list = menuEl.querySelector('.passage-list');
+  const list = menuEl.querySelector('.scene-list');
 
   menuEl.hidden = false;
   for (const type of ['keydown', 'keyup', 'keypress']) {
@@ -114,7 +114,7 @@ function setUpMenu(game) {
     speedValue.textContent = `×${x}`;
   });
 
-  for (const { name, title } of game.passages()) {
+  for (const { name, title } of game.scenes()) {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
@@ -129,26 +129,26 @@ function setUpMenu(game) {
   }
 }
 
-// The developer overlay is a side panel outside the game. It is off until the
+// The debug panel is a side panel outside the game. It is off until the
 // menu's toggle turns it on, and its keystrokes stay in it.
-function setUpOverlay(game, loadWarnings) {
-  const toggle = menuEl.querySelector('#overlay-toggle');
+function setUpDebugPanel(game, loadWarnings) {
+  const toggle = menuEl.querySelector('#debug-panel-toggle');
   for (const type of ['keydown', 'keyup', 'keypress']) {
-    overlayEl.addEventListener(type, (e) => e.stopPropagation());
+    debugPanelEl.addEventListener(type, (e) => e.stopPropagation());
   }
   toggle.addEventListener('change', () => {
-    overlayEl.hidden = !toggle.checked;
-    if (toggle.checked) drawOverlay(game.view());
+    debugPanelEl.hidden = !toggle.checked;
+    if (toggle.checked) drawDebugPanel(game.view());
     inputEl.focus();
   });
-  overlayGame = game;
-  overlayEl.querySelector('.overlay-load-warnings').replaceChildren(
+  debugPanelGame = game;
+  debugPanelEl.querySelector('.debug-panel-load-warnings').replaceChildren(
     ...listItems(loadWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
   );
 }
 
-let overlayGame;
-let drawnOverlay = '';
+let debugPanelGame;
+let drawnDebugPanel = '';
 let drawnFlags = '';
 
 function listItems(lines) {
@@ -159,8 +159,8 @@ function listItems(lines) {
   });
 }
 
-function drawOverlay(view) {
-  if (overlayEl.hidden) return;
+function drawDebugPanel(view) {
+  if (debugPanelEl.hidden) return;
   const lines = [
     ...view.prompts.map(
       (p) => `${p.id}: radius ${p.radius}, distance ${p.distance}${p.highlighted ? ', highlighted' : ''}`,
@@ -169,11 +169,11 @@ function drawOverlay(view) {
   const t = view.timing;
   const timing = t ? `${t.kind}, ${(t.remainingMs / 1000).toFixed(1)} s left, ${t.remainingChars} characters left` : 'None';
   const key = JSON.stringify([lines, timing, view.runtimeWarnings]);
-  if (key !== drawnOverlay) {
-    drawnOverlay = key;
-    overlayEl.querySelector('.overlay-prompts').replaceChildren(...listItems(lines));
-    overlayEl.querySelector('.overlay-timing').textContent = timing;
-    overlayEl.querySelector('.overlay-runtime-warnings').replaceChildren(
+  if (key !== drawnDebugPanel) {
+    drawnDebugPanel = key;
+    debugPanelEl.querySelector('.debug-panel-prompts').replaceChildren(...listItems(lines));
+    debugPanelEl.querySelector('.debug-panel-timing').textContent = timing;
+    debugPanelEl.querySelector('.debug-panel-runtime-warnings').replaceChildren(
       ...listItems(view.runtimeWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
     );
   }
@@ -181,20 +181,20 @@ function drawOverlay(view) {
   const flagsKey = JSON.stringify(view.flags);
   if (flagsKey !== drawnFlags) {
     drawnFlags = flagsKey;
-    overlayEl.querySelector('.overlay-flags').replaceChildren(
+    debugPanelEl.querySelector('.debug-panel-flags').replaceChildren(
       ...Object.entries(view.flags).map(([name, value]) => {
         const li = document.createElement('li');
         const label = document.createElement('label');
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.checked = value;
-        box.addEventListener('change', () => overlayGame.setFlag(name, box.checked));
+        box.addEventListener('change', () => debugPanelGame.setFlag(name, box.checked));
         label.append(box, ` ${name}`);
         li.append(label);
         return li;
       }),
     );
-    if (Object.keys(view.flags).length === 0) overlayEl.querySelector('.overlay-flags').replaceChildren(...listItems([]));
+    if (Object.keys(view.flags).length === 0) debugPanelEl.querySelector('.debug-panel-flags').replaceChildren(...listItems([]));
   }
 }
 

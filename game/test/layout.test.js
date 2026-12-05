@@ -9,12 +9,12 @@ const run = (script, ms = 0) => {
 };
 
 test('line breaks show as written', () => {
-  const view = run('{passage a}\nLine one.{dt 0}\nLine two.{dt 0}\n{end}');
+  const view = run('{scene a}\nLine one.{dt 0}\nLine two.{dt 0}\n{end}');
   assert.deepEqual(view.paragraphs, ['Line one.\nLine two.']);
 });
 
 test('a blank line starts a new paragraph', () => {
-  const view = run('{passage a}\nPara one.{dt 0}\n\nPara two.{dt 0}\n{end}');
+  const view = run('{scene a}\nPara one.{dt 0}\n\nPara two.{dt 0}\n{end}');
   assert.deepEqual(view.paragraphs, ['Para one.', 'Para two.']);
 });
 
@@ -24,18 +24,18 @@ test('several blank lines still make one paragraph break', () => {
 });
 
 test('a line holding only tags (and whitespace) produces no line', () => {
-  const view = run('{passage a}\n  {passage b}\nLine one.{dt 0}\n {passage c} {wait}\nLine two.{dt 0}\n{end}');
+  const view = run('{scene a}\n  {scene b}\nLine one.{dt 0}\n {scene c} {wait}\nLine two.{dt 0}\n{end}');
   assert.equal(view.prose, 'Line one.\n');
   assert.deepEqual(view.paragraphs, ['Line one.']);
 });
 
 test('tags take no space between text', () => {
-  const view = run('Lorem {passage a}ipsum.{dt 0}{end}');
+  const view = run('Lorem {scene a}ipsum.{dt 0}{end}');
   assert.equal(view.prose, 'Lorem ipsum.');
 });
 
 test('a tag-only line does not count as characters for timing', () => {
-  const game = play('{passage a}\nAB{dt 0.2}\n{passage b}\nCD{rate 10}\n{end}');
+  const game = play('{scene a}\nAB{dt 0.2}\n{scene b}\nCD{rate 10}\n{end}');
   game.tick(200);
   assert.equal(game.view().prose, 'AB');
   game.tick(100);
@@ -45,7 +45,7 @@ test('a tag-only line does not count as characters for timing', () => {
 });
 
 test('comments are never shown and add no characters', () => {
-  const game = play('{passage a}Lo{# note}rem.{dt 0.6}{end}');
+  const game = play('{scene a}Lo{# note}rem.{dt 0.6}{end}');
   game.tick(200);
   assert.equal(game.view().prose, 'Lo');
   game.tick(400);
@@ -71,20 +71,20 @@ test('an escaped brace counts as one character for timing', () => {
 });
 
 test('a line with an escaped brace is not a tag-only line', () => {
-  const view = run(String.raw`{passage a}\{{passage b}
+  const view = run(String.raw`{scene a}\{{scene b}
 {dt 0}{end}`);
   assert.equal(view.prose, '{\n');
 });
 
 test('prompt text takes an escaped quote as a literal quote', () => {
-  const game = play('{prompt p1 "say \\"hi\\"" -> a}{dt 0}{wait}{passage a}X.{dt 0}{end}');
+  const game = play('{prompt p1 "say \\"hi\\"" -> a}{dt 0}{wait}{scene a}X.{dt 0}{end}');
   assert.deepEqual(game.view().prompts.map((p) => p.text), ['say "hi"']);
   game.setInput('say "hi"');
   assert.equal(game.view().prose, 'X.');
 });
 
-test('prose accumulates across passages and jumps', () => {
-  const view = run('{passage a}A.{dt 0}{jump c}{passage b}B.{dt 0}{end}{passage c}C.{dt 0}{jump b}');
+test('prose accumulates across scenes and jumps', () => {
+  const view = run('{scene a}A.{dt 0}{jump c}{scene b}B.{dt 0}{end}{scene c}C.{dt 0}{jump b}');
   assert.equal(view.prose, 'A.C.B.');
 });
 

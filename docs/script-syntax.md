@@ -1,16 +1,16 @@
 # Script syntax
 
-Every tag is written in curly braces. Text outside tags is prose. Names (passages, prompt ids, flags) use letters, digits and underscores.
+Every tag is written in curly braces. Text outside tags is prose. Names (scenes, prompt ids, flags) use letters, digits and underscores.
 
 ## Structure
 
 | Tag | Meaning |
 |---|---|
-| `{passage name}` | A passage label. Jumps and passage select go here. The reveal flows past it. |
-| `{passage name "Title"}` | Same, with the title passage select shows. Without a title, the name is shown. |
+| `{scene name}` | A scene label. Jumps and scene select go here. The reveal flows past it. |
+| `{scene name "Title"}` | Same, with the title scene select shows. Without a title, the name is shown. |
 | `{wait}` | The reveal stops until a prompt matches. |
 | `{end}` | The game is over. Only the menu remains. |
-| `{jump name}` | Continue from passage `name`. |
+| `{jump name}` | Continue from scene `name`. |
 | `{jump name if flag}` / `{jump name if not flag}` | Jump only when the flag is true / false. |
 | `{clear}` | Wipe the prose on screen. |
 | `{# any note}` | Comment. Never shown. |
@@ -61,10 +61,10 @@ Line breaks show as written, and a blank line starts a new paragraph. Tags take 
 
 ## Example (placeholders only)
 
-An excerpt: passages `room_c`, `room_d` and `room_e` are left out.
+An excerpt: scenes `room_c`, `room_d` and `room_e` are left out.
 
 ```
-{passage room_a "Room A"}
+{scene room_a "Room A"}
 Lorem ipsum dolor sit amet.{rate 40}
 {prompt p1 "item one" -> room_b}
 {prompt p2 "item two" -> room_c radius=2 clear=false fallback=room_e}
@@ -74,7 +74,7 @@ Sed do eiusmod.{dt 3}
 {close p2}
 {jump room_d}
 
-{passage room_b}
+{scene room_b}
 {set flag_1}
 Ut enim ad minim.{dt 0}
 {prompt p3 "item three" -> room_a}

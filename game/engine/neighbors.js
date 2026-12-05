@@ -13,8 +13,8 @@
 // is open; that is an error when a dominating neighbor is certain at every
 // such point, and a warning when that depends on a condition. A prompt
 // dominated at some points but open without a dominating neighbor at others
-// can still be reached, so it only gets a warning. Points that only passage
-// select reaches (see flow.js) do not count as reaching it, unless passage
+// can still be reached, so it only gets a warning. Points that only scene
+// select reaches (see flow.js) do not count as reaching it, unless scene
 // select is the only way it can be open at all.
 //
 // Typing a prompt B straight through, letter by letter, may come within the
@@ -40,7 +40,7 @@
 import { levenshtein, normalise, promptDistance } from './text.js';
 
 // Returns { errors, warnings }.
-export function checkNeighbors(ops, passages, flow) {
+export function checkNeighbors(ops, scenes, flow) {
   const errors = [];
   const warnings = [];
   const points = matchPoints(ops, flow);
@@ -53,7 +53,7 @@ export function checkNeighbors(ops, passages, flow) {
     if (where.some((state) => !state.selectOnly)) where = where.filter((state) => !state.selectOnly);
     checkDominated(prompt, where, errors, warnings);
     checkTypedThrough(prompt, where, warnings);
-    if (prompt.clear === false) checkKeptInput(prompt, ops, passages, warnings);
+    if (prompt.clear === false) checkKeptInput(prompt, ops, scenes, warnings);
   }
 
   return { errors, warnings };
@@ -136,12 +136,12 @@ function checkTypedThrough(b, where, warnings) {
   }
 }
 
-function checkKeptInput(p, ops, passages, warnings) {
+function checkKeptInput(p, ops, scenes, warnings) {
   const reported = new Set();
   const targets = [[p.destination, p.radius]];
   if (p.fallback !== undefined) targets.push([p.fallback, 0]);
   for (const [target, slack] of targets) {
-    for (const q of openedBeforeWait(ops, passages, passages.get(target))) {
+    for (const q of openedBeforeWait(ops, scenes, scenes.get(target))) {
       if (reported.has(q) || promptDistance(p.text, q.text) > slack + q.radius) continue;
       reported.add(q);
       warnings.push({
@@ -154,7 +154,7 @@ function checkKeptInput(p, ops, passages, warnings) {
 
 // The prompt ops the reveal can reach from op `start` before a wait or end,
 // following fall-through and jumps (both ways for a conditional one).
-function openedBeforeWait(ops, passages, start) {
+function openedBeforeWait(ops, scenes, start) {
   const seen = new Set();
   const opened = [];
   const work = [start];
@@ -166,7 +166,7 @@ function openedBeforeWait(ops, passages, start) {
     if (op.kind === 'wait' || op.kind === 'end') continue;
     if (op.kind === 'prompt') opened.push(op);
     if (op.kind === 'jump') {
-      work.push(passages.get(op.target));
+      work.push(scenes.get(op.target));
       if (!op.condition) continue;
     }
     work.push(i + 1);
