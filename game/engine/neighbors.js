@@ -17,6 +17,10 @@
 // select reaches (see flow.js) do not count as reaching it, unless passage
 // select is the only way it can be open at all.
 //
+// Typing a prompt B straight through, letter by letter, may come within the
+// radius of a neighbor A before B itself matches (with radius 0, B starts with
+// A). That is a warning, unless A dominates B, which is reported as above.
+//
 // Neighbors sharing an id are checked where the later one opens (at runtime
 // it would not open at all while the other is open): an error when the other
 // is certain to be open there, a warning when that depends on a condition.
@@ -38,7 +42,10 @@ export function checkNeighbors(ops, flow) {
     if (op.kind === 'prompt') checkSharedId(op, flow.states(i), errors, warnings);
   });
   for (const prompt of ops.filter((op) => op.kind === 'prompt')) {
-    checkDominated(prompt, points, errors, warnings);
+    let where = points.filter((state) => state.open.has(prompt));
+    if (where.some((state) => !state.selectOnly)) where = where.filter((state) => !state.selectOnly);
+    checkDominated(prompt, where, errors, warnings);
+    checkTypedThrough(prompt, where, warnings);
   }
 
   return { errors, warnings };
@@ -75,9 +82,8 @@ function checkSharedId(prompt, states, errors, warnings) {
   }
 }
 
-function checkDominated(b, points, errors, warnings) {
-  let where = points.filter((state) => state.open.has(b));
-  if (where.some((state) => !state.selectOnly)) where = where.filter((state) => !state.selectOnly);
+// `where` holds the states at the points where b is open.
+function checkDominated(b, where, errors, warnings) {
   const shadowing = new Set(); // neighbors that dominate b at some point
   let alwaysDominated = true;
   let alwaysCertain = true;
@@ -106,6 +112,36 @@ function checkDominated(b, points, errors, warnings) {
       message: `Prompt "${b.id}" may be unreachable: ${neighbor} always matches first, and whether it is open with it depends on a condition`,
     });
   }
+}
+
+function checkTypedThrough(b, where, warnings) {
+  const neighbors = new Set();
+  for (const state of where) {
+    for (const a of state.open) if (a.id !== b.id && !dominates(a, b)) neighbors.add(a);
+  }
+  for (const a of neighbors) {
+    if (!typedThroughHits(a, b)) continue;
+    warnings.push({
+      line: b.line,
+      message: `Typing prompt "${b.id}" letter by letter comes within the radius of its neighbor "${a.id}" (line ${a.line}), which matches first`,
+    });
+  }
+}
+
+// Whether typing b's text letter by letter makes a match a before b matches.
+// b matches once the input is within its radius, after `last` letters; at that
+// point a still wins if it is no farther (a tie goes to whichever opened
+// first, which may be a).
+function typedThroughHits(a, b) {
+  const target = [...normalise(b.text)];
+  const text = normalise(a.text);
+  const last = Math.max(1, target.length - radius(b));
+  for (let k = 1; k <= last; k++) {
+    const d = levenshtein(target.slice(0, k).join(''), text);
+    if (d > radius(a)) continue;
+    if (k < last || d <= target.length - k) return true;
+  }
+  return false;
 }
 
 // Whether every input within b's radius is within a's.

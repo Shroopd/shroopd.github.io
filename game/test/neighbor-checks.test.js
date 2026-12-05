@@ -126,3 +126,30 @@ test('prompts sharing an id that are open together only depending on a condition
     [[2, /p1.*same id.*line 1.*condition/i]],
   );
 });
+
+test('a prompt that starts with a neighbor gets a warning: typing it straight through matches the neighbor first', () => {
+  assertWarnings('{passage a}{prompt p1 "item" -> a}\n{prompt p2 "Item One" -> a}\nLorem.{dt 1}{wait}', [
+    [2, /typing.*p2.*p1/i],
+  ]);
+});
+
+test('typing straight through warns when a prefix comes within a neighbor\'s radius', () => {
+  assertWarnings(
+    '{passage a}{prompt p1 "item on" -> a radius=1}\n{prompt p2 "item one xyz" -> a}\nLorem.{dt 1}{wait}',
+    [[2, /typing.*p2.*p1/i]],
+  );
+});
+
+test('typing straight through is fine when the prompt itself matches first, nearer than the neighbor', () => {
+  // "item o" is within both radii, but nearer to p2, so p2 wins.
+  assertWarnings('{passage a}{prompt p1 "item two" -> a radius=2}\n{prompt p2 "item on" -> a radius=1}\nLorem.{dt 1}{wait}', []);
+});
+
+test('a prompt already reported as unreachable is not also reported for typing straight through', () => {
+  assertErrors('{passage a}{prompt p1 "item one" -> a radius=1}\n{prompt p2 "item one" -> a}\nLorem.{dt 1}{wait}', [
+    [2, /p2.*unreachable.*p1/i],
+  ]);
+  assertWarnings('{passage a}{prompt p1 "item one" -> a radius=1}\n{prompt p2 "item one" -> a}\nLorem.{dt 1}{close p1}Ipsum.{dt 1}{wait}', [
+    [2, /p2.*shadowed.*p1/i],
+  ]);
+});
