@@ -264,7 +264,7 @@ Implementers settled these where the spec was silent or needed refining, and the
 
 ### Seam and view
 - `load()` returns `{ errors, warnings, game }`, each diagnostic `{ line, message }`, with `game` null when there are errors. Warnings are sorted by line.
-- `goTo()` with no argument restarts from the top of the script. `scenes()` returns `[{ name, title }]` in script order for scene select. `goTo` of an unknown scene throws.
+- `goTo()` with no argument restarts from the top of the script. `scenes(query)` returns `[{ name, title }]` in script order, keeping only scenes whose name or title contains the query (ignoring case), for the debug panel's scene list; scene select is the graph dialog, drawn from `graph()`. `goTo` of an unknown scene throws.
 - `setSpeedMultiplier(x)` scales durations: 2 is twice as long, 0.5 twice as fast. The menu labels it "Text duration ×N" with a range of 0.25 to 8. (author to confirm the direction)
 - Open and close marks last 300 ms of tick time, unscaled by the multiplier, and the page keeps one element per prompt id so they can be animated.
 - Runtime warnings accumulate, without duplicates, until `goTo` or restart.
