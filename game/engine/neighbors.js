@@ -17,6 +17,11 @@
 // select reaches (see flow.js) do not count as reaching it, unless passage
 // select is the only way it can be open at all.
 //
+// Neighbors sharing an id are checked where the later one opens (at runtime
+// it would not open at all while the other is open): an error when the other
+// is certain to be open there, a warning when that depends on a condition.
+// Such pairs get no other neighbor checks.
+//
 // Every comparison is on normalised text.
 //
 // Internal to the engine: tests never look at its output.
@@ -29,6 +34,9 @@ export function checkNeighbors(ops, flow) {
   const warnings = [];
   const points = matchPoints(ops, flow);
 
+  ops.forEach((op, i) => {
+    if (op.kind === 'prompt') checkSharedId(op, flow.states(i), errors, warnings);
+  });
   for (const prompt of ops.filter((op) => op.kind === 'prompt')) {
     checkDominated(prompt, points, errors, warnings);
   }
@@ -52,6 +60,21 @@ function timePasses(op) {
   return op.kind === 'wait';
 }
 
+function checkSharedId(prompt, states, errors, warnings) {
+  const sharing = new Map(); // other prompt with this id -> certain somewhere
+  for (const state of states) {
+    for (const other of state.open) {
+      if (other === prompt || other.id !== prompt.id) continue;
+      sharing.set(other, sharing.get(other) || state.certain.has(other));
+    }
+  }
+  for (const [other, certain] of sharing) {
+    const message = `Prompt "${prompt.id}" opens while a prompt with the same id (line ${other.line}) may be open`;
+    if (certain) errors.push({ line: prompt.line, message: `${message}: neighbors need different ids` });
+    else warnings.push({ line: prompt.line, message: `${message}, depending on a condition` });
+  }
+}
+
 function checkDominated(b, points, errors, warnings) {
   let where = points.filter((state) => state.open.has(b));
   if (where.some((state) => !state.selectOnly)) where = where.filter((state) => !state.selectOnly);
@@ -59,7 +82,7 @@ function checkDominated(b, points, errors, warnings) {
   let alwaysDominated = true;
   let alwaysCertain = true;
   for (const state of where) {
-    const dominators = [...state.open].filter((a) => a !== b && dominates(a, b));
+    const dominators = [...state.open].filter((a) => a.id !== b.id && dominates(a, b));
     dominators.forEach((a) => shadowing.add(a));
     if (dominators.length === 0) alwaysDominated = false;
     if (!dominators.some((a) => state.certain.has(a))) alwaysCertain = false;

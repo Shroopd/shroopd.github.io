@@ -106,3 +106,23 @@ test('a passage that a match enters with nothing open is a start in play, so its
     [[3, /p2.*shadowed.*p1/i]],
   );
 });
+
+test('neighbors sharing an id are an error on the line of the later one', () => {
+  assertErrors('{passage a}{prompt p1 "item one" -> a}\n{prompt p1 "item two" -> a}\nLorem.{dt 1}{wait}', [
+    [2, /p1.*same id.*line 1/i],
+  ]);
+});
+
+test('prompts sharing an id that are never open together are fine', () => {
+  assertWarnings(
+    '{passage a}{prompt p1 "item one" -> a}Lorem.{dt 1}{close p1}\n{prompt p1 "item two" -> a}\nIpsum.{dt 1}{wait}',
+    [],
+  );
+});
+
+test('prompts sharing an id that are open together only depending on a condition get a warning', () => {
+  assertWarnings(
+    '{passage a}{set flag_1}{prompt p1 "item one" -> a if flag_1}\n{prompt p1 "item two" -> a if not flag_1}{prompt p2 "lorem ipsum" -> a}\nLorem.{dt 1}{wait}',
+    [[2, /p1.*same id.*line 1.*condition/i]],
+  );
+});
