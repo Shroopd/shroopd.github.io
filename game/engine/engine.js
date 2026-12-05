@@ -29,6 +29,12 @@
 //                        text. A scene's edges stop at its first untimed wait, end
 //                        or unconditional jump, since nothing after that is reached.
 //   game.tick(ms)       advance the game clock
+//   game.transcriptGrew(lines)  the page reports that the transcript grew by
+//                        `lines` screen lines as laid out, wrapping included (the
+//                        engine cannot know where text wraps). Gives up that many
+//                        empty rows at the top of the prompt area, or fewer if fewer
+//                        are empty. Throws RangeError unless lines is a whole number,
+//                        0 or more.
 //   game.setFlag(name, value)  set a flag true or false directly (debug panel)
 //   game.setPromptMode(mode)  how prompts are packed into rows, 'cell' (the
 //                        default) or 'natural' (debug panel). The prompts listed at
@@ -70,8 +76,9 @@
 //                        again during its own closing mark keeps its place. A closed
 //                        prompt's place is free once its closing mark ends; a row
 //                        left empty stays as a gap, and once empty may take another
-//                        number of cells. Each line the transcript grows by gives up
-//                        one empty row at the top, if there is one. A clear leaves
+//                        number of cells. Each screen line the page reports the
+//                        transcript grew by (transcriptGrew) gives up one empty row
+//                        at the top, if there is one; nothing else does. A clear leaves
 //                        the rows; goTo empties the area, so it has no rows.
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).

@@ -1,6 +1,7 @@
 // Browser layer: fetches the script, shows load errors or runs the game.
-// It only draws view(), forwards input events and drives the clock; all game
-// rules live in the engine.
+// It only draws view(), forwards input events, drives the clock and reports
+// how many screen lines the transcript grew by; all game rules live in the
+// engine.
 
 import { load } from './engine/engine.js';
 import { mermaidGraph } from './mermaid-graph.js';
@@ -66,7 +67,7 @@ function run(game, loadWarnings) {
 
   inputEl.addEventListener('input', () => {
     game.setInput(inputEl.value);
-    draw(game.view());
+    draw(game);
   });
   // Every action is typed and commits on a match: Enter does nothing. Any
   // keystroke snaps the transcript back to the newest text.
@@ -95,12 +96,11 @@ function run(game, loadWarnings) {
   const frame = (now) => {
     game.tick(Math.min(now - last, MAX_FRAME_MS));
     last = now;
-    const view = game.view();
-    draw(view);
-    drawDebugPanel(view);
+    draw(game);
+    drawDebugPanel(game.view());
     requestAnimationFrame(frame);
   };
-  draw(game.view());
+  draw(game);
   requestAnimationFrame(frame);
 }
 
@@ -124,7 +124,7 @@ function setUpMenu(game) {
 
   menuEl.querySelector('.menu-restart').addEventListener('click', () => {
     game.goTo();
-    draw(game.view());
+    draw(game);
     inputEl.focus();
   });
 
@@ -201,7 +201,7 @@ async function drawSceneGraph(game, graphEl) {
     el.setAttribute('role', 'button');
     const choose = () => {
       game.goTo(scene ?? undefined);
-      draw(game.view());
+      draw(game);
       sceneSelectEl.close();
     };
     el.addEventListener('click', choose);
@@ -238,7 +238,7 @@ function setUpDebugPanel(game, loadWarnings) {
         button.textContent = title;
         button.addEventListener('click', () => {
           game.goTo(name);
-          draw(game.view());
+          draw(game);
           inputEl.focus();
         });
         item.append(button);
@@ -253,7 +253,7 @@ function setUpDebugPanel(game, loadWarnings) {
   promptMode.value = game.view().promptMode;
   promptMode.addEventListener('change', () => {
     game.setPromptMode(promptMode.value);
-    draw(game.view());
+    draw(game);
     inputEl.focus();
   });
   debugPanelEl.querySelector('.debug-panel-load-warnings').replaceChildren(
@@ -312,6 +312,13 @@ function drawDebugPanel(view) {
   }
 }
 
+// How many screen lines an element's text takes as laid out: its height in
+// lines of its line height.
+function screenLines(el) {
+  const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+  return Math.round(el.getBoundingClientRect().height / lineHeight);
+}
+
 // Whether the transcript is kept scrolled to its newest text.
 let followNewest = true;
 
@@ -320,11 +327,16 @@ function scrollToNewest() {
 }
 
 let drawnProse = '';
+let drawnScreenLines = 0; // screen lines the drawn transcript takes, wrapping included
 let drawnPrompts = '';
 const promptEls = new Map(); // prompt id -> its li, kept across draws
 
-function draw(view) {
+function draw(game) {
+  let view = game.view();
   if (view.prose !== drawnProse) {
+    // New text at the end grows the transcript from where it was; after a
+    // clear or a fresh start it grows from nothing.
+    const from = view.prose.startsWith(drawnProse) ? drawnScreenLines : 0;
     drawnProse = view.prose;
     proseEl.replaceChildren(
       ...view.lines.map((text) => {
@@ -334,6 +346,14 @@ function draw(view) {
         return line;
       }),
     );
+    // Only the page knows where text wraps, so it tells the engine how many
+    // screen lines the transcript grew by, and the engine may give up empty
+    // prompt rows to match before the prompt list is drawn.
+    drawnScreenLines = screenLines(proseEl);
+    if (drawnScreenLines > from) {
+      game.transcriptGrew(drawnScreenLines - from);
+      view = game.view();
+    }
   }
 
   // Highlighting and the opening and closing marks are CSS classes only; a

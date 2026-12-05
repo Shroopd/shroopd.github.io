@@ -96,6 +96,18 @@ export class Game {
     this.#area.setMode(mode);
   }
 
+  // The page reports that the transcript grew by `lines` screen lines as laid
+  // out, wrapping included: only the page knows where text wraps. That many
+  // empty rows at the top of the prompt area are given up, or fewer if fewer
+  // are empty, so the barrier drops into the space instead of the transcript
+  // scrolling.
+  transcriptGrew(lines) {
+    if (!Number.isInteger(lines) || lines < 0) {
+      throw new RangeError('The transcript grows by a whole number of lines, 0 or more');
+    }
+    this.#area.giveUpEmptyTop(lines);
+  }
+
   // Sets a flag directly, for the debug panel. Open prompts are not
   // re-checked: a prompt is opened only when the reveal reaches it.
   setFlag(name, value) {
@@ -485,8 +497,7 @@ export class Game {
 
   // Adds revealed characters to the transcript. A space that came from a
   // script line break shows nothing at the start of a screen line (start of
-  // the transcript, after a {n}, after a clear). Each line the transcript
-  // grows by lets the prompt area give up an empty row at its top.
+  // the transcript, after a {n}, after a clear).
   #show(chars) {
     for (const c of chars) {
       const lineStart = this.#prose === '' || this.#prose.endsWith(SCREEN_LINE_END);
@@ -495,8 +506,6 @@ export class Game {
         continue;
       }
       this.#prose += c;
-      // A line is listed once it has text or a {n} has ended it.
-      if (lineStart) this.#area.giveUpEmptyTop(1);
     }
   }
 

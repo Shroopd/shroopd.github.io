@@ -114,7 +114,7 @@ test('a clear leaves the prompt rows as they are', () => {
   assert.equal(game.view().promptRows, 2);
 });
 
-test('an empty top row is kept until the transcript grows, then given up', () => {
+test('an empty top row is kept until the page reports the transcript grew, then given up', () => {
   const game = play(
     '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p2}' +
       'Ipsum.{n}{dt 1}Dolor.{dt 1}{wait}{scene b}{end}',
@@ -123,12 +123,13 @@ test('an empty top row is kept until the transcript grows, then given up', () =>
   game.tick(300);
   assert.deepEqual(slots(game), { open: ['p1@0'], closing: [] });
   assert.equal(game.view().promptRows, 2);
-  // The line only gets longer: the transcript has not grown.
-  game.tick(600);
-  assert.equal(game.view().lines.length, 1);
-  assert.equal(game.view().promptRows, 2);
-  game.tick(100);
+  // Only the page knows where text wraps, so new lines alone give up nothing.
+  game.tick(1000);
   assert.equal(game.view().lines.length, 2);
+  assert.equal(game.view().promptRows, 2);
+  game.transcriptGrew(0);
+  assert.equal(game.view().promptRows, 2);
+  game.transcriptGrew(1);
   assert.equal(game.view().promptRows, 1);
   assert.deepEqual(slots(game), { open: ['p1@0'], closing: [] });
 });
@@ -136,69 +137,58 @@ test('an empty top row is kept until the transcript grows, then given up', () =>
 test('empty top rows are given up by no more than the transcript grew', () => {
   const game = play(
     '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}{prompt p3 "item three" -> b}' +
-      '{prompt p4 "item four" -> b}Lorem.{dt 1}{close p2}{close p3}{close p4}' +
-      'Ipsum.{n}{dt 1}Dolor.{n}{n}{dt 1}Sit.{n}{dt 1}Amet.{dt 1}{wait}{scene b}{end}',
+      '{prompt p4 "item four" -> b}Lorem.{dt 1}{close p2}{close p3}{close p4}Ipsum.{dt 1}{wait}{scene b}{end}',
   );
   game.tick(1000);
   game.tick(300);
   assert.equal(game.view().promptRows, 4);
-  game.tick(700);
-  assert.equal(game.view().lines.length, 2);
+  game.transcriptGrew(1);
   assert.equal(game.view().promptRows, 3);
-  game.tick(1000);
-  assert.equal(game.view().lines.length, 4);
+  game.transcriptGrew(2);
   assert.equal(game.view().promptRows, 1);
-  game.tick(1000);
+  game.transcriptGrew(5);
   assert.equal(game.view().promptRows, 1);
   assert.deepEqual(slots(game), { open: ['p1@0'], closing: [] });
 });
 
 test('an empty row below a listed prompt stays as a gap however the transcript grows', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p1}' +
-      'Ipsum.{n}{dt 1}Dolor.{n}{dt 1}Sit.{dt 1}{wait}{scene b}{end}',
+    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p1}Ipsum.{dt 1}{wait}{scene b}{end}',
   );
   game.tick(1000);
-  game.tick(2000);
-  assert.equal(game.view().lines.length, 3);
+  game.tick(300);
+  game.transcriptGrew(3);
   assert.deepEqual(slots(game), { open: ['p2@1'], closing: [] });
   assert.equal(game.view().promptRows, 2);
 });
 
 test('a row whose prompt is still closing is not given up', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{n}{dt 1}{close p2}' +
-      'Ipsum.{n}Dolor.{dt 0.1}{wait}{scene b}{end}',
+    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p2}Ipsum.{dt 1}{wait}{scene b}{end}',
   );
   game.tick(1000);
   game.tick(100);
-  assert.equal(game.view().lines.length, 3);
   assert.deepEqual(slots(game), { open: ['p1@0'], closing: ['p2@1'] });
+  game.transcriptGrew(2);
   assert.equal(game.view().promptRows, 2);
 });
 
 test('when every row is empty, the transcript growing gives them all up', () => {
   const game = play(
     '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{wait}' +
-      '{scene b}{n}{n}{n}Ipsum.{dt 1}{wait}',
+      '{scene b}Ipsum.{dt 1}{wait}',
   );
   game.tick(1000);
   game.setInput(`item one${WIDE}`);
   game.tick(300);
+  assert.equal(game.view().promptRows, 2);
+  game.transcriptGrew(3);
   assert.equal(game.view().promptRows, 0);
 });
 
-test('after a clear, the transcript growing again gives up empty top rows', () => {
-  const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{n}Ipsum.{n}{dt 1}{close p2}' +
-      'Dolor.{dt 1}{clear}Sit.{dt 1}{wait}{scene b}{end}',
-  );
-  game.tick(1000);
-  game.tick(300);
-  assert.equal(game.view().promptRows, 2);
-  game.tick(700);
-  assert.deepEqual(game.view().lines, ['S']);
-  assert.equal(game.view().promptRows, 1);
+test('the transcript grows by a whole number of lines, 0 or more', () => {
+  const game = play('{scene a}Lorem.{dt 1}{wait}');
+  for (const lines of [-1, 0.5, NaN, '1']) assert.throws(() => game.transcriptGrew(lines), RangeError);
 });
 
 // Listed prompts sit within the rows, never overlap (3 characters apart on a

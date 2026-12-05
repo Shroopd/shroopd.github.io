@@ -6,7 +6,8 @@
 // A prompt that opens goes into the bottom row if it has room, leftmost first,
 // else the next row up, and so on. A row is added above the top only when no
 // row has room. A row left empty stays, as a gap for later prompts; empty rows
-// at the top are given up only when the transcript grows (giveUpEmptyTop).
+// at the top are given up only when the page reports that the transcript grew
+// (giveUpEmptyTop).
 //
 // Cell mode: each prompt has a size class, from its text alone: the most
 // prompts of its length that fit on a LINE_CHARS line with GAP_CHARS between
