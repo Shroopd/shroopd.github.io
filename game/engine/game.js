@@ -7,6 +7,7 @@
 import { SPAN_ENDERS } from './program.js';
 import { sceneGraph } from './graph.js';
 import { normalise, promptDistance } from './text.js';
+import { LINE_BREAK_SPACE, SCREEN_LINE_END } from './parse.js';
 
 // Slack for floating point when deciding whether a character's time is up.
 const EPSILON = 1e-6;
@@ -27,7 +28,8 @@ const MAX_CHAINED_COMMITS = 1000;
 export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
-  #offset = 0; // characters of the current text op already revealed
+  #offset = 0; // characters of the current text op whose share of time has passed
+  #headShown = false; // whether the character at #offset is already shown (show first, then wait)
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
   #prose = '';
@@ -136,7 +138,7 @@ export class Game {
   view() {
     return {
       prose: this.#prose,
-      paragraphs: paragraphsOf(this.#prose),
+      lines: linesOf(this.#prose),
       input: this.#input,
       prompts: this.#open.map((p) => ({
         id: p.id,
@@ -155,9 +157,9 @@ export class Game {
     };
   }
 
-  // The span the reveal is in the middle of, scaled by the multiplier, or null
-  // when it is not in one. Only what is left to reveal counts, up to the tag
-  // that ends the span.
+  // The span the reveal is in the middle of (or the timed wait it is at),
+  // scaled by the multiplier, or null when it is not in one. Only what is left counts, up to the tag that ends
+  // the span: time until the reveal moves past it, and characters not yet shown.
   #timing() {
     if (this.#ended || this.#waiting || this.#stopped) return null;
     const ops = this.#program.ops;
@@ -167,15 +169,19 @@ export class Game {
       const left = Math.max(0, first.pauseMs - this.#budget);
       return { kind: 'pause', remainingMs: left * this.#multiplier, remainingChars: 0 };
     }
+    if (first.kind === 'wait' && first.seconds !== undefined) {
+      const left = Math.max(0, first.seconds * 1000 - this.#budget);
+      return { kind: 'wait', remainingMs: left * this.#multiplier, remainingChars: 0 };
+    }
     let chars = 0;
     let ms = 0;
     for (let i = this.#pc; i < ops.length && !SPAN_ENDERS.has(ops[i].kind); i++) {
       if (ops[i].kind !== 'text') continue;
-      const left = [...ops[i].text].length - (i === this.#pc ? this.#offset : 0);
-      chars += left;
-      ms += left * ops[i].msPerChar;
+      const unpaid = [...ops[i].text].length - (i === this.#pc ? this.#offset : 0);
+      chars += unpaid - (i === this.#pc && this.#headShown ? 1 : 0);
+      ms += unpaid * ops[i].msPerChar;
     }
-    if (chars === 0) return null;
+    if (ms === 0) return null;
     return { kind: 'text', remainingMs: Math.max(0, ms - this.#budget) * this.#multiplier, remainingChars: chars };
   }
 
@@ -214,6 +220,15 @@ export class Game {
           this.#pc++;
           break;
         case 'wait':
+          if (op.seconds !== undefined) {
+            // A timed wait: a match during it commits as during any wait,
+            // and once its time is up the reveal goes on past it.
+            const ms = op.seconds * 1000;
+            if (this.#budget + EPSILON < ms) return;
+            this.#budget -= ms;
+            this.#pc++;
+            break;
+          }
           if (this.#open.length === 0) this.#warn(op.line, 'The reveal reached a wait with no prompts open');
           this.#waiting = true;
           break;
@@ -331,8 +346,9 @@ export class Game {
       const op = ops[this.#pc];
       switch (op.kind) {
         case 'text':
-          this.#prose += [...op.text].slice(this.#offset).join('');
+          this.#show([...op.text].slice(this.#offset + (this.#headShown ? 1 : 0)));
           this.#offset = 0;
+          this.#headShown = false;
           break;
         case 'prompt':
           if (this.#openPrompt(op)) opened.push(op);
@@ -441,40 +457,49 @@ export class Game {
   #goToOp(index) {
     this.#pc = index;
     this.#offset = 0;
+    this.#headShown = false;
   }
 
-  // Reveals as many characters of a text op as the budget pays for. Returns
-  // true when the whole op is revealed and the reveal can move on.
+  // Adds revealed characters to the transcript. A space that came from a
+  // script line break shows nothing at the start of a screen line (start of
+  // the transcript, after a {n}, after a clear).
+  #show(chars) {
+    for (const c of chars) {
+      if (c !== LINE_BREAK_SPACE) this.#prose += c;
+      else if (this.#prose !== '' && !this.#prose.endsWith(SCREEN_LINE_END)) this.#prose += ' ';
+    }
+  }
+
+  // Reveals a text op as far as the budget pays for. Show first, then wait:
+  // each character appears as the reveal reaches it, and the reveal moves past
+  // it only once its share of time has passed. Returns true when every share
+  // has passed and the reveal can move on.
   #revealText(op) {
     const chars = [...op.text];
-    const remaining = chars.length - this.#offset;
-    let count = remaining;
-    if (op.msPerChar > 0) {
-      count = Math.min(remaining, Math.floor((this.#budget + EPSILON) / op.msPerChar));
-      this.#budget = Math.max(0, this.#budget - count * op.msPerChar);
+    if (op.msPerChar === 0) {
+      this.#show(chars.slice(this.#offset + (this.#headShown ? 1 : 0)));
+    } else {
+      for (; this.#offset < chars.length; this.#offset++) {
+        if (!this.#headShown) {
+          this.#show([chars[this.#offset]]);
+          this.#headShown = true;
+        }
+        if (this.#budget + EPSILON < op.msPerChar) return false;
+        this.#budget = Math.max(0, this.#budget - op.msPerChar);
+        this.#headShown = false;
+      }
     }
-    this.#prose += chars.slice(this.#offset, this.#offset + count).join('');
-    this.#offset += count;
-    if (this.#offset < chars.length) return false;
     this.#pc++;
     this.#offset = 0;
+    this.#headShown = false;
     return true;
   }
 }
 
-// Splits revealed prose into paragraphs: runs of non-blank lines, with line
-// breaks kept as newlines. Blank lines (empty or whitespace only) separate them.
-function paragraphsOf(prose) {
-  const paragraphs = [];
-  let lines = [];
-  for (const line of prose.split('\n')) {
-    if (line.trim() === '') {
-      if (lines.length > 0) paragraphs.push(lines.join('\n'));
-      lines = [];
-    } else {
-      lines.push(line);
-    }
-  }
-  if (lines.length > 0) paragraphs.push(lines.join('\n'));
-  return paragraphs;
+// Splits the transcript into screen lines. A line is listed once it has text
+// or a {n} has ended it, so the empty line after a final {n} is left out.
+function linesOf(prose) {
+  const lines = prose.split(SCREEN_LINE_END);
+  if (lines[lines.length - 1] === '') lines.pop();
+  return lines;
 }

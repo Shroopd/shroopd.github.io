@@ -19,9 +19,12 @@ export const TAGS = {
     return op;
   },
 
+  // {wait} waits for a match; {wait N} also goes on after N seconds.
   wait(args) {
-    noMore(args);
-    return { kind: 'wait' };
+    const [value, ...rest] = args;
+    noMore(rest);
+    if (!value) return { kind: 'wait' };
+    return { kind: 'wait', seconds: expectNumber(value, 'wait') };
   },
 
   end(args) {
@@ -44,6 +47,13 @@ export const TAGS = {
   clear(args) {
     noMore(args);
     return { kind: 'clear' };
+  },
+
+  // The parser turns this op into text (SCREEN_LINE_END in parse.js), so it
+  // reveals and times like a character.
+  n(args) {
+    noMore(args);
+    return { kind: 'newline' };
   },
 
   jump(args) {

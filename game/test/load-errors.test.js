@@ -126,11 +126,18 @@ test('untimed text counts across scene tags, because scene tags do not end spans
 test('a span that holds only whitespace needs no timing tag and shows instantly', () => {
   const { errors, game } = load('{scene a}Lorem.{dt 0}\n{wait}');
   assert.deepEqual(errors, []);
-  assert.equal(game.view().prose, 'Lorem.\n');
+  assert.equal(game.view().prose, 'Lorem. ');
   const second = load('{scene a}Lorem.{dt 1}\n\n  {end}');
   assert.deepEqual(second.errors, []);
   second.game.tick(1000);
-  assert.equal(second.game.view().prose, 'Lorem.\n\n');
+  assert.equal(second.game.view().prose, 'Lorem. ');
+});
+
+test('a span of {n} tags and script line breaks needs no timing tag and shows instantly', () => {
+  const { errors, game } = load('{scene a}Lorem.{dt 1}{n}\n{n}\n  {end}');
+  assert.deepEqual(errors, []);
+  game.tick(1000);
+  assert.equal(game.view().prose, 'Lorem.\n\n');
 });
 
 test('a comment or a clear tag between text and its timing tag does not hide untimed text', () => {

@@ -31,6 +31,10 @@
 //   game.tick(ms)       advance the game clock
 //   game.setFlag(name, value)  set a flag true or false directly (debug panel)
 //   game.view()          everything the page draws, including flags: { name: boolean }
+//                        prose: the transcript as one string, screen lines joined by
+//                        newlines; lines: the same split into screen lines. A line
+//                        ends only at a {n} tag (ADR 0003), and is listed once it has
+//                        text or a {n} has ended it ([] when the transcript is empty).
 //                        prompts: open ones in opening order, each { id, text, highlighted,
 //                        justOpened }; justClosed: [{ id, text }] of prompts that have
 //                        closed, in closing order. A prompt is justOpened, or listed in
@@ -40,10 +44,14 @@
 //                        leaves justClosed, and goTo drops every mark
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
-//                        timing: the span being revealed, { kind: 'text' | 'pause',
-//                        remainingMs, remainingChars }, scaled by the speed multiplier;
-//                        null when waiting, ended, or between spans. runtimeWarnings:
-//                        [{ line, message }] for a wait reached with no prompts open and
+//                        timing: the span being revealed, { kind: 'text' | 'pause' |
+//                        'wait', remainingMs, remainingChars }, scaled by the speed
+//                        multiplier: time until the reveal moves past the span's end
+//                        tag (or past a timed wait), and characters not yet shown (a
+//                        character shows at the start of its share, so the last share
+//                        can have none left); null when at an untimed wait, ended, or
+//                        between spans. runtimeWarnings:
+//                        [{ line, message }] for an untimed wait reached with no prompts open and
 //                        a prompt opened while the input was within its radius but not
 //                        exact; they accumulate, without repeats, until goTo (restart
 //                        included) clears them.

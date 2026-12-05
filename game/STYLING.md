@@ -16,7 +16,7 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | --- | --- | --- | --- |
 | `game` | `main#game` | The game area (prose, prompt list, input) | Shown once a script loads without errors; hidden otherwise |
 | `prose` | `div` in `#game` | The revealed text, accumulating | Always inside the game area; cleared by a clear tag |
-| `paragraph` | `p` in `.prose` | One paragraph of revealed text | One per paragraph; line breaks inside it are kept as written |
+| `line` | `div` in `.prose` | One screen line of revealed text | One per line; a line ends only at a `{n}` tag, so an empty `.line` is an empty line (two `{n}` in a row) or the start of the line the reveal goes on to |
 | `prompt-list` | `ul` in `#game` | The list of prompts, apart from the prose | Always inside the game area |
 | `prompt` | `li` in `.prompt-list` | One prompt's text | Every prompt listed, open or just closed |
 | `prompt-highlighted` | `li.prompt` | A prompt whose text matches the current input | While the prompt is open and highlighted |

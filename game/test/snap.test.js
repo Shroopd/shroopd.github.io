@@ -30,9 +30,9 @@ test('a snap-stop does not end a timing span or change normal flow', () => {
     '{scene a}{prompt p1 "item one" -> b snap=marker}Lorem.{snapstop p1}Ipsum.{dt 2}{wait}' +
       '{scene b}{end}',
   );
-  game.tick(500);
+  game.tick(499);
   assert.equal(game.view().prose, 'Lor');
-  game.tick(1500);
+  game.tick(1501);
   assert.equal(game.view().prose, 'Lorem.Ipsum.');
 });
 

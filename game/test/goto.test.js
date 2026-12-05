@@ -14,7 +14,7 @@ test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, em
 
   game.goTo('b');
   const view = game.view();
-  assert.equal(view.prose, '');
+  assert.equal(view.prose, 'B');
   assert.deepEqual(view.flags, { flag_1: false });
   assert.deepEqual(view.prompts, []);
   assert.equal(view.input, '');
@@ -25,10 +25,16 @@ test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, em
 test('goTo into a span partway prorates it by characters', () => {
   const game = play(SCRIPT);
   game.goTo('c');
-  game.tick(599);
-  assert.equal(game.view().ended, false);
+  // Ten characters over 1 s, six of them left: each shows at the start of
+  // its 100 ms share, and the span ends once the last share has passed.
+  assert.equal(game.view().prose, 'C');
+  game.tick(499);
+  assert.equal(game.view().prose, 'Ccccc');
   game.tick(1);
   assert.equal(game.view().prose, 'Cccccc');
+  game.tick(99);
+  assert.equal(game.view().ended, false);
+  game.tick(1);
   assert.equal(game.view().ended, true);
 });
 
@@ -39,7 +45,7 @@ test('goTo works after the game has ended, and clears pending time', () => {
   assert.equal(game.view().ended, true);
   game.goTo('c');
   assert.equal(game.view().ended, false);
-  assert.equal(game.view().prose, '');
+  assert.equal(game.view().prose, 'C');
 });
 
 test('goTo with no argument restarts at the top of the script, before any scene', () => {
