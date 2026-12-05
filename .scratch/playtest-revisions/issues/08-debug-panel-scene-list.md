@@ -4,15 +4,15 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Model:** sonnet
 
 **Effort:** medium
 
-- [ ] The options menu no longer holds the scene list.
-- [ ] The debug panel has a Scenes section listing every scene in script order, by title or by name when it has none.
-- [ ] A search box filters the list as you type, matching scene names and titles, ignoring letter case.
-- [ ] Clicking a scene starts fresh there, as scene select does, and returns focus to the game input.
-- [ ] Keystrokes in the search box never reach the game input.
-- [ ] The styling class list is updated.
+- [x] The options menu no longer holds the scene list.
+- [x] The debug panel has a Scenes section listing every scene in script order, by title or by name when it has none.
+- [x] A search box filters the list as you type, matching scene names and titles, ignoring letter case.
+- [x] Clicking a scene starts fresh there, as scene select does, and returns focus to the game input.
+- [x] Keystrokes in the search box never reach the game input.
+- [x] The styling class list is updated.

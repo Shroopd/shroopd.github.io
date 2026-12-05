@@ -65,3 +65,12 @@ test('scenes lists every scene by title, or by name when it has none', () => {
     { name: 'c', title: 'c' },
   ]);
 });
+
+test('scenes(query) keeps scenes whose name or title contains the query, ignoring case', () => {
+  const game = play(SCRIPT);
+  assert.deepEqual(game.scenes('TITLE').map((s) => s.name), ['a']);
+  assert.deepEqual(game.scenes('b').map((s) => s.name), ['b']);
+  assert.deepEqual(game.scenes('A').map((s) => s.name), ['a']);
+  assert.deepEqual(game.scenes('zzz'), []);
+  assert.equal(game.scenes('').length, 3);
+});
