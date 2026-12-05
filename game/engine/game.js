@@ -118,11 +118,14 @@ export class Game {
   }
 
   // Every scene in script order, as { name, title }; the title is the name
-  // when the scene has none.
-  scenes() {
+  // when the scene has none. A query keeps only scenes whose name or title
+  // contains it, ignoring letter case.
+  scenes(query = '') {
+    const q = query.toLowerCase();
     return this.#program.ops
       .filter((op) => op.kind === 'scene')
-      .map((op) => ({ name: op.name, title: op.title || op.name }));
+      .map((op) => ({ name: op.name, title: op.title || op.name }))
+      .filter((s) => s.name.toLowerCase().includes(q) || s.title.toLowerCase().includes(q));
   }
 
   view() {

@@ -28,10 +28,10 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 | `menu-speed` | `div` in `.menu-panel` | Wrapper for the text duration control | Always inside the options panel |
 | `speed-value` | `output` in `.menu-speed` | Current multiplier shown beside the slider | Always inside the text duration control |
 | `menu-debug-panel-toggle` | `div` in `.menu-panel` | Wrapper for the debug panel checkbox | Always inside the options panel |
-| `menu-heading` | `h2` in `.menu-panel` | Heading above the scene list | Always inside the options panel |
-| `scene-list` | `ul` in `.menu-panel` | Scene select list | One item per scene in the script |
 | `debug-panel` | `aside#debug-panel` | The debug panel side panel | Shown only when the debug panel checkbox is checked |
-| `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Prompts, Timing, Flags, Runtime warnings, Load warnings) | Always inside the debug-panel |
+| `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Scenes, Prompts, Timing, Flags, Runtime warnings, Load warnings) | Always inside the debug-panel |
+| `debug-panel-scene-search` | `input type="search"` in `.debug-panel` | Search box that filters the scene list by name or title, ignoring case | Always inside the debug-panel |
+| `debug-panel-scenes` | `ul` in `.debug-panel` | Scene list; each item holds a button that starts fresh at that scene | Inside the debug-panel; one item per scene matching the search, in script order |
 | `debug-panel-prompts` | `ul` in `.debug-panel` | Open prompts with radius and distance | Inside the debug-panel; shows "None" when empty |
 | `debug-panel-timing` | `p` in `.debug-panel` | Current timing span: kind, time left, characters left | Inside the debug-panel; shows "None" when no span is running |
 | `debug-panel-flags` | `ul` in `.debug-panel` | Flags, each with a checkbox | Inside the debug-panel; shows "None" when there are no flags |
