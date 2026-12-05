@@ -26,8 +26,8 @@
 //                        with from null for the top: kind 'next' when the reveal flows
 //                        on into the next scene; 'jump' with condition ({ flag,
 //                        negated } or null); 'prompt' and 'fallback' with the prompt's
-//                        text. A scene's edges stop at its first wait, end or
-//                        unconditional jump, since nothing after that is reached.
+//                        text. A scene's edges stop at its first untimed wait, end
+//                        or unconditional jump, since nothing after that is reached.
 //   game.tick(ms)       advance the game clock
 //   game.setFlag(name, value)  set a flag true or false directly (debug panel)
 //   game.view()          everything the page draws, including flags: { name: boolean }

@@ -45,3 +45,14 @@ test('a prompt with a fallback gives a prompt edge and a fallback edge, both wit
     { from: 'a', to: 'c', kind: 'fallback', text: 'item one' },
   ]);
 });
+
+test('a timed wait does not stop the flow: the reveal goes on after it', () => {
+  const game = play(
+    '{scene a}{prompt p1 "x" -> c}Lorem.{dt 0}{wait 5}{close p1}{jump b}{scene b}Ipsum.{dt 0}{end}{scene c}Dolor.{dt 0}{end}',
+  );
+  assert.deepEqual(game.graph().edges, [
+    { from: null, to: 'a', kind: 'next' },
+    { from: 'a', to: 'c', kind: 'prompt', text: 'x' },
+    { from: 'a', to: 'b', kind: 'jump', condition: null },
+  ]);
+});

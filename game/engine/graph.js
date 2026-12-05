@@ -6,11 +6,11 @@
 // Returns { nodes, edges }. The start node, for the top of the script, has
 // scene null, and so does the `from` of an edge leaving the top.
 //
-// Each scene's edges come from its tags in script order, up to the first wait,
-// end or unconditional jump: the reveal cannot get past one of those, and only
-// a scene can be entered, so tags after it and before the next scene are never
-// reached from this scene. If nothing stops it, the reveal flows on into the
-// next scene, a `next` edge.
+// Each scene's edges come from its tags in script order, up to the first
+// untimed wait, end or unconditional jump: the reveal cannot get past one of
+// those, and only a scene can be entered, so tags after it and before the
+// next scene are never reached from this scene. If nothing stops it, the
+// reveal flows on into the next scene, a `next` edge.
 export function sceneGraph(ops) {
   const nodes = [{ scene: null, title: null }];
   const edges = [];
@@ -34,7 +34,9 @@ export function sceneGraph(ops) {
         edges.push({ from, to: op.destination, kind: 'prompt', text: op.text });
         if (op.fallback) edges.push({ from, to: op.fallback, kind: 'fallback', text: op.text });
         break;
-      case 'wait':
+      case 'wait': // a timed wait goes on once its time is up
+        if (op.seconds === undefined) flowing = false;
+        break;
       case 'end':
         flowing = false;
         break;
