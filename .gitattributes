@@ -1,0 +1,5 @@
+# Store and check out every text file with LF, whatever an editor or script writes.
+* text=auto eol=lf
+
+# Vendored third-party code: keep it out of diffs, whitespace checks and language stats.
+game/vendor/** -diff -whitespace linguist-vendored
