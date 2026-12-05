@@ -8,7 +8,7 @@
 
 ## Comments
 
-Found by the first attempt at ticket 07 while it was testing larger placeholder scripts. It believed the hang predates that ticket, and was about to check the base branch when it was stopped. No reproducing script was saved. The full test suite does not hang.
+Found by the first attempt at ticket 07 while it was testing larger placeholder scripts. It narrowed the hang to `analyseFlow` and believed it predates that ticket, and was about to check the base branch when it was stopped. No reproducing script was saved. The full test suite does not hang.
 
 - [ ] A placeholder script that reproduces the hang is found, or a reasoned case that none exists is recorded here.
 - [ ] If it reproduces: the analysis finishes on it promptly, a test covers it, and the existing flow and neighbor checks still pass.
