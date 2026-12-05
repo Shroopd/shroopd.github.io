@@ -46,8 +46,9 @@ test('empty input never matches, even when it is within the radius', () => {
 
 test('an exact candidate beats a nearer-by-order candidate within its radius', () => {
   const game = play(
+    // p1 closes before the wait, so p2 can be reached there: not an error.
     '{passage a}{prompt p1 "item one" -> b radius=2}{prompt p2 "item ona" -> c}' +
-      'Lorem.{dt 1}{wait}{passage b}{end}{passage c}{end}',
+      'Lorem.{dt 1}{close p1}Ipsum.{dt 1}{wait}{passage b}{end}{passage c}{end}',
   );
   game.setInput('item ona');
   assert.equal(game.view().passage, 'c');
@@ -135,7 +136,8 @@ test('a prompt that opens with the input near but not exact counts that distance
 test('a prompt left open when another match clears the input measures from the cleared input', () => {
   const game = play(
     '{passage a}{prompt p1 "item one" -> b closeothers=false}' +
-      '{prompt p2 "item ones" -> d radius=2 fallback=e}Lorem.{dt 1}{wait}' +
+      // p2 closes before the wait, so p1 can be reached there: not an error.
+      '{prompt p2 "item ones" -> d radius=2 fallback=e}Lorem.{dt 1}{close p2}Ipsum.{dt 1}{wait}' +
       '{passage b}{wait}{passage d}{end}{passage e}{end}',
   );
   game.setInput('item one');

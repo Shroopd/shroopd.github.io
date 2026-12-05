@@ -5,6 +5,7 @@
 // Internal to the engine: tests never look at program output.
 
 import { analyseFlow } from './flow.js';
+import { checkNeighbors } from './neighbors.js';
 import { firstVisibleLine } from './parse.js';
 
 const TIMING = new Set(['dt', 'rate']);
@@ -67,6 +68,9 @@ export function compile(ops, { checkUntimed = true } = {}) {
     errors.push(...analysis.errors);
     warnings.push(...analysis.warnings);
     flow = analysis.flow;
+    const neighbors = checkNeighbors(ops, flow);
+    errors.push(...neighbors.errors);
+    warnings.push(...neighbors.warnings);
   }
 
   return { program: { ops, passages, flags: [...flags], flow }, errors, warnings };

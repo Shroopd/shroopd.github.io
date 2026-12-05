@@ -22,7 +22,11 @@
 //   mayBeEmpty  whether some branch may have no prompt open there
 //
 // Different sources are kept apart, because the player's choices (and passage
-// select) are not conditions. A prompt's presence at a point depends on a
+// select) are not conditions. A passage tag's own source (nothing open) is
+// select-only when nothing in play starts there with nothing open: no prompt
+// with closeothers on has it as destination or fallback, no closeothers=false
+// match arrives there leaving nothing open, and it is not the top of the
+// script. Only passage select reaches a select-only source. A prompt's presence at a point depends on a
 // condition unless some source has it `certain` there; two prompts are open
 // together without depending on a condition when one source has both certain.
 //
@@ -35,8 +39,9 @@ import { firstVisibleLine } from './parse.js';
 
 // Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
 // source whose reveal can reach op `index` (index ops.length being the end of
-// the script), { open, certain, mayBeEmpty } with open and certain as Sets of
-// prompt ops. `flow.reached(index)` says whether any source reaches it.
+// the script), { open, certain, mayBeEmpty, selectOnly } with open and certain
+// as Sets of prompt ops, and selectOnly whether only passage select reaches
+// that source. `flow.reached(index)` says whether any source reaches it.
 export function analyseFlow(ops, passages) {
   const atPoint = Array.from({ length: ops.length + 1 }, () => []);
   const seen = new Set();
@@ -48,6 +53,15 @@ export function analyseFlow(ops, passages) {
     queue.push([at, state]);
   };
 
+  // Starts with nothing open that play (not only passage select) can reach.
+  const startsInPlay = new Set([0]);
+  for (const op of ops) {
+    if (op.kind !== 'prompt' || op.closeothers === false) continue;
+    for (const target of [op.destination, op.fallback]) {
+      if (target !== undefined) startsInPlay.add(passages.get(target));
+    }
+  }
+
   addSource(0, NOTHING_OPEN);
   ops.forEach((op, i) => {
     if (op.kind === 'passage') addSource(i, NOTHING_OPEN);
@@ -55,14 +69,17 @@ export function analyseFlow(ops, passages) {
 
   while (queue.length > 0) {
     const [start, init] = queue.shift();
+    const fresh = init.open.size === 0 ? start : null; // a start with nothing open
     for (const [i, state] of follow(ops, passages, start, init)) {
-      atPoint[i].push(state);
+      atPoint[i].push({ ...state, fresh });
       for (const p of state.open) {
         const prompt = ops[p];
         if (prompt.closeothers !== false) continue; // its destination starts with nothing open
         const kept = keptAfterCommit(ops, i, state, prompt);
         for (const target of [prompt.destination, prompt.fallback]) {
-          if (target !== undefined) addSource(passages.get(target), kept);
+          if (target === undefined) continue;
+          if (kept.open.size === 0) startsInPlay.add(passages.get(target));
+          addSource(passages.get(target), kept);
         }
       }
     }
@@ -105,6 +122,7 @@ export function analyseFlow(ops, passages) {
         open: new Set([...s.open].map((p) => ops[p])),
         certain: new Set([...s.certain].map((p) => ops[p])),
         mayBeEmpty: s.mayBeEmpty,
+        selectOnly: s.fresh !== null && !startsInPlay.has(s.fresh),
       })),
   };
   return { errors, warnings, flow };

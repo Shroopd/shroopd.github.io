@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from '../engine/engine.js';
+
+// Asserts the script's diagnostics of one kind ('errors' or 'warnings') are
+// exactly these, given as [line, pattern the message must match].
+function assertDiagnostics(kind, script, expected) {
+  const result = load(script);
+  const found = result[kind];
+  assert.deepEqual(
+    found.map((d) => d.line),
+    expected.map(([line]) => line),
+    `${kind}: ${JSON.stringify(found)}`,
+  );
+  found.forEach((d, i) => assert.match(d.message, expected[i][1]));
+}
+
+const assertErrors = (script, expected) => assertDiagnostics('errors', script, expected);
+const assertWarnings = (script, expected) => {
+  assert.deepEqual(load(script).errors, []);
+  assertDiagnostics('warnings', script, expected);
+};
+
+test('a prompt always matched first by an unconditional neighbor is truly unreachable: an error on its line', () => {
+  assertErrors(
+    '{passage a}{prompt p1 "item one" -> a radius=3}\n{prompt p2 "item onx" -> a radius=1}\nLorem.{dt 1}{wait}',
+    [[2, /p2.*unreachable.*p1/i]],
+  );
+});
+
+test('a prompt that is also open where its dominating neighbor is closed can be reached: a warning, not an error', () => {
+  assertWarnings(
+    '{passage a}{prompt p1 "item one" -> a radius=3}\n{prompt p2 "item onx" -> a radius=1}\nLorem.{dt 1}{close p1}Ipsum.{dt 1}{wait}',
+    [[2, /p2.*p1.*matches first/i]],
+  );
+});
+
+test('a truly unreachable prompt whose neighbor depends on a condition is downgraded to a warning', () => {
+  assertWarnings(
+    '{passage a}{set flag_1}{prompt p1 "item one" -> a radius=3 if flag_1}\n{prompt p2 "item onx" -> a radius=1}\nLorem.{dt 1}{wait}',
+    [[2, /p2.*unreachable.*p1.*condition/i]],
+  );
+});
+
+test('a truly unreachable prompt is an error when only an unrelated prompt depends on a condition', () => {
+  assertErrors(
+    '{passage a}{set flag_1}{prompt p1 "item one" -> a radius=3}{prompt p3 "item three" -> a if flag_1}\n{prompt p2 "item onx" -> a radius=1}\nLorem.{dt 1}{wait}',
+    [[2, /p2.*unreachable.*p1/i]],
+  );
+});
+
+test('prompts that are never open together do not shadow each other', () => {
+  assertWarnings(
+    '{passage a}{prompt p1 "item one" -> a radius=3}Lorem.{dt 1}{close p1}{prompt p2 "item one" -> a}Ipsum.{dt 1}{wait}',
+    [],
+  );
+});
+
+test('the distance between prompts is measured on normalised text', () => {
+  assertErrors(
+    '{passage a}{prompt p1 "  ITEM One " -> a radius=1}\n{prompt p2 "item onx" -> a}\nLorem.{dt 1}{wait}',
+    [[2, /p2.*unreachable.*p1/i]],
+  );
+});
+
+test('a prompt left open by a closeothers=false match is a neighbor of the prompts its destination opens', () => {
+  assertErrors(
+    [
+      '{passage a}{prompt q "item one" -> a radius=3}{prompt r "lorem ipsum" -> b closeothers=false}Lorem.{dt 1}{wait}',
+      '{passage b}',
+      '{prompt s "item onx" -> a radius=1}',
+      'Ipsum.{dt 1}{wait}',
+    ].join('\n'),
+    [[3, /s.*unreachable.*q/i]],
+  );
+});
+
+test('a prompt opened during a snap and left open is a neighbor of the prompts the destination opens, but not of the snapping prompt', () => {
+  assertErrors(
+    [
+      '{passage a}{prompt r "item one" -> b radius=3 closeothers=false snap=marker}Lorem.{dt 1}{close r}',
+      '{prompt q "item onx" -> a radius=3}{snapstop r}Ipsum.{dt 1}{wait}',
+      '{passage b}',
+      '{prompt s "item one" -> a radius=1}',
+      'Dolor.{dt 1}{wait}',
+    ].join('\n'),
+    [[4, /s.*unreachable.*q/i]],
+  );
+});
+
+test('passage select alone does not make a prompt reachable: a passage entered in play only by jumps keeps its neighbors', () => {
+  assertErrors(
+    '{passage a}{set flag_1}{prompt p1 "item one" -> a radius=3}{jump b if flag_1}{passage b}\n{prompt p2 "item onx" -> a radius=1}\nLorem.{dt 1}{wait}',
+    [[2, /p2.*unreachable.*p1/i]],
+  );
+});
+
+test('a passage that a match enters with nothing open is a start in play, so its prompts can be reached there', () => {
+  assertWarnings(
+    [
+      '{passage a}{prompt p0 "lorem ipsum" -> b}{prompt p1 "item one" -> a radius=3}Ipsum.{dt 1}{jump b}',
+      '{passage b}',
+      '{prompt p2 "item onx" -> a radius=1}',
+      'Lorem.{dt 1}{wait}',
+    ].join('\n'),
+    [[3, /p2.*shadowed.*p1/i]],
+  );
+});
