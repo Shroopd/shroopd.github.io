@@ -1,11 +1,12 @@
 # Game
 
-A browser text adventure engine. Plain HTML, CSS and JS modules: no build step, no dependencies.
+A browser text adventure engine. Plain HTML, CSS and JS modules: no build step, no installed dependencies.
 
 - `script.txt`: the one Script the page plays (see `docs/script-syntax.md` at the repo root). The copy here is a lorem ipsum placeholder.
 - `engine/`: the engine, with no DOM. Its only public seam is `load()` in `engine/engine.js`.
-- `main.js`, `index.html`, `style.css`: the page.
-- `test/`: engine tests.
+- `main.js`, `index.html`, `style.css`: the page. `mermaid-graph.js` turns the engine's scene graph into Mermaid text for the scene select dialog; the label of the box for the top of the script is `START_LABEL` in `main.js`.
+- `vendor/mermaid/`: a fixed copy of Mermaid, loaded by the page only when scene select first opens (see `docs/adr/0004-no-build-step-vendored-page-only-libraries.md`).
+- `test/`: engine tests, and tests of `mermaid-graph.js`.
 
 Needs Node 22 or later.
 

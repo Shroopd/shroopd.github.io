@@ -18,6 +18,16 @@
 //                        Restart. Throws RangeError for an unknown scene.
 //   game.scenes()      every scene in script order: [{ name, title }], title being
 //                        the name when the scene has none (for scene select)
+//   game.graph()       the script as a graph of scenes, for scene select, built
+//                        afresh on each call: { nodes, edges }. nodes: a start node
+//                        { scene: null, title: null } for the top of the script, then
+//                        { scene, title } per scene in script order (title as in
+//                        scenes()). edges, in script order, each { from, to, kind }
+//                        with from null for the top: kind 'next' when the reveal flows
+//                        on into the next scene; 'jump' with condition ({ flag,
+//                        negated } or null); 'prompt' and 'fallback' with the prompt's
+//                        text. A scene's edges stop at its first wait, end or
+//                        unconditional jump, since nothing after that is reached.
 //   game.tick(ms)       advance the game clock
 //   game.setFlag(name, value)  set a flag true or false directly (debug panel)
 //   game.view()          everything the page draws, including flags: { name: boolean }
