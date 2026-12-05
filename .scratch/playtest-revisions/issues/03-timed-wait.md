@@ -4,17 +4,17 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Model:** opus
 
 **Effort:** medium
 
-- [ ] `{wait N}` accepts a non-negative number of seconds. A malformed time is a load error with its line.
-- [ ] The time is game-clock time, scaled by the speed multiplier like every authored duration.
-- [ ] When the time runs out, the reveal carries on after the wait. Open prompts stay open. The input is untouched.
-- [ ] A match during a timed wait behaves exactly as during an untimed one.
-- [ ] A timed wait with no prompts open is a pause: no "wait with no prompts open" warning at load or at runtime.
-- [ ] The flow checks treat a timed wait as passable, so text after it counts as reachable. Text before a timed wait still needs a timing tag, as with a plain wait.
-- [ ] The debug panel's timing readout shows a timed wait's remaining time.
-- [ ] The syntax sheet documents `{wait N}`. Tests cover timeout, match before timeout, the multiplier, and the warnings.
+- [x] `{wait N}` accepts a non-negative number of seconds. A malformed time is a load error with its line.
+- [x] The time is game-clock time, scaled by the speed multiplier like every authored duration.
+- [x] When the time runs out, the reveal carries on after the wait. Open prompts stay open. The input is untouched.
+- [x] A match during a timed wait behaves exactly as during an untimed one.
+- [x] A timed wait with no prompts open is a pause: no "wait with no prompts open" warning at load or at runtime.
+- [x] The flow checks treat a timed wait as passable, so text after it counts as reachable. Text before a timed wait still needs a timing tag, as with a plain wait.
+- [x] The debug panel's timing readout shows a timed wait's remaining time.
+- [x] The syntax sheet documents `{wait N}`. Tests cover timeout, match before timeout, the multiplier, and the warnings.

@@ -23,11 +23,19 @@ test('each open prompt reports its live distance to the normalised input', () =>
 
 test('timing reports remaining time of the current text span, scaled by the multiplier', () => {
   const game = play('{scene a}Lorem ipsum.{dt 4}{prompt p1 "x" -> a}{wait}');
-  assert.deepEqual(game.view().timing, { kind: 'text', remainingMs: 4000, remainingChars: 12 });
+  // The first character shows as the span starts, so it is not left.
+  assert.deepEqual(game.view().timing, { kind: 'text', remainingMs: 4000, remainingChars: 11 });
   game.tick(1000);
-  assert.deepEqual(game.view().timing, { kind: 'text', remainingMs: 3000, remainingChars: 9 });
+  assert.deepEqual(game.view().timing, { kind: 'text', remainingMs: 3000, remainingChars: 8 });
   game.setSpeedMultiplier(2);
   assert.equal(game.view().timing.remainingMs, 6000);
+});
+
+test('timing still reports the last share of a span once every character is shown', () => {
+  const game = play('{scene a}Abcd{dt 4}{prompt p1 "x" -> a}{wait}');
+  game.tick(3500);
+  assert.equal(game.view().prose, 'Abcd');
+  assert.deepEqual(game.view().timing, { kind: 'text', remainingMs: 500, remainingChars: 0 });
 });
 
 test('timing covers a span that continues past non-text tags', () => {

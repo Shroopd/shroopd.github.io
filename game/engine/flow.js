@@ -10,9 +10,9 @@
 // starts and the prompts open there, so there are finitely many.
 //
 // From each source the analysis follows the flow: fall-through (past scene
-// tags too), unconditional jumps, both branches of a conditional jump, and it
-// stops at a wait (which goes on only through prompt destinations, that is
-// through other sources) or an end. Within one source the only branches come
+// tags too), unconditional jumps, both branches of a conditional jump and past
+// a timed wait, and it stops at an untimed wait (which goes on only through
+// prompt destinations, that is through other sources) or an end. Within one source the only branches come
 // from conditions (a conditional jump, or a prompt with a condition), so the
 // branches, and the passes of a loop, are joined into one state per point:
 //
@@ -96,7 +96,7 @@ export function analyseFlow(ops, scenes) {
   }
 
   ops.forEach((op, i) => {
-    if (op.kind === 'wait' && atPoint[i].some((s) => s.mayBeEmpty)) {
+    if (op.kind === 'wait' && op.seconds === undefined && atPoint[i].some((s) => s.mayBeEmpty)) {
       warnings.push({ line: op.line, message: 'This wait may be reached with no prompts open, and would be stuck' });
     }
   });
@@ -152,7 +152,8 @@ function successors(ops, scenes, i, state) {
   if (i >= ops.length) return [];
   const op = ops[i];
   switch (op.kind) {
-    case 'wait':
+    case 'wait': // a timed wait goes on once its time is up
+      return op.seconds === undefined ? [] : [[i + 1, state]];
     case 'end':
       return [];
     case 'jump': {

@@ -64,7 +64,7 @@ function run(game, loadWarnings) {
   });
   // Clicking anywhere but the menu returns focus to the input.
   document.addEventListener('click', (e) => {
-    if (!menuEl.contains(e.target)) inputEl.focus();
+    if (!menuEl.contains(e.target) && !debugPanelEl.contains(e.target)) inputEl.focus();
   });
   inputEl.focus();
   setUpMenu(game);
@@ -90,7 +90,6 @@ function setUpMenu(game) {
   const panel = menuEl.querySelector('.menu-panel');
   const speed = menuEl.querySelector('#speed');
   const speedValue = menuEl.querySelector('.speed-value');
-  const list = menuEl.querySelector('.scene-list');
 
   menuEl.hidden = false;
   for (const type of ['keydown', 'keyup', 'keypress']) {
@@ -113,20 +112,6 @@ function setUpMenu(game) {
     game.setSpeedMultiplier(x);
     speedValue.textContent = `×${x}`;
   });
-
-  for (const { name, title } of game.scenes()) {
-    const item = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = title;
-    button.addEventListener('click', () => {
-      game.goTo(name);
-      draw(game.view());
-      inputEl.focus();
-    });
-    item.append(button);
-    list.append(item);
-  }
 }
 
 // The debug panel is a side panel outside the game. It is off until the
@@ -142,6 +127,27 @@ function setUpDebugPanel(game, loadWarnings) {
     inputEl.focus();
   });
   debugPanelGame = game;
+  const search = debugPanelEl.querySelector('.debug-panel-scene-search');
+  const sceneList = debugPanelEl.querySelector('.debug-panel-scenes');
+  const drawScenes = () => {
+    sceneList.replaceChildren(
+      ...game.scenes(search.value).map(({ name, title }) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = title;
+        button.addEventListener('click', () => {
+          game.goTo(name);
+          draw(game.view());
+          inputEl.focus();
+        });
+        item.append(button);
+        return item;
+      }),
+    );
+  };
+  search.addEventListener('input', drawScenes);
+  drawScenes();
   debugPanelEl.querySelector('.debug-panel-load-warnings').replaceChildren(
     ...listItems(loadWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
   );

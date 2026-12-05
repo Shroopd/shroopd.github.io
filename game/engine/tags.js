@@ -19,9 +19,12 @@ export const TAGS = {
     return op;
   },
 
+  // {wait} waits for a match; {wait N} also goes on after N seconds.
   wait(args) {
-    noMore(args);
-    return { kind: 'wait' };
+    const [value, ...rest] = args;
+    noMore(rest);
+    if (!value) return { kind: 'wait' };
+    return { kind: 'wait', seconds: expectNumber(value, 'wait') };
   },
 
   end(args) {

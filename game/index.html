@@ -27,11 +27,13 @@
         <input id="debug-panel-toggle" type="checkbox">
         <label for="debug-panel-toggle">Debug panel</label>
       </div>
-      <h2 class="menu-heading">Scenes</h2>
-      <ul class="scene-list"></ul>
     </div>
   </div>
   <aside id="debug-panel" class="debug-panel" hidden>
+    <h2 class="debug-panel-heading">Scenes</h2>
+    <input class="debug-panel-scene-search" type="search" aria-label="Search scenes"
+           autocomplete="off" spellcheck="false">
+    <ul class="debug-panel-scenes"></ul>
     <h2 class="debug-panel-heading">Prompts</h2>
     <ul class="debug-panel-prompts"></ul>
     <h2 class="debug-panel-heading">Timing</h2>

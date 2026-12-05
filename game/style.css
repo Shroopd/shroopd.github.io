@@ -74,11 +74,7 @@ html {
   padding: 0.5em;
 }
 
-.menu-heading {
-  font-size: 1em;
-}
-
-.scene-list {
+.debug-panel-scenes {
   list-style: none;
   padding: 0;
 }

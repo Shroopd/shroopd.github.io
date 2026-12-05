@@ -92,8 +92,10 @@ test('a malformed condition or flag name is a load error on its line', () => {
 
 test('set and unset do not end a timed span, but a conditional jump does', () => {
   const span = play('{scene a}Lorem.{set flag_1}Ipsum.{dt 2}{end}');
-  span.tick(1000);
+  span.tick(999);
   assert.equal(span.view().prose, 'Lorem.');
+  span.tick(1);
+  assert.equal(span.view().prose, 'Lorem.I');
 
   assert.deepEqual(load('{scene a}Lorem.{dt 0}{jump b if flag_1}{scene b}{end}').errors, []);
   assertUntimed('{scene a}\nLorem.\n{jump b if flag_1}\n{scene b}\n{end}', 2);
