@@ -1,19 +1,30 @@
 {# placeholder script, lorem ipsum only}
+{passage debug_start}
+Where we going?
+{prompt p1 "time" -> time_check}
+{prompt p2 "room" -> room_a}
+{rate 30}
+{wait}
+
+{passage time_check}
+!!!{dt 0}...{dt 3}!!!{dt 0}...{rate 1},,,,,,{rate 2}...{rate 1}???{rate 1}
+{end}
+
+
 {passage room_a "Room A"}
-Lorem ipsum dolor sit amet, consectetur adipiscing elit.{rate 30}
+Starting with room A. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Opening item one.{rate 30}
 {prompt p1 "item one" -> room_b}
-Sed do eiusmod tempor incididunt ut labore.{dt 4}
+Sed do eiusmod tempor incididunt ut labore. Opening item two.{dt 4}
 {prompt p2 "item two" -> room_c}
-Ut enim ad minim veniam.{dt 3}
-{close p1}
+Ut enim ad minim veniam. Closing item one{dt 3}...{dt 3}{close p1}NOW.{dt 0}
 
 Quis nostrud exercitation.{dt 2}
 {wait}
 
 {passage room_b "Room B"}
-Duis aute irure dolor.{rate 30}
+Here's room B: Duis aute irure dolor.{rate 30}
 {end}
 
 {passage room_c "Room C"}
-Excepteur sint occaecat.{rate 30}
+Here's room C. Excepteur sint occaecat.{rate 30}The{passage loop} end is never the{rate 30}{jump loop}
 {end}
