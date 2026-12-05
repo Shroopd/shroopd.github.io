@@ -47,11 +47,26 @@ export function analyseFlow(ops, scenes) {
   const atPoint = Array.from({ length: ops.length + 1 }, () => []);
   const seen = new Set();
   const queue = [];
+  const perStart = new Map(); // start index -> how many separate sources
+  const widened = new Map(); // start index -> the one joined source past the cap
   const addSource = (at, state) => {
     const key = `${at}|${keyOf(state)}`;
     if (seen.has(key)) return;
     seen.add(key);
-    queue.push([at, state]);
+    const count = perStart.get(at) ?? 0;
+    if (count < MAX_SOURCES_PER_START) {
+      perStart.set(at, count + 1);
+      queue.push([at, state]);
+      return;
+    }
+    // Past the cap, further sources at this start are joined into one, so
+    // the number of sources stays bounded however many sets of prompts
+    // closeothers=false can carry around.
+    const old = widened.get(at);
+    const joined = old ? join(old, state) : state;
+    if (old && sameState(old, joined)) return;
+    widened.set(at, joined);
+    queue.push([at, joined]);
   };
 
   // Starts with nothing open that play (not only scene select) can reach.
@@ -128,6 +143,9 @@ export function analyseFlow(ops, scenes) {
   };
   return { errors, warnings, flow };
 }
+
+// Most separate sources kept per start point before the rest are joined.
+const MAX_SOURCES_PER_START = 8;
 
 // A state of the analysis. open and certain hold indices of prompt ops.
 const NOTHING_OPEN = { open: new Set(), certain: new Set(), mayBeEmpty: true };

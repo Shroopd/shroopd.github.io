@@ -44,3 +44,5 @@ Loading a script runs the flow analysis in time that grows reasonably with scrip
 - Redesigning the flow analysis beyond what the fix needs
 - Speeding up loads that already finish promptly
 - Proving termination for every possible script: fix the cause found, and note any other worst case suspected as a new ticket
+
+**Implementation (2026-12-05).** Reproduced. The blow-up is exponential, not an infinite loop: with `closeothers=false` prompts carried between scenes, every distinct set of open prompts became its own flow-analysis source. Two such prompts per scene took 1.5 s at 6 scenes, and 12 scenes never finished. Fix: after 8 separate sources at one start point, further ones are joined, which can only add cautious warnings, never drop one. 12 scenes now load in 90 ms, 20 in 0.5 s, 32 in about 3 s. The generator is committed beside this ticket (`11-flow-hang-generator.js <shape> <n>`). Follow-ups: tickets 13 and 14.
