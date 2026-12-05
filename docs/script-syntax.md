@@ -31,6 +31,8 @@ All flags start false.
 | `{dt 2.5}` | The text since the previous timing tag takes 2.5 seconds, spread evenly. `{dt 0}` shows it instantly. |
 | `{rate 30}` | The text since the previous timing tag prints at 30 characters per second. |
 
+Each character of a timed span gets an equal share of its time and appears at the start of its share. The first character appears as soon as the reveal reaches the span, and the reveal moves past the timing tag only once the last character's share has passed. So in `...{dt 3}!!!{dt 0}` the dots appear at 0, 1 and 2 seconds and `!!!` at 3 seconds.
+
 Two timing tags with nothing between them make a pause: `{dt 0}{dt 1.5}`.
 Text before a `{wait}`, `{jump}` or `{end}` with no timing tag after it is a load error. Whitespace alone (such as the line break after a timing tag) needs no timing tag and shows instantly.
 

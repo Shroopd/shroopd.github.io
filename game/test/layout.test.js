@@ -36,9 +36,9 @@ test('tags take no space between text', () => {
 
 test('a tag-only line does not count as characters for timing', () => {
   const game = play('{scene a}\nAB{dt 0.2}\n{scene b}\nCD{rate 10}\n{end}');
-  game.tick(200);
+  game.tick(199);
   assert.equal(game.view().prose, 'AB');
-  game.tick(100);
+  game.tick(1);
   assert.equal(game.view().prose, 'AB\n');
   game.tick(100);
   assert.equal(game.view().prose, 'AB\nC');
@@ -46,9 +46,11 @@ test('a tag-only line does not count as characters for timing', () => {
 
 test('comments are never shown and add no characters', () => {
   const game = play('{scene a}Lo{# note}rem.{dt 0.6}{end}');
-  game.tick(200);
+  game.tick(199);
   assert.equal(game.view().prose, 'Lo');
-  game.tick(400);
+  game.tick(1);
+  assert.equal(game.view().prose, 'Lor');
+  game.tick(300);
   assert.equal(game.view().prose, 'Lorem.');
 });
 
@@ -64,10 +66,12 @@ test('escaped braces show as literal characters', () => {
 
 test('an escaped brace counts as one character for timing', () => {
   const game = play(String.raw`\{\}ab{dt 0.4}{end}`);
-  game.tick(100);
+  game.tick(99);
   assert.equal(game.view().prose, '{');
-  game.tick(100);
+  game.tick(1);
   assert.equal(game.view().prose, '{}');
+  game.tick(100);
+  assert.equal(game.view().prose, '{}a');
 });
 
 test('a line with an escaped brace is not a tag-only line', () => {
@@ -90,9 +94,9 @@ test('prose accumulates across scenes and jumps', () => {
 
 test('clear wipes the revealed prose when the reveal reaches it', () => {
   const g2 = play('A.{dt 0.2}{clear}B.{dt 0.2}{end}');
-  g2.tick(200);
-  assert.equal(g2.view().prose, '');
-  g2.tick(100);
+  g2.tick(199);
+  assert.equal(g2.view().prose, 'A.');
+  g2.tick(1);
   assert.equal(g2.view().prose, 'B');
   assert.deepEqual(g2.view().paragraphs, ['B']);
 });

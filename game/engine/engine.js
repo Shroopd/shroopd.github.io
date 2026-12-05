@@ -31,8 +31,11 @@
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
 //                        timing: the span being revealed, { kind: 'text' | 'pause',
-//                        remainingMs, remainingChars }, scaled by the speed multiplier;
-//                        null when waiting, ended, or between spans. runtimeWarnings:
+//                        remainingMs, remainingChars }, scaled by the speed multiplier:
+//                        time until the reveal moves past the span's end tag, and
+//                        characters not yet shown (a character shows at the start of
+//                        its share, so the last share can have none left); null when
+//                        waiting, ended, or between spans. runtimeWarnings:
 //                        [{ line, message }] for a wait reached with no prompts open and
 //                        a prompt opened while the input was within its radius but not
 //                        exact; they accumulate, without repeats, until goTo (restart

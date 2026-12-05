@@ -5,28 +5,35 @@ import { load } from '../engine/engine.js';
 
 test('delta-T spreads its duration evenly over the span characters', () => {
   const game = play('{scene a}Lorem ipsum.{dt 1.2}{end}');
-  assert.equal(game.view().prose, '');
-  game.tick(600);
+  assert.equal(game.view().prose, 'L');
+  game.tick(599);
   assert.equal(game.view().prose, 'Lorem ');
-  game.tick(600);
+  game.tick(1);
+  assert.equal(game.view().prose, 'Lorem i');
+  game.tick(500);
   assert.equal(game.view().prose, 'Lorem ipsum.');
+  assert.equal(game.view().ended, false);
+  game.tick(100);
+  assert.equal(game.view().ended, true);
 });
 
 test('rate gives characters per second', () => {
   const game = play('{scene a}Lorem ipsum.{rate 4}{end}');
-  game.tick(1000);
+  game.tick(999);
   assert.equal(game.view().prose, 'Lore');
+  game.tick(1);
+  assert.equal(game.view().prose, 'Lorem');
   game.tick(500);
-  assert.equal(game.view().prose, 'Lorem ');
+  assert.equal(game.view().prose, 'Lorem i');
 });
 
 test('the reveal flows past scene tags without ending the span', () => {
   const game = play('{scene a}Lorem {scene b}ipsum.{dt 1.2}{end}');
-  game.tick(500);
-  assert.equal(game.view().prose, 'Lorem');
-  assert.equal(game.view().scene, 'a');
-  game.tick(100);
+  game.tick(599);
   assert.equal(game.view().prose, 'Lorem ');
+  assert.equal(game.view().scene, 'a');
+  game.tick(1);
+  assert.equal(game.view().prose, 'Lorem i');
   assert.equal(game.view().scene, 'b');
 });
 
@@ -37,10 +44,12 @@ test('the game starts at the top of the script, before any scene tag', () => {
 
 test('each span takes its own timing', () => {
   const game = play('{scene a}Lorem.{dt 0.6}Ipsum dolor.{dt 3.6}{end}');
-  game.tick(600);
+  game.tick(599);
   assert.equal(game.view().prose, 'Lorem.');
+  game.tick(1);
+  assert.equal(game.view().prose, 'Lorem.I');
   game.tick(1800);
-  assert.equal(game.view().prose, 'Lorem.Ipsum ');
+  assert.equal(game.view().prose, 'Lorem.Ipsum d');
 });
 
 test('an end stops the game and the reveal', () => {
@@ -90,7 +99,7 @@ test('load error lines count Windows line endings once', () => {
 test('many small ticks add up like one large tick', () => {
   const game = play('{scene a}Lorem ipsum.{dt 1.2}{end}');
   for (let i = 0; i < 36; i++) game.tick(1000 / 60);
-  assert.equal(game.view().prose, 'Lorem ');
+  assert.equal(game.view().prose, 'Lorem i');
   for (let i = 0; i < 36; i++) game.tick(1000 / 60);
   assert.equal(game.view().prose, 'Lorem ipsum.');
   assert.equal(game.view().ended, true);

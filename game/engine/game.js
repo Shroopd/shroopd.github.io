@@ -26,7 +26,8 @@ const MAX_CHAINED_COMMITS = 1000;
 export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
-  #offset = 0; // characters of the current text op already revealed
+  #offset = 0; // characters of the current text op whose share of time has passed
+  #headShown = false; // whether the character at #offset is already shown (show first, then wait)
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
   #prose = '';
@@ -147,8 +148,8 @@ export class Game {
   }
 
   // The span the reveal is in the middle of, scaled by the multiplier, or null
-  // when it is not in one. Only what is left to reveal counts, up to the tag
-  // that ends the span.
+  // when it is not in one. Only what is left counts, up to the tag that ends
+  // the span: time until the reveal moves past it, and characters not yet shown.
   #timing() {
     if (this.#ended || this.#waiting || this.#stopped) return null;
     const ops = this.#program.ops;
@@ -162,11 +163,11 @@ export class Game {
     let ms = 0;
     for (let i = this.#pc; i < ops.length && !SPAN_ENDERS.has(ops[i].kind); i++) {
       if (ops[i].kind !== 'text') continue;
-      const left = [...ops[i].text].length - (i === this.#pc ? this.#offset : 0);
-      chars += left;
-      ms += left * ops[i].msPerChar;
+      const unpaid = [...ops[i].text].length - (i === this.#pc ? this.#offset : 0);
+      chars += unpaid - (i === this.#pc && this.#headShown ? 1 : 0);
+      ms += unpaid * ops[i].msPerChar;
     }
-    if (chars === 0) return null;
+    if (ms === 0) return null;
     return { kind: 'text', remainingMs: Math.max(0, ms - this.#budget) * this.#multiplier, remainingChars: chars };
   }
 
@@ -322,8 +323,9 @@ export class Game {
       const op = ops[this.#pc];
       switch (op.kind) {
         case 'text':
-          this.#prose += [...op.text].slice(this.#offset).join('');
+          this.#prose += [...op.text].slice(this.#offset + (this.#headShown ? 1 : 0)).join('');
           this.#offset = 0;
+          this.#headShown = false;
           break;
         case 'prompt':
           if (this.#openPrompt(op)) opened.push(op);
@@ -432,23 +434,31 @@ export class Game {
   #goToOp(index) {
     this.#pc = index;
     this.#offset = 0;
+    this.#headShown = false;
   }
 
-  // Reveals as many characters of a text op as the budget pays for. Returns
-  // true when the whole op is revealed and the reveal can move on.
+  // Reveals a text op as far as the budget pays for. Show first, then wait:
+  // each character appears as the reveal reaches it, and the reveal moves past
+  // it only once its share of time has passed. Returns true when every share
+  // has passed and the reveal can move on.
   #revealText(op) {
     const chars = [...op.text];
-    const remaining = chars.length - this.#offset;
-    let count = remaining;
-    if (op.msPerChar > 0) {
-      count = Math.min(remaining, Math.floor((this.#budget + EPSILON) / op.msPerChar));
-      this.#budget = Math.max(0, this.#budget - count * op.msPerChar);
+    if (op.msPerChar === 0) {
+      this.#prose += chars.slice(this.#offset + (this.#headShown ? 1 : 0)).join('');
+    } else {
+      for (; this.#offset < chars.length; this.#offset++) {
+        if (!this.#headShown) {
+          this.#prose += chars[this.#offset];
+          this.#headShown = true;
+        }
+        if (this.#budget + EPSILON < op.msPerChar) return false;
+        this.#budget = Math.max(0, this.#budget - op.msPerChar);
+        this.#headShown = false;
+      }
     }
-    this.#prose += chars.slice(this.#offset, this.#offset + count).join('');
-    this.#offset += count;
-    if (this.#offset < chars.length) return false;
     this.#pc++;
     this.#offset = 0;
+    this.#headShown = false;
     return true;
   }
 }

@@ -41,13 +41,16 @@ test('a match clears the input, closes all prompts, drops unrevealed text and co
       '{scene b}Dolor.{dt 0.6}{prompt p3 "item three" -> c}{wait}' +
       '{scene c}{end}',
   );
-  game.tick(500);
+  game.tick(499);
   assert.equal(game.view().prose, 'Lorem');
   game.setInput('item one');
   assert.equal(game.view().input, '');
   assert.equal(game.view().scene, 'b');
   assert.deepEqual(promptTexts(game), []);
-  game.tick(600);
+  assert.equal(game.view().prose, 'LoremD');
+  game.tick(599);
+  assert.deepEqual(promptTexts(game), []);
+  game.tick(1);
   assert.equal(game.view().prose, 'LoremDolor.');
   assert.deepEqual(promptTexts(game), ['item three']);
 });
@@ -187,7 +190,7 @@ test('the engine never adds the input to the prose', () => {
   game.setInput('item one');
   assert.ok(!game.view().prose.includes('item'));
   game.tick(5000);
-  assert.equal(game.view().prose, 'Ipsum.');
+  assert.equal(game.view().prose, 'LIpsum.');
 });
 
 test('a prompt that just opened stays marked for 300 ms of ticks, whatever the input does', () => {
