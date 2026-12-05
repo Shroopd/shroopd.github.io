@@ -4,17 +4,17 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Model:** sonnet
 
 **Effort:** medium
 
-- [ ] `game.goTo(passage)` starts fresh at that passage: all flags false, screen cleared, no prompts open, empty input. Entering a timing span partway is prorated.
-- [ ] Restart is `goTo` the top of the script.
-- [ ] Passage select lists every passage by its title, or its name if it has no title, and opens the chosen one with `goTo`.
-- [ ] A speed multiplier control in the menu calls `setSpeedMultiplier`, with a range that reaches very slow.
-- [ ] After an end tag, only the menu remains usable.
-- [ ] The menu is reachable without typing and without any special URL.
-- [ ] A notice that the game is meant for a PC is shown on small or touch screens.
-- [ ] No saving of any kind.
+- [x] `game.goTo(passage)` starts fresh at that passage: all flags false, screen cleared, no prompts open, empty input. Entering a timing span partway is prorated.
+- [x] Restart is `goTo` the top of the script.
+- [x] Passage select lists every passage by its title, or its name if it has no title, and opens the chosen one with `goTo`.
+- [x] A speed multiplier control in the menu calls `setSpeedMultiplier`, with a range that reaches very slow.
+- [x] After an end tag, only the menu remains usable.
+- [x] The menu is reachable without typing and without any special URL.
+- [x] A notice that the game is meant for a PC is shown on small or touch screens.
+- [x] No saving of any kind.

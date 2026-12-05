@@ -4,15 +4,15 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Model:** haiku
 
 **Effort:** medium
 
-- [ ] Set-flag and unset-flag tags fire when the reveal reaches them. All flags start false.
-- [ ] Conditional jumps: `if flag` and `if not flag`. A jump whose condition is false is passed over and the reveal continues.
-- [ ] Prompt open tags accept an optional condition. An open tag whose condition is false is skipped.
-- [ ] `view()` exposes the current flags.
-- [ ] `game.setFlag(name, value)` sets a flag directly (for the developer overlay).
-- [ ] Load error: a malformed condition (anything other than one flag name, optionally negated).
+- [x] Set-flag and unset-flag tags fire when the reveal reaches them. All flags start false.
+- [x] Conditional jumps: `if flag` and `if not flag`. A jump whose condition is false is passed over and the reveal continues.
+- [x] Prompt open tags accept an optional condition. An open tag whose condition is false is skipped.
+- [x] `view()` exposes the current flags.
+- [x] `game.setFlag(name, value)` sets a flag directly (for the developer overlay).
+- [x] Load error: a malformed condition (anything other than one flag name, optionally negated).

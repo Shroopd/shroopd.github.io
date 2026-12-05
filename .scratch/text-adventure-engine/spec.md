@@ -1,6 +1,6 @@
 # Spec: Text adventure engine
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
