@@ -206,11 +206,11 @@ function draw(view) {
   if (view.prose !== drawnProse) {
     drawnProse = view.prose;
     proseEl.replaceChildren(
-      ...view.paragraphs.map((text) => {
-        const p = document.createElement('p');
-        p.className = 'paragraph';
-        p.textContent = text;
-        return p;
+      ...view.lines.map((text) => {
+        const line = document.createElement('div');
+        line.className = 'line';
+        line.textContent = text;
+        return line;
       }),
     );
   }

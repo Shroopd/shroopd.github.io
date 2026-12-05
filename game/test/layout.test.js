@@ -8,25 +8,106 @@ const run = (script, ms = 0) => {
   return game.view();
 };
 
-test('line breaks show as written', () => {
-  const view = run('{scene a}\nLine one.{dt 0}\nLine two.{dt 0}\n{end}');
-  assert.deepEqual(view.paragraphs, ['Line one.\nLine two.']);
+test('the transcript starts with no lines', () => {
+  const view = play('Lorem.{dt 1}{end}').view();
+  assert.deepEqual(view.lines, []);
 });
 
-test('a blank line starts a new paragraph', () => {
-  const view = run('{scene a}\nPara one.{dt 0}\n\nPara two.{dt 0}\n{end}');
-  assert.deepEqual(view.paragraphs, ['Para one.', 'Para two.']);
+test('a script line break and the spaces and tabs around it become one space', () => {
+  const view = run('Lorem.{dt 0} \t\n\t  Ipsum.{dt 0}{end}');
+  assert.deepEqual(view.lines, ['Lorem. Ipsum.']);
 });
 
-test('several blank lines still make one paragraph break', () => {
-  const view = run('Para one.{dt 0}\n\n\n \nPara two.{dt 0}{end}');
-  assert.deepEqual(view.paragraphs, ['Para one.', 'Para two.']);
+test('blank lines in the script are layout only', () => {
+  const view = run('Lorem.{dt 0}\n\n \t\n\nIpsum.{dt 0}{end}');
+  assert.deepEqual(view.lines, ['Lorem. Ipsum.']);
 });
 
-test('a line holding only tags (and whitespace) produces no line', () => {
-  const view = run('{scene a}\n  {scene b}\nLine one.{dt 0}\n {scene c} {wait}\nLine two.{dt 0}\n{end}');
-  assert.equal(view.prose, 'Line one.\n');
-  assert.deepEqual(view.paragraphs, ['Line one.']);
+test('a line holding only tags (and whitespace) vanishes with its line break', () => {
+  const view = run('{scene a}\n  {scene b}\nLine one.{dt 0}\n {scene c} {dt 0}\n\nLine two.{dt 0}\n{end}');
+  assert.deepEqual(view.lines, ['Line one. Line two. ']);
+});
+
+test('spaces inside a script line are kept exactly as typed', () => {
+  const view = run('  Lorem  \t ipsum {scene a}  dolor.  {dt 0}{end}');
+  assert.deepEqual(view.lines, ['  Lorem  \t ipsum   dolor.  ']);
+});
+
+test('spaces before a tag at the end of a script line are inside the line, so they are kept', () => {
+  const view = run('Lorem.  {dt 0}\nIpsum.{dt 0}{end}');
+  assert.deepEqual(view.lines, ['Lorem.   Ipsum.']);
+});
+
+test('{n} ends the current screen line', () => {
+  const view = run('Lorem.{n}Ipsum.{dt 0}{end}');
+  assert.deepEqual(view.lines, ['Lorem.', 'Ipsum.']);
+  assert.equal(view.prose, 'Lorem.\nIpsum.');
+});
+
+test('two {n} in a row give an empty line', () => {
+  const view = run('Lorem.{n}{n}Ipsum.{dt 0}{end}');
+  assert.deepEqual(view.lines, ['Lorem.', '', 'Ipsum.']);
+});
+
+test('the line after a {n} is not listed until it has text or is ended too', () => {
+  assert.deepEqual(run('Lorem.{n}{dt 0}{end}').lines, ['Lorem.']);
+  assert.deepEqual(run('Lorem.{n}{n}{dt 0}{end}').lines, ['Lorem.', '']);
+});
+
+test('the space from a script line break is dropped after {n}', () => {
+  const view = run('Lorem.{n}\n  Ipsum.{dt 0}{end}');
+  assert.deepEqual(view.lines, ['Lorem.', 'Ipsum.']);
+});
+
+test('the space from a script line break is dropped after a clear', () => {
+  const view = run('Lorem.{dt 0}{clear}\n\nIpsum.{dt 0}{end}');
+  assert.deepEqual(view.lines, ['Ipsum.']);
+});
+
+test('the space from a script line break is dropped at the start of the transcript', () => {
+  const game = play('{scene a}Lorem.{dt 0}{scene b}\nIpsum.{dt 0}{end}');
+  game.goTo('b');
+  assert.deepEqual(game.view().lines, ['Ipsum.']);
+});
+
+test('{n} counts as one timed character in its span', () => {
+  const game = play('AB{n}C{dt 0.4}{end}');
+  game.tick(200);
+  assert.equal(game.view().prose, 'AB');
+  game.tick(100);
+  assert.equal(game.view().prose, 'AB\n');
+  game.tick(100);
+  assert.equal(game.view().prose, 'AB\nC');
+});
+
+test('the space from a script line break counts as one timed character in its span', () => {
+  const game = play('AB\nCD{dt 0.5}{end}');
+  game.tick(300);
+  assert.equal(game.view().prose, 'AB ');
+  game.tick(100);
+  assert.equal(game.view().prose, 'AB C');
+});
+
+test('the space from a script line break takes its time even where it is dropped', () => {
+  const game = play('AB{n}\nC{dt 0.5}{end}');
+  game.tick(300);
+  assert.equal(game.view().prose, 'AB\n');
+  game.tick(100);
+  assert.equal(game.view().prose, 'AB\n');
+  game.tick(100);
+  assert.equal(game.view().prose, 'AB\nC');
+});
+
+test('text after a wait and commit continues on the same screen line', () => {
+  const game = play('Lorem.{dt 0}\n{prompt p1 "item one" -> b}\n{wait}\n\n{scene b}\nIpsum.{dt 0}\n{end}');
+  assert.deepEqual(game.view().lines, ['Lorem. ']);
+  game.setInput('item one');
+  assert.deepEqual(game.view().lines, ['Lorem. Ipsum. ']);
+});
+
+test('text after a jump continues on the same screen line unless a {n} is put there', () => {
+  assert.deepEqual(run('Lorem.{dt 0}{jump b}{scene b}Ipsum.{dt 0}{end}').lines, ['Lorem.Ipsum.']);
+  assert.deepEqual(run('Lorem.{dt 0}{jump b}{scene b}{n}Ipsum.{dt 0}{end}').lines, ['Lorem.', 'Ipsum.']);
 });
 
 test('tags take no space between text', () => {
@@ -39,9 +120,9 @@ test('a tag-only line does not count as characters for timing', () => {
   game.tick(200);
   assert.equal(game.view().prose, 'AB');
   game.tick(100);
-  assert.equal(game.view().prose, 'AB\n');
+  assert.equal(game.view().prose, 'AB ');
   game.tick(100);
-  assert.equal(game.view().prose, 'AB\nC');
+  assert.equal(game.view().prose, 'AB C');
 });
 
 test('comments are never shown and add no characters', () => {
@@ -52,9 +133,9 @@ test('comments are never shown and add no characters', () => {
   assert.equal(game.view().prose, 'Lorem.');
 });
 
-test('a comment-only line produces no line', () => {
+test('a comment-only line vanishes with its line break', () => {
   const view = run('A.{dt 0}\n{# lorem note}\nB.{dt 0}{end}');
-  assert.equal(view.prose, 'A.\nB.');
+  assert.equal(view.prose, 'A. B.');
 });
 
 test('escaped braces show as literal characters', () => {
@@ -73,7 +154,7 @@ test('an escaped brace counts as one character for timing', () => {
 test('a line with an escaped brace is not a tag-only line', () => {
   const view = run(String.raw`{scene a}\{{scene b}
 {dt 0}{end}`);
-  assert.equal(view.prose, '{\n');
+  assert.equal(view.prose, '{ ');
 });
 
 test('prompt text takes an escaped quote as a literal quote', () => {
@@ -94,10 +175,5 @@ test('clear wipes the revealed prose when the reveal reaches it', () => {
   assert.equal(g2.view().prose, '');
   g2.tick(100);
   assert.equal(g2.view().prose, 'B');
-  assert.deepEqual(g2.view().paragraphs, ['B']);
-});
-
-test('clear leaves the next paragraph free of leading blank lines', () => {
-  const view = run('A.{dt 0}{clear}\n\nB.{dt 0}{end}');
-  assert.deepEqual(view.paragraphs, ['B.']);
+  assert.deepEqual(g2.view().lines, ['B']);
 });

@@ -16,9 +16,10 @@ html {
   max-width: 40em;
 }
 
-.paragraph {
+/* Spaces are kept as typed, and an empty line still takes a line's height. */
+.line {
   white-space: pre-wrap;
-  margin: 0 0 1em;
+  min-height: 1.5em;
 }
 
 .prompt-list {

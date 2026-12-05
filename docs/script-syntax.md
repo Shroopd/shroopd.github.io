@@ -32,7 +32,7 @@ All flags start false.
 | `{rate 30}` | The text since the previous timing tag prints at 30 characters per second. |
 
 Two timing tags with nothing between them make a pause: `{dt 0}{dt 1.5}`.
-Text before a `{wait}`, `{jump}` or `{end}` with no timing tag after it is a load error. Whitespace alone (such as the line break after a timing tag) needs no timing tag and shows instantly.
+Text before a `{wait}`, `{jump}` or `{end}` with no timing tag after it is a load error. Whitespace alone (such as the line break after a timing tag, or a `{n}`) needs no timing tag and shows instantly.
 
 ## Prompts
 
@@ -57,7 +57,20 @@ A literal brace in prose is written `\{` or `\}`. A literal double quote inside 
 
 ## Whitespace
 
-Line breaks show as written, and a blank line starts a new paragraph. Tags take no space. A line that holds only tags shows nothing, not an empty line.
+The screen shows lines, with no paragraphs. A line on screen ends only at `{n}`, so the script can be broken and spaced out freely for readability.
+
+| Tag | Meaning |
+|---|---|
+| `{n}` | End the current line on screen. `{n}{n}` leaves an empty line. |
+
+- A line break in the script, together with the spaces and tabs on either side of it, becomes one space. That space is dropped when it would start a line on screen: at the start, after `{n}` and after `{clear}`.
+- Blank lines in the script are layout only. A run of line breaks and blank lines still makes one space.
+- Spaces inside a script line are kept exactly as typed, so text can be lined up. This includes spaces before a tag at the end of a script line.
+- Tags take no space. A line that holds only tags (and spaces) vanishes together with its line break.
+- Text after a `{wait}`, a match or a `{jump}` goes on on the same screen line, unless the script puts a `{n}` there.
+- `{n}` and the space a script line break becomes each count as one character for timing, even where that space is dropped.
+
+Put `{n}` at the end of a script line. On a line of its own it still works, but the line break before it becomes a space at the end of the screen line.
 
 ## Example (placeholders only)
 

@@ -6,6 +6,7 @@
 
 import { SPAN_ENDERS } from './program.js';
 import { normalise, promptDistance } from './text.js';
+import { LINE_BREAK_SPACE, SCREEN_LINE_END } from './parse.js';
 
 // Slack for floating point when deciding whether a character's time is up.
 const EPSILON = 1e-6;
@@ -127,7 +128,7 @@ export class Game {
   view() {
     return {
       prose: this.#prose,
-      paragraphs: paragraphsOf(this.#prose),
+      lines: linesOf(this.#prose),
       input: this.#input,
       prompts: this.#open.map((p) => ({
         id: p.id,
@@ -322,7 +323,7 @@ export class Game {
       const op = ops[this.#pc];
       switch (op.kind) {
         case 'text':
-          this.#prose += [...op.text].slice(this.#offset).join('');
+          this.#show([...op.text].slice(this.#offset));
           this.#offset = 0;
           break;
         case 'prompt':
@@ -434,6 +435,16 @@ export class Game {
     this.#offset = 0;
   }
 
+  // Adds revealed characters to the transcript. A space that came from a
+  // script line break shows nothing at the start of a screen line (start of
+  // the transcript, after a {n}, after a clear).
+  #show(chars) {
+    for (const c of chars) {
+      if (c !== LINE_BREAK_SPACE) this.#prose += c;
+      else if (this.#prose !== '' && !this.#prose.endsWith(SCREEN_LINE_END)) this.#prose += ' ';
+    }
+  }
+
   // Reveals as many characters of a text op as the budget pays for. Returns
   // true when the whole op is revealed and the reveal can move on.
   #revealText(op) {
@@ -444,7 +455,7 @@ export class Game {
       count = Math.min(remaining, Math.floor((this.#budget + EPSILON) / op.msPerChar));
       this.#budget = Math.max(0, this.#budget - count * op.msPerChar);
     }
-    this.#prose += chars.slice(this.#offset, this.#offset + count).join('');
+    this.#show(chars.slice(this.#offset, this.#offset + count));
     this.#offset += count;
     if (this.#offset < chars.length) return false;
     this.#pc++;
@@ -453,19 +464,10 @@ export class Game {
   }
 }
 
-// Splits revealed prose into paragraphs: runs of non-blank lines, with line
-// breaks kept as newlines. Blank lines (empty or whitespace only) separate them.
-function paragraphsOf(prose) {
-  const paragraphs = [];
-  let lines = [];
-  for (const line of prose.split('\n')) {
-    if (line.trim() === '') {
-      if (lines.length > 0) paragraphs.push(lines.join('\n'));
-      lines = [];
-    } else {
-      lines.push(line);
-    }
-  }
-  if (lines.length > 0) paragraphs.push(lines.join('\n'));
-  return paragraphs;
+// Splits the transcript into screen lines. A line is listed once it has text
+// or a {n} has ended it, so the empty line after a final {n} is left out.
+function linesOf(prose) {
+  const lines = prose.split(SCREEN_LINE_END);
+  if (lines[lines.length - 1] === '') lines.pop();
+  return lines;
 }

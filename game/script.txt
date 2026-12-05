@@ -1,6 +1,6 @@
 {# placeholder script, lorem ipsum only}
 {scene debug_start}
-Where we going?
+Where we going?{n}
 {prompt p1 "time" -> time_check}
 {prompt p2 "room" -> room_a}
 {rate 30}
@@ -12,13 +12,13 @@ Where we going?
 
 
 {scene room_a "Room A"}
-Starting with room A. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Opening item one.{rate 30}
+Starting with room A. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Opening item one.{rate 30}{n}
 {prompt p1 "item one" -> room_b}
-Sed do eiusmod tempor incididunt ut labore. Opening item two.{dt 4}
+Sed do eiusmod tempor incididunt ut labore. Opening item two.{dt 4}{n}
 {prompt p2 "item two" -> room_c}
-Ut enim ad minim veniam. Closing item one{dt 3}...{dt 3}{close p1}NOW.{dt 0}
+Ut enim ad minim veniam. Closing item one{dt 3}...{dt 3}{close p1}NOW.{dt 0}{n}{n}
 
-Quis nostrud exercitation.{dt 2}
+Quis nostrud exercitation.{dt 2}{n}
 {wait}
 
 {scene room_b "Room B"}

@@ -145,7 +145,7 @@ test('time left in a tick carries on into the destination of a prompt that match
   game.setInput('x');
   game.tick(1000);
   assert.equal(game.view().scene, 'b');
-  assert.equal(game.view().prose, 'Ab\n12345');
+  assert.equal(game.view().prose, 'Ab 12345');
   assert.equal(game.view().ended, true);
 });
 

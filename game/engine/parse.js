@@ -7,15 +7,28 @@
 
 import { TAGS, ScriptError } from './tags.js';
 
+// What a script line break becomes in a text op: one character that shows as
+// a space, except at the start of a screen line, where it shows nothing.
+// load() turns every carriage return into a newline before parsing, so this
+// character never comes from the script itself.
+export const LINE_BREAK_SPACE = '\r';
+
+// What a {n} tag becomes in a text op: the end of a screen line.
+export const SCREEN_LINE_END = '\n';
+
 // Returns { ops, errors }.
 //
 // Text ops carry `marks`: where in the op's text each source piece starts and
 // its line, so a later check can name the line of any character (merged text
 // skips lines that held only tags).
 //
-// Layout: source lines are handled one at a time. A line that holds tags and
-// nothing else but whitespace (a comment counts as a tag) is dropped whole,
-// newline included, so tags take no space on screen.
+// Layout (ADR 0003): source lines are handled one at a time. A line that holds
+// tags and nothing else but whitespace (a comment counts as a tag) is dropped
+// whole, line break included, so tags take no space on screen. A line that
+// holds only whitespace is dropped whole too: blank lines are layout only.
+// Every other line ending in a line break gets one LINE_BREAK_SPACE there, and
+// the spaces and tabs next to a line break (at either end of a line, up to
+// the first tag) are dropped. A {n} tag becomes one SCREEN_LINE_END.
 export function parse(source) {
   const ops = [];
   const errors = [];
@@ -23,6 +36,7 @@ export function parse(source) {
   let text = '';
   let textLine = 1;
   let segs = []; // pieces of the current source line: { text, line } or { tag: true, op }
+  let afterBreak = false; // the current source line follows a line break
 
   const flushText = () => {
     if (text !== '') segs.push({ text, line: textLine });
@@ -39,20 +53,34 @@ export function parse(source) {
     }
   };
 
+  const pushOp = (op) => {
+    if (op.kind === 'newline') pushText(SCREEN_LINE_END, op.line);
+    else ops.push(op);
+  };
+
   // Ends the current source line; `newline` says whether it ended at a line break.
   const endLine = (newline) => {
     flushText();
-    const hasTag = segs.some((s) => s.tag);
-    const tagOnly = hasTag && segs.every((s) => s.tag || /^\s*$/.test(s.text));
-    for (const s of segs) {
+    const followsBreak = afterBreak;
+    if (newline) afterBreak = true;
+    const lineSegs = segs;
+    segs = [];
+    if (lineSegs.every((s) => s.tag || /^\s*$/.test(s.text))) {
+      for (const s of lineSegs) if (s.tag && s.op) pushOp(s.op);
+      return;
+    }
+    const first = lineSegs[0];
+    const last = lineSegs[lineSegs.length - 1];
+    if (followsBreak && !first.tag) first.text = first.text.replace(/^[ \t]+/, '');
+    if (newline && !last.tag) last.text = last.text.replace(/[ \t]+$/, '');
+    for (const s of lineSegs) {
       if (s.tag) {
-        if (s.op) ops.push(s.op);
-      } else if (!tagOnly) {
+        if (s.op) pushOp(s.op);
+      } else if (s.text !== '') {
         pushText(s.text, s.line);
       }
     }
-    if (newline && !tagOnly) pushText('\n', line);
-    segs = [];
+    if (newline) pushText(LINE_BREAK_SPACE, line);
   };
 
   let i = 0;

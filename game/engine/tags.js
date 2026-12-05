@@ -46,6 +46,13 @@ export const TAGS = {
     return { kind: 'clear' };
   },
 
+  // The parser turns this op into text (SCREEN_LINE_END in parse.js), so it
+  // reveals and times like a character.
+  n(args) {
+    noMore(args);
+    return { kind: 'newline' };
+  },
+
   jump(args) {
     const [target, ...rest] = args;
     const op = { kind: 'jump', target: expectName(target, 'scene name') };

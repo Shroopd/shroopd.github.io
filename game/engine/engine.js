@@ -21,6 +21,10 @@
 //   game.tick(ms)       advance the game clock
 //   game.setFlag(name, value)  set a flag true or false directly (debug panel)
 //   game.view()          everything the page draws, including flags: { name: boolean }
+//                        prose: the transcript as one string, screen lines joined by
+//                        newlines; lines: the same split into screen lines. A line
+//                        ends only at a {n} tag (ADR 0003), and is listed once it has
+//                        text or a {n} has ended it ([] when the transcript is empty).
 //                        prompts: open ones in opening order, each { id, text, highlighted,
 //                        justOpened }; justClosed: [{ id, text }] of prompts that have
 //                        closed, in closing order. A prompt is justOpened, or listed in
