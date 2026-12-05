@@ -10,13 +10,27 @@ A browser engine for a railroaded, typed-input text adventure, close to a text-o
 The tagged text the author writes: prose with tags placed inline that control timing, prompts, flags and jumps.
 _Avoid_: Story file, data, content file
 
-**Passage**:
-A named point in the script that jumps and passage select can go to. Like an assembly label, it marks a place, not a block: the reveal flows on past the next passage unless something stops it.
-_Avoid_: Scene, node, room, section
+**Scene**:
+A named point in the script that jumps and scene select can go to. Like an assembly label, it marks a place, not a block: the reveal flows on past the next scene unless something stops it.
+_Avoid_: Passage, node, room, section
 
 **Wait**:
-A point in the script where the reveal stops until the player matches a prompt.
-_Avoid_: End of passage, pause, break
+A point in the script where the reveal stops until the player matches a prompt, or until its time runs out if it has one.
+_Avoid_: End of scene, pause, break
+
+### Screen
+
+**Transcript**:
+All the prose revealed since the last clear, as the player sees it, kept apart from the prompts. It is a stream of lines with no paragraphs.
+_Avoid_: Scene text, screen text, scrollback, log
+
+**Scene select**:
+A way to start fresh at any scene, by picking it from a graph of the script.
+_Avoid_: Passage select, level select, chapter select
+
+**Debug panel**:
+A side panel for the author and instructor that shows the engine's readouts, lets flags be toggled by hand, and lists every scene for a quick start.
+_Avoid_: Developer overlay, debug menu, dev menu
 
 ### Input
 
