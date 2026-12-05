@@ -66,5 +66,5 @@ A tag is handled in several modules. Work through this list; the names are the e
   - `checkSharedId`, `checkDominated`, `checkTypedThrough`: only if the tag touches prompts.
 - `sceneGraph()` in `engine/graph.js`: whether the op is an edge, or ends a route. `mermaid-graph.js` only reads the resulting edges.
 - The debug panel in `main.js` reads the `timing` view; a new span kind needs a label there.
-- Tests: add each case once, in the test file for the module it exercises. Reuse the existing helpers instead of copying a case into several files.
+- Tests: add each case once, in the test file for the feature it exercises (test files are named by feature, not by module). Reuse the existing helpers instead of copying a case into several files.
 - Docs: describe the tag in `docs/script-syntax.md`, and add or update any new term in `GLOSSARY.md`.
