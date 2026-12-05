@@ -107,3 +107,35 @@ test('passage select starts with no prompts open, so a wait after a passage tag 
     [3, /wait.*no prompts open/i],
   ]);
 });
+
+test('a flag checked but never set is a warning on the line of its first check', () => {
+  assertWarnings(
+    '{passage a}{prompt p1 "item one" -> a}\n{jump a if flag_1}{prompt p2 "item two" -> a if not flag_2}\n{unset flag_2}{jump a if flag_1}Lorem.{dt 1}{wait}',
+    [
+      [2, /flag_1.*checked but never set/i],
+      [2, /flag_2.*checked but never set/i],
+    ],
+  );
+});
+
+test('a flag set or unset but never checked is a warning on the line of its first set', () => {
+  assertWarnings('{passage a}{prompt p1 "item one" -> a}\n{set flag_1}\n{unset flag_2}{set flag_1}Lorem.{dt 1}{wait}', [
+    [2, /flag_1.*set but never checked/i],
+    [3, /flag_2.*set but never checked/i],
+  ]);
+});
+
+test('a flag that is both set and checked is not warned about', () => {
+  assertWarnings(
+    '{passage a}{set flag_1}{prompt p1 "item one" -> a}{prompt p2 "item two" -> a if flag_1}Lorem.{dt 1}{wait}',
+    [],
+  );
+});
+
+test('warnings from different checks come in line order', () => {
+  assertWarnings('{passage a}{set flag_1}Lorem.{dt 1}\n{wait}\nIpsum.{dt 1}{end}', [
+    [1, /flag_1/],
+    [2, /wait/i],
+    [3, /unreachable/i],
+  ]);
+});

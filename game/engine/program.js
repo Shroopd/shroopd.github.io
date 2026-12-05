@@ -59,6 +59,7 @@ export function compile(ops, { checkUntimed = true } = {}) {
   }
 
   assignTiming(ops, errors, checkUntimed);
+  checkFlags(ops, warnings);
 
   let flow = null;
   if (checkUntimed && errors.length === 0) {
@@ -69,6 +70,27 @@ export function compile(ops, { checkUntimed = true } = {}) {
   }
 
   return { program: { ops, passages, flags: [...flags], flow }, errors, warnings };
+}
+
+// Warns once per flag, on the line of its first check or set: a flag checked
+// but never set (an unset alone cannot make it true, since flags start false),
+// or set or unset but never checked.
+function checkFlags(ops, warnings) {
+  const checked = new Map();
+  const set = new Map();
+  const changed = new Map();
+  for (const op of ops) {
+    const remember = (map, flag) => map.has(flag) || map.set(flag, op.line);
+    if (op.condition) remember(checked, op.condition.flag);
+    if (op.kind === 'set') remember(set, op.flag);
+    if (op.kind === 'set' || op.kind === 'unset') remember(changed, op.flag);
+  }
+  for (const [flag, line] of checked) {
+    if (!set.has(flag)) warnings.push({ line, message: `Flag "${flag}" is checked but never set` });
+  }
+  for (const [flag, line] of changed) {
+    if (!checked.has(flag)) warnings.push({ line, message: `Flag "${flag}" is set but never checked` });
+  }
 }
 
 function destinations(op) {

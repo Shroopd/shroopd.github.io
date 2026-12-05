@@ -12,8 +12,9 @@
 // From each source the analysis follows the flow: fall-through (past passage
 // tags too), unconditional jumps, both branches of a conditional jump, and it
 // stops at a wait (which goes on only through prompt destinations, that is
-// through other sources) or an end. Within one source every branch comes from
-// a condition, so the branches are joined into one state per point:
+// through other sources) or an end. Within one source the only branches come
+// from conditions (a conditional jump, or a prompt with a condition), so the
+// branches, and the passes of a loop, are joined into one state per point:
 //
 //   open     prompt ops that may be open there (on some branch)
 //   certain  prompt ops open there on every branch: their presence does not

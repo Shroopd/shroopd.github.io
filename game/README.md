@@ -17,7 +17,7 @@ From this folder:
 node serve.js
 ```
 
-Then open http://localhost:8000/. Reload the page after editing `script.txt`. Opening `index.html` straight from disk does not work, because the page has to fetch the script. If the script has errors, the page lists them, each with its line, instead of the game.
+Then open http://localhost:8000/. Reload the page after editing `script.txt`. Opening `index.html` straight from disk does not work, because the page has to fetch the script. If the script has errors, the page lists them, each with its line, instead of the game. Warnings (things that are probably mistakes but might be intended) do not stop the game: the page logs them to the browser console, each with its line.
 
 ## Test
 
