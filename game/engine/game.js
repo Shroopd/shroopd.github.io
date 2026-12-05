@@ -185,38 +185,9 @@ export class Game {
           }
           this.#pc++;
           break;
-        case 'passage':
-          this.#passage = op.name;
-          this.#pc++;
-          break;
         case 'prompt':
           this.#pc++;
-          if (this.#holds(op.condition) && !this.#open.some((p) => p.id === op.id)) {
-            this.#open.push(op);
-            this.#previousDistance.set(op, this.#distance(op));
-            this.#justOpened.add(op.id);
-            if (this.#input !== '' && !this.#matches(op) && this.#distance(op) <= op.radius) {
-              this.#warn(op.line, `Prompt "${op.id}" opened while the input was within its radius but not exact`);
-            }
-            // Typing ahead: input that already equals the prompt matches at once.
-            if (this.#matches(op)) {
-              this.#commit(op, op.destination);
-              return;
-            }
-          }
-          break;
-        case 'close':
-          this.#closePrompts((p) => p.id === op.id);
-          this.#pc++;
-          break;
-        case 'clear':
-          this.#prose = '';
-          this.#pc++;
-          break;
-        case 'set':
-        case 'unset':
-          this.#flags.set(op.flag, op.kind === 'set');
-          this.#pc++;
+          if (this.#openPrompt(op) && this.#matchOnOpen(op)) return;
           break;
         case 'snapstop': // only a snap looks at these
           this.#pc++;
@@ -237,9 +208,58 @@ export class Game {
           this.#closePrompts(() => true);
           break;
         default:
-          throw new Error(`Unhandled op kind "${op.kind}"`);
+          if (!this.#applyInstant(op)) throw new Error(`Unhandled op kind "${op.kind}"`);
+          this.#pc++;
       }
     }
+  }
+
+  // Applies an op that acts at once and the same way whether the reveal or a
+  // snap reaches it: passage, close, clear, set and unset. Returns false for
+  // any other op, leaving it to the caller.
+  #applyInstant(op) {
+    switch (op.kind) {
+      case 'passage':
+        this.#passage = op.name;
+        return true;
+      case 'close':
+        this.#closePrompts((p) => p.id === op.id);
+        return true;
+      case 'clear':
+        this.#prose = '';
+        return true;
+      case 'set':
+      case 'unset':
+        this.#flags.set(op.flag, op.kind === 'set');
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  // Opens a prompt the reveal or a snap has reached, unless its condition
+  // fails or a prompt with its id is already open. Returns whether it opened.
+  #openPrompt(op) {
+    if (!this.#holds(op.condition) || this.#open.some((p) => p.id === op.id)) return false;
+    this.#open.push(op);
+    this.#previousDistance.set(op, this.#distance(op));
+    this.#justOpened.add(op.id);
+    return true;
+  }
+
+  // Checks the input against a prompt that has just opened. Typing ahead:
+  // input that already equals the prompt matches at once, and this returns
+  // true. Input within its radius but not exact waits for the next input
+  // change, with a runtime warning.
+  #matchOnOpen(op) {
+    if (this.#matches(op)) {
+      this.#commit(op, op.destination);
+      return true;
+    }
+    if (this.#input !== '' && this.#distance(op) <= op.radius) {
+      this.#warn(op.line, `Prompt "${op.id}" opened while the input was within its radius but not exact`);
+    }
+    return false;
   }
 
   // A match: run the snap (if set), clear the input (if `clear`), close the
@@ -284,25 +304,12 @@ export class Game {
           this.#prose += [...op.text].slice(this.#offset).join('');
           this.#offset = 0;
           break;
-        case 'passage':
-          this.#passage = op.name;
-          break;
         case 'prompt':
-          if (this.#holds(op.condition) && !this.#open.some((p) => p.id === op.id)) {
-            this.#open.push(op);
-            this.#justOpened.add(op.id);
-          }
+          this.#openPrompt(op);
           break;
         case 'close':
           if (prompt.snap === 'close' && op.id === prompt.id) return;
-          this.#closePrompts((p) => p.id === op.id);
-          break;
-        case 'clear':
-          this.#prose = '';
-          break;
-        case 'set':
-        case 'unset':
-          this.#flags.set(op.flag, op.kind === 'set');
+          this.#applyInstant(op);
           break;
         case 'snapstop':
           if (prompt.snap === 'marker' && op.id === prompt.id) return;
@@ -313,8 +320,8 @@ export class Game {
         case 'jump':
           if (this.#holds(op.condition)) return;
           break;
-        default:
-          break;
+        default: // timing tags are ignored
+          this.#applyInstant(op);
       }
     }
   }
