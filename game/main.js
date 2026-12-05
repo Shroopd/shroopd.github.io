@@ -63,8 +63,6 @@ function showErrors(errors) {
 
 function run(game, loadWarnings) {
   gameEl.hidden = false;
-  // The prompt list reserves its rows once: the number is fixed at load.
-  promptListEl.style.setProperty('--prompt-rows', String(game.view().promptRows));
 
   inputEl.addEventListener('input', () => {
     game.setInput(inputEl.value);
@@ -250,6 +248,14 @@ function setUpDebugPanel(game, loadWarnings) {
   };
   search.addEventListener('input', drawScenes);
   drawScenes();
+  // The prompt packing mode lasts until the page is reloaded.
+  const promptMode = debugPanelEl.querySelector('.debug-panel-prompt-mode');
+  promptMode.value = game.view().promptMode;
+  promptMode.addEventListener('change', () => {
+    game.setPromptMode(promptMode.value);
+    draw(game.view());
+    inputEl.focus();
+  });
   debugPanelEl.querySelector('.debug-panel-load-warnings').replaceChildren(
     ...listItems(loadWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
   );
@@ -334,11 +340,15 @@ function draw(view) {
   // prompt that just closed stays in the list with the closing class while the
   // engine lists it in justClosed. Each prompt keeps its element from draw to
   // draw, keyed by id, so a class stays on the same element and can animate.
-  // Each element sits in the grid row of its slot, so the list's order in the
-  // DOM does not matter and elements are never moved, only added and removed.
-  const promptsKey = JSON.stringify([view.prompts, view.justClosed]);
+  // The list has as many grid rows as the engine's prompt area, and each
+  // element sits in its row (the engine counts rows from the bottom, the grid
+  // from the top), indented to the character column where it starts. So the
+  // list's order in the DOM does not matter, and elements are never moved,
+  // only added and removed.
+  const promptsKey = JSON.stringify([view.promptRows, view.prompts, view.justClosed]);
   if (promptsKey !== drawnPrompts) {
     drawnPrompts = promptsKey;
+    promptListEl.style.setProperty('--prompt-rows', String(view.promptRows));
     const items = [
       ...view.prompts.map((p) => [
         p,
@@ -356,7 +366,8 @@ function draw(view) {
       const className = classes.filter(Boolean).join(' ');
       if (el.className !== className) el.className = className;
       if (el.textContent !== p.text) el.textContent = p.text;
-      el.style.gridRow = String(p.row + 1);
+      el.style.gridRow = String(view.promptRows - p.row);
+      el.style.setProperty('--prompt-column', String(p.column));
       return el;
     });
     for (const [id, el] of promptEls) {

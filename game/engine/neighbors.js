@@ -69,8 +69,7 @@ function matchPoints(ops, flow) {
   return points;
 }
 
-// Whether time can pass at an op, so input can match there.
-export function timePasses(op) {
+function timePasses(op) {
   if (op.kind === 'text') return op.msPerChar > 0;
   if (op.kind === 'dt' || op.kind === 'rate') return op.pauseMs > 0;
   return op.kind === 'wait';

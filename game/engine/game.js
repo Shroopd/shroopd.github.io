@@ -38,7 +38,7 @@ export class Game {
   #open = []; // open prompts (their ops), in opening order
   #opening = new Map(); // id of a prompt that just opened -> ms of ticks since
   #closing = new Map(); // id of a prompt that just closed -> { prompt, ms of ticks since }
-  #area; // the slot each listed prompt (open or closing) holds
+  #area = new PromptArea(); // the place each listed prompt (open or closing) holds
   #commitDepth = 0; // commits chained by prompts a snap opened
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
@@ -50,7 +50,6 @@ export class Game {
 
   constructor(program) {
     this.#program = program;
-    this.#area = new PromptArea(program.promptRows);
     for (const name of program.flags) this.#flags.set(name, false);
     this.#run();
   }
@@ -87,6 +86,13 @@ export class Game {
       this.#run();
     }
     this.#rememberDistances();
+  }
+
+  // Switches how prompts are packed into rows, for the debug panel: 'cell' or
+  // 'natural'. The prompts listed now are placed again, in their opening
+  // order. The mode lasts through goTo.
+  setPromptMode(mode) {
+    this.#area.setMode(mode);
   }
 
   // Sets a flag directly, for the debug panel. Open prompts are not
@@ -149,16 +155,17 @@ export class Game {
         text: p.text,
         highlighted: this.#isHighlighted(p),
         justOpened: this.#opening.has(p.id),
-        row: this.#area.rowOf(p.id),
+        ...this.#area.placeOf(p.id),
         radius: p.radius,
         distance: this.#distance(p),
       })),
       justClosed: [...this.#closing.values()].map(({ prompt: { id, text } }) => ({
         id,
         text,
-        row: this.#area.rowOf(id),
+        ...this.#area.placeOf(id),
       })),
       promptRows: this.#area.rows,
+      promptMode: this.#area.mode,
       scene: this.#scene,
       ended: this.#ended,
       flags: Object.fromEntries(this.#flags),
@@ -288,8 +295,7 @@ export class Game {
   #openPrompt(op) {
     if (!this.#holds(op.condition) || this.#open.some((p) => p.id === op.id)) return false;
     this.#open.push(op);
-    const evicted = this.#area.open(op.id);
-    if (evicted !== null) this.#closing.delete(evicted);
+    this.#area.open(op.id, op.text);
     this.#previousDistance.set(op, this.#distance(op));
     this.#opening.set(op.id, 0);
     this.#closing.delete(op.id);
@@ -478,11 +484,18 @@ export class Game {
 
   // Adds revealed characters to the transcript. A space that came from a
   // script line break shows nothing at the start of a screen line (start of
-  // the transcript, after a {n}, after a clear).
+  // the transcript, after a {n}, after a clear). Each line the transcript
+  // grows by lets the prompt area give up an empty row at its top.
   #show(chars) {
     for (const c of chars) {
-      if (c !== LINE_BREAK_SPACE) this.#prose += c;
-      else if (this.#prose !== '' && !this.#prose.endsWith(SCREEN_LINE_END)) this.#prose += ' ';
+      const lineStart = this.#prose === '' || this.#prose.endsWith(SCREEN_LINE_END);
+      if (c === LINE_BREAK_SPACE) {
+        if (!lineStart) this.#prose += ' ';
+        continue;
+      }
+      this.#prose += c;
+      // A line is listed once it has text or a {n} has ended it.
+      if (lineStart) this.#area.giveUpEmptyTop(1);
     }
   }
 

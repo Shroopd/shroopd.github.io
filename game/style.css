@@ -78,9 +78,12 @@ body {
   min-height: 1.5em;
 }
 
-/* A fixed number of one-line rows (--prompt-rows, set by main.js from the engine), so
-   prompts opening and closing never change its height. Each prompt is placed in its
-   row by main.js. With no rows the repeat() is invalid, so the list has no rows. */
+/* As many one-line rows as the engine's prompt area (--prompt-rows, set by main.js), so
+   the list grows a row only when a prompt needs one. Each prompt is placed in its row by
+   main.js. With no rows the repeat() is invalid, so the list has no rows. A row is one
+   transcript line tall with no gap, so a row given up as a line appears leaves exactly
+   that line's space. A row's prompts share its one column, each indented to where it
+   starts. */
 .prompt-list {
   --prompt-row-height: 1.5em;
   list-style: none;
@@ -90,12 +93,15 @@ body {
   display: grid;
   grid-template-rows: repeat(var(--prompt-rows), var(--prompt-row-height));
   grid-auto-rows: var(--prompt-row-height);
-  row-gap: 0.25em;
+  grid-template-columns: 100%;
 }
 
-/* One line each, so a row never grows. */
+/* One line each, never wrapped, so a row never grows. --prompt-column (set by main.js)
+   is the character column where the prompt starts. */
 .prompt {
-  margin: 0;
+  grid-column: 1;
+  justify-self: start;
+  margin: 0 0 0 calc(var(--prompt-column, 0) * 1ch);
   white-space: nowrap;
 }
 

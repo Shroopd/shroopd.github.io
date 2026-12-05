@@ -7,7 +7,6 @@
 import { analyseFlow } from './flow.js';
 import { checkNeighbors } from './neighbors.js';
 import { firstVisibleLine } from './parse.js';
-import { promptRows } from './prompt-rows.js';
 
 const TIMING = new Set(['dt', 'rate']);
 // Ops that end a timing span.
@@ -15,8 +14,7 @@ export const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
 
 // Returns { program, errors, warnings }. program.flow is the flow analysis
 // (see flow.js), or null when the script had other errors, because flow
-// through a broken script means little. program.promptRows is how many rows
-// the prompt area reserves (see prompt-rows.js), 0 when flow is null.
+// through a broken script means little.
 export function compile(ops, { checkUntimed = true } = {}) {
   const errors = [];
   const warnings = [];
@@ -66,7 +64,6 @@ export function compile(ops, { checkUntimed = true } = {}) {
   checkFlags(ops, warnings);
 
   let flow = null;
-  let rows = 0;
   if (checkUntimed && errors.length === 0) {
     const analysis = analyseFlow(ops, scenes);
     errors.push(...analysis.errors);
@@ -75,10 +72,9 @@ export function compile(ops, { checkUntimed = true } = {}) {
     const neighbors = checkNeighbors(ops, scenes, flow);
     errors.push(...neighbors.errors);
     warnings.push(...neighbors.warnings);
-    rows = promptRows(ops, scenes, flow);
   }
 
-  return { program: { ops, scenes, flags: [...flags], flow, promptRows: rows }, errors, warnings };
+  return { program: { ops, scenes, flags: [...flags], flow }, errors, warnings };
 }
 
 // Warns once per flag, on the line of its first check or set: a flag checked

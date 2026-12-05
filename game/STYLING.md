@@ -14,12 +14,24 @@ Each prompt keeps one `li.prompt` element from frame to frame, keyed by its id, 
 window and can drive a CSS animation or transition. A prompt that closes keeps its element
 (now with `prompt-closing`) until the window ends.
 
-The prompt list is a grid with a fixed number of one-line rows, so prompts opening and closing
-never move the barrier or the transcript. `main.js` sets `--prompt-rows` on the list to the
-number the engine works out when the script loads, and places each `li.prompt` in the row of its
-slot with an inline `grid-row`. A prompt keeps its row while open and through its closing window,
-and no prompt moves when another closes; the order of the elements in the list means nothing.
-`--prompt-row-height` (on `.prompt-list`) is the height of one row.
+The prompt list is a grid of one-line rows that grows and shrinks with the engine's prompt
+area: `main.js` sets `--prompt-rows` on the list to the number of rows the engine keeps, which
+starts at none. A row is added only when a prompt that opens has no room in any row, and that
+pushes the barrier and the transcript up by one line. An empty row at the top is given up only
+as a new transcript line appears, so the barrier drops into the space the line needs instead of
+the transcript scrolling. For that to leave nothing moving, a row is exactly one transcript line
+tall with no gap between rows: `--prompt-row-height` (on `.prompt-list`) matches the root
+`line-height`, and the two should be changed together.
+
+Short prompts share a row. The engine gives each prompt its row and the character column (0 to
+65 of the 66-character column) where it starts, by one of two packing modes chosen in the debug
+panel: cell mode (each row split into 1 to 5 equal cells) or natural mode (each prompt in the
+leftmost stretch that fits, at least 3 characters from its neighbours). `main.js` places each
+`li.prompt` in its row with an inline `grid-row` and sets an inline `--prompt-column`; the
+stylesheet indents the prompt by that many `ch`, and prompts never wrap. A prompt keeps its row
+and column while open and through its closing window, and no prompt moves when another opens or
+closes (switching packing mode is the one exception); the order of the elements in the list
+means nothing.
 
 The scene select graph is an `svg` drawn by the vendored Mermaid copy, which puts its own styles inside the drawing, scoped by an id. A rule that changes the drawing needs `!important` to win over them.
 
@@ -32,11 +44,11 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | `line` | `div` in `.prose` | One screen line of revealed text | One per line; a line ends only at a `{n}` tag, so an empty `.line` is an empty line (two `{n}` in a row) or the start of the line the reveal goes on to |
 | `input-area` | `div` in `#game` | Holds the barrier, prompt list and input row, pinned to the bottom of the window over the transcript | Always inside the game area |
 | `barrier` | `div` in `.input-area` | Separates the transcript from the prompts; empty and unstyled | Always inside the input area |
-| `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose, in the game column: a grid of `--prompt-rows` fixed rows, empty or not | Always inside the input area; its height never changes during play |
-| `prompt` | `li` in `.prompt-list` | One prompt's text, on one line, in the grid row of its slot (inline `grid-row`) | Every prompt listed, open or just closed |
+| `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose, in the game column: a grid of `--prompt-rows` one-line rows, empty or not | Always inside the input area; it has no rows until a prompt opens, gains a row when a prompt needs one, and gives up an empty top row as a transcript line appears |
+| `prompt` | `li` in `.prompt-list` | One prompt's text, on one line, never wrapped, in its grid row (inline `grid-row`), indented to the character column where it starts (inline `--prompt-column`) | Every prompt listed, open or just closed |
 | `prompt-highlighted` | `li.prompt` | A prompt whose text matches the current input | While the prompt is open and highlighted |
 | `prompt-opening` | `li.prompt` | A prompt that has just opened | For 300 ms of game clock time after it opens (`MARK_MS` in `engine/game.js`, not scaled by the speed multiplier) |
-| `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed; sooner if every row is held and a prompt that opens needs its row |
+| `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed |
 | `input-row` | `div` in `.input-area` | The input prefix and the input, in the game column | Shown while the game has not ended; hidden after an end tag |
 | `input-prefix` | `span` in `.input-row` | Hook for text before the input; empty, so it shows nothing until text is added (in the HTML or with `::before`) | Always inside the input row |
 | `input` | `input` in `.input-row` | The player's typed input box | Shown while the game has not ended; disabled after an end tag |
@@ -49,10 +61,11 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | `speed-value` | `output` in `.menu-speed` | Current multiplier shown beside the slider | Always inside the text duration control |
 | `menu-debug-panel-toggle` | `div` in `.menu-panel` | Wrapper for the debug panel checkbox | Always inside the options panel |
 | `debug-panel` | `aside#debug-panel` | The debug panel side panel | Shown only when the debug panel checkbox is checked |
-| `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Scenes, Prompts, Timing, Flags, Runtime warnings, Load warnings) | Always inside the debug-panel |
+| `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Scenes, Prompts, Prompt packing, Timing, Flags, Runtime warnings, Load warnings) | Always inside the debug-panel |
 | `debug-panel-scene-search` | `input type="search"` in `.debug-panel` | Search box that filters the scene list by name or title, ignoring case | Always inside the debug-panel |
 | `debug-panel-scenes` | `ul` in `.debug-panel` | Scene list; each item holds a button that starts fresh at that scene | Inside the debug-panel; one item per scene matching the search, in script order |
 | `debug-panel-prompts` | `ul` in `.debug-panel` | Open prompts with radius and distance | Inside the debug-panel; shows "None" when empty |
+| `debug-panel-prompt-mode` | `select` in `.debug-panel` | Switches the prompt packing mode between cell mode and natural mode; the prompts listed at that moment are placed again | Inside the debug-panel; cell mode until changed, and the choice lasts until the page is reloaded |
 | `debug-panel-timing` | `p` in `.debug-panel` | Current timing span: kind, time left, characters left | Inside the debug-panel; shows "None" when no span is running |
 | `debug-panel-flags` | `ul` in `.debug-panel` | Flags, each with a checkbox | Inside the debug-panel; shows "None" when there are no flags |
 | `debug-panel-runtime-warnings` | `ul` in `.debug-panel` | Warnings raised while playing | Inside the debug-panel; shows "None" when empty |

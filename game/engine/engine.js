@@ -30,27 +30,49 @@
 //                        or unconditional jump, since nothing after that is reached.
 //   game.tick(ms)       advance the game clock
 //   game.setFlag(name, value)  set a flag true or false directly (debug panel)
+//   game.setPromptMode(mode)  how prompts are packed into rows, 'cell' (the
+//                        default) or 'natural' (debug panel). The prompts listed at
+//                        that moment are placed again from an empty area, in their
+//                        opening order. Lasts through goTo. Throws RangeError for
+//                        any other mode.
 //   game.view()          everything the page draws, including flags: { name: boolean }
 //                        prose: the transcript as one string, screen lines joined by
 //                        newlines; lines: the same split into screen lines. A line
 //                        ends only at a {n} tag (ADR 0003), and is listed once it has
 //                        text or a {n} has ended it ([] when the transcript is empty).
 //                        prompts: open ones in opening order, each { id, text, highlighted,
-//                        justOpened, row }; justClosed: [{ id, text, row }] of prompts that
+//                        justOpened, row, cell, cells, column }; justClosed: [{ id, text,
+//                        row, cell, cells, column }] of prompts that
 //                        have closed, in closing order. A prompt is justOpened, or listed in
 //                        justClosed, for 300 ms of tick time after it opens or closes
 //                        (MARK_MS in game.js; clock ms, not scaled by the multiplier),
 //                        so styling can animate the change; a prompt that opens again
 //                        leaves justClosed, and goTo drops every mark.
-//                        promptRows: how many rows the prompt area reserves, fixed at
-//                        load (prompt-rows.js). row: the slot a listed prompt holds,
-//                        counted from 0 at the top. A prompt that opens takes the topmost
-//                        free row and holds it while open and through its closing mark,
-//                        and no listed prompt ever changes row; one that opens again
-//                        during its own closing mark keeps its row. When every reserved
-//                        row is held, a prompt that opens takes the topmost row of a
-//                        closing prompt, which then leaves justClosed early. goTo
-//                        empties every row.
+//                        promptRows: how many rows the prompt area has, empty ones
+//                        it still keeps included; promptMode: 'cell' or 'natural'.
+//                        row: the row of a listed prompt, counted from 0 at the
+//                        bottom (nearest the input); column: the character column of
+//                        the 66-character line where it starts; cell: its cell in the
+//                        row, from 0 at the left, and cells: how many cells the row
+//                        has (both null in natural mode).
+//                        A prompt that opens goes into the bottom row if that has
+//                        room for it, leftmost first, else the next row up, and so
+//                        on; a row is added above the top only when no row has room.
+//                        Cell mode: a prompt's size class is the most prompts of its
+//                        text's length, up to 5, that fit on a 66-character line with
+//                        3 characters between neighbours. A row is divided into equal
+//                        cells; the first prompt into an empty row sets how many (its
+//                        size class), and a prompt fits a row with no more cells than
+//                        its class. Natural mode: a prompt fits the leftmost stretch
+//                        of the line that holds its text 3 characters from each
+//                        neighbour; one longer than the line needs an empty row.
+//                        A listed prompt never changes place, and one that opens
+//                        again during its own closing mark keeps its place. A closed
+//                        prompt's place is free once its closing mark ends; a row
+//                        left empty stays as a gap, and once empty may take another
+//                        number of cells. Each line the transcript grows by gives up
+//                        one empty row at the top, if there is one. A clear leaves
+//                        the rows; goTo empties the area, so it has no rows.
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
 //                        timing: the span being revealed, { kind: 'text' | 'pause' |
