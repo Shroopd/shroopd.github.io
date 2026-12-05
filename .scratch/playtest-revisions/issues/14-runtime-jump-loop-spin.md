@@ -10,4 +10,4 @@
 
 ## Comments
 
-Side finding from ticket 11, not yet checked in the browser. A script with an unconditional jump loop and no wait spins in the game's reveal loop. It is unrelated to the flow analysis. The ticket 11 implementer timed it with a script saved outside the repo (`.repro/flow-cond-profile.js` in its worktree), which may be lost by cleanup.
+Side finding from ticket 11, not yet checked in the browser. A script with an unconditional jump loop and no wait spins in the game's reveal loop. It is unrelated to the flow analysis. No reproducing script was saved; a scene that `{jump}`s back to itself with no `{wait}` should show it.
