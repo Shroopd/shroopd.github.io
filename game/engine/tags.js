@@ -57,7 +57,7 @@ export const TAGS = {
   // {prompt id "text" -> destination setting...}
   prompt(args) {
     const [id, text, arrow, destination, ...settings] = args;
-    const op = { kind: 'prompt', id: expectName(id, 'prompt id') };
+    const op = { kind: 'prompt', id: expectName(id, 'prompt id'), radius: 0 };
     if (!text || text.type !== 'string') throw malformed('prompt text must be in double quotes');
     op.text = text.value;
     if (!arrow || arrow.type !== 'arrow') throw malformed('expected -> before the destination');
@@ -72,7 +72,7 @@ export const TAGS = {
         rest = after;
       }
     }
-    if (op.fallback !== undefined && !op.radius) {
+    if (op.fallback !== undefined && op.radius === 0) {
       throw malformed('a fallback needs a radius of 1 or more');
     }
     return op;

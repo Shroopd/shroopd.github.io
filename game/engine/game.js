@@ -4,7 +4,8 @@
 // Internal to the engine: the public seam is load() in engine.js plus the
 // methods of Game listed there.
 
-import { levenshtein, normalise } from './text.js';
+import { SPAN_ENDERS } from './program.js';
+import { normalise, promptDistance } from './text.js';
 
 // Slack for floating point when deciding whether a character's time is up.
 const EPSILON = 1e-6;
@@ -12,8 +13,6 @@ const EPSILON = 1e-6;
 // Ops the reveal may pass in one go without time passing. A script that
 // loops forever in no time (a jump back with only instant text) stops here
 // instead of hanging the page.
-const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
-
 const MAX_INSTANT_STEPS = 100000;
 
 export class Game {
@@ -27,7 +26,7 @@ export class Game {
   #open = []; // open prompts (their ops), in opening order
   #justOpened = new Set(); // ids opened since the last tick or input
   #justClosed = []; // prompts closed since the last tick or input
-  #before = new Map(); // open prompt -> its distance as of the previous input event
+  #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #commitDepth = 0;
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #passage = null;
@@ -67,7 +66,7 @@ export class Game {
     if (winner) {
       // Typing moves the distance by one at a time, so only a paste can land
       // on the exact text from beyond the radius.
-      const jumped = this.#distance(winner) === 0 && this.#before.get(winner) > (winner.radius ?? 0);
+      const jumped = this.#distance(winner) === 0 && this.#previousDistance.get(winner) > winner.radius;
       this.#commit(winner, jumped && winner.fallback ? winner.fallback : winner.destination);
     }
     this.#rememberDistances();
@@ -95,7 +94,7 @@ export class Game {
     this.#prose = '';
     this.#input = '';
     this.#open = [];
-    this.#before = new Map();
+    this.#previousDistance = new Map();
     this.#passage = null;
     this.#waiting = false;
     this.#stopped = false;
@@ -124,7 +123,7 @@ export class Game {
         text: p.text,
         highlighted: this.#isHighlighted(p),
         justOpened: this.#justOpened.has(p.id),
-        radius: p.radius ?? 0,
+        radius: p.radius,
         distance: this.#distance(p),
       })),
       justClosed: this.#justClosed.map(({ id, text }) => ({ id, text })),
@@ -194,9 +193,9 @@ export class Game {
           this.#pc++;
           if (this.#holds(op.condition) && !this.#open.some((p) => p.id === op.id)) {
             this.#open.push(op);
-            this.#before.set(op, this.#distance(op));
+            this.#previousDistance.set(op, this.#distance(op));
             this.#justOpened.add(op.id);
-            if (this.#input !== '' && !this.#matches(op) && this.#distance(op) <= (op.radius ?? 0)) {
+            if (this.#input !== '' && !this.#matches(op) && this.#distance(op) <= op.radius) {
               this.#warn(op.line, `Prompt "${op.id}" opened while the input was within its radius but not exact`);
             }
             // Typing ahead: input that already equals the prompt matches at once.
@@ -344,7 +343,7 @@ export class Game {
     let best = Infinity;
     for (const p of this.#open) {
       const distance = this.#distance(p);
-      if (distance <= (p.radius ?? 0) && distance < best) {
+      if (distance <= p.radius && distance < best) {
         winner = p;
         best = distance;
       }
@@ -355,12 +354,12 @@ export class Game {
   // Takes note of how far each open prompt is from the input as it stands, to
   // be the "before" of the next input event.
   #rememberDistances() {
-    this.#before = new Map(this.#open.map((p) => [p, this.#distance(p)]));
+    this.#previousDistance = new Map(this.#open.map((p) => [p, this.#distance(p)]));
   }
 
   // Edit distance from the input to this prompt's text, both normalised.
   #distance(prompt) {
-    return levenshtein(normalise(this.#input), normalise(prompt.text));
+    return promptDistance(this.#input, prompt.text);
   }
 
   // Whether the input is exactly this prompt's text, ignoring case and outer

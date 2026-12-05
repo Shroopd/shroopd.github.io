@@ -21,8 +21,8 @@
 //            depend on a condition
 //   mayBeEmpty  whether some branch may have no prompt open there
 //
-// Different sources are kept apart, because the player's choices (and passage
-// select) are not conditions. A passage tag's own source (nothing open) is
+// Different sources are kept apart, because which prompt the player matches (and
+// passage select) is not a condition. A passage tag's own source (nothing open) is
 // select-only when nothing in play starts there with nothing open: no prompt
 // with closeothers on has it as destination or fallback, no closeothers=false
 // match arrives there leaving nothing open, and it is not the top of the

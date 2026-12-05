@@ -9,7 +9,8 @@ import { checkNeighbors } from './neighbors.js';
 import { firstVisibleLine } from './parse.js';
 
 const TIMING = new Set(['dt', 'rate']);
-const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
+// Ops that end a timing span.
+export const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
 
 // Returns { program, errors, warnings }. program.flow is the flow analysis
 // (see flow.js), or null when the script had other errors, because flow

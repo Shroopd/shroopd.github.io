@@ -8,6 +8,12 @@ export function normalise(text) {
   return text.trim().toLowerCase();
 }
 
+// How far input is from a prompt's text, or one prompt's text from another's:
+// the edit distance between the two, both normalised.
+export function promptDistance(a, b) {
+  return levenshtein(normalise(a), normalise(b));
+}
+
 // The Levenshtein edit distance between two strings, counted in characters:
 // the fewest single-character insertions, deletions and substitutions that
 // turn one into the other.

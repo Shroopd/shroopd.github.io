@@ -37,7 +37,7 @@
 //
 // Internal to the engine: tests never look at its output.
 
-import { levenshtein, normalise } from './text.js';
+import { levenshtein, normalise, promptDistance } from './text.js';
 
 // Returns { errors, warnings }.
 export function checkNeighbors(ops, passages, flow) {
@@ -138,11 +138,11 @@ function checkTypedThrough(b, where, warnings) {
 
 function checkKeptInput(p, ops, passages, warnings) {
   const reported = new Set();
-  const targets = [[p.destination, radius(p)]];
+  const targets = [[p.destination, p.radius]];
   if (p.fallback !== undefined) targets.push([p.fallback, 0]);
   for (const [target, slack] of targets) {
     for (const q of openedBeforeWait(ops, passages, passages.get(target))) {
-      if (reported.has(q) || distance(p, q) > slack + radius(q)) continue;
+      if (reported.has(q) || promptDistance(p.text, q.text) > slack + q.radius) continue;
       reported.add(q);
       warnings.push({
         line: p.line,
@@ -181,10 +181,10 @@ function openedBeforeWait(ops, passages, start) {
 function typedThroughHits(a, b) {
   const target = [...normalise(b.text)];
   const text = normalise(a.text);
-  const last = Math.max(1, target.length - radius(b));
+  const last = Math.max(1, target.length - b.radius);
   for (let k = 1; k <= last; k++) {
     const d = levenshtein(target.slice(0, k).join(''), text);
-    if (d > radius(a)) continue;
+    if (d > a.radius) continue;
     if (k < last || d <= target.length - k) return true;
   }
   return false;
@@ -192,13 +192,5 @@ function typedThroughHits(a, b) {
 
 // Whether every input within b's radius is within a's.
 function dominates(a, b) {
-  return distance(a, b) + radius(b) <= radius(a);
-}
-
-function distance(a, b) {
-  return levenshtein(normalise(a.text), normalise(b.text));
-}
-
-function radius(prompt) {
-  return prompt.radius ?? 0;
+  return promptDistance(a.text, b.text) + b.radius <= a.radius;
 }
