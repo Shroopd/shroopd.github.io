@@ -9,6 +9,8 @@ state, parsing, rendering, tooling. Never write, suggest, or "improve" creative
 content, not even as an example. Use neutral placeholders in code, tests, and
 docs ("Room A", "item_1", "lorem ipsum").
 
+Engine: see `game/README.md` for the layout, how to run the tests (Node may not be on PATH), and the checklist for adding a tag.
+
 ## Agent skills
 
 ### Issue tracker
