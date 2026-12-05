@@ -235,3 +235,41 @@ Errors stop the game; warnings show in the developer overlay and the console.
 - The syntax sheet is approved. If tag names change later, the mechanics above do not depend on them.
 - The original plan to detect pastes for the easter egg was replaced by the fallback rule. The fallback rule depends only on distances, so it behaves the same for any multi-character input event (a paste, autocomplete, some phone keyboards).
 - Build plan (author's instructions for `/implement-spec`): each ticket's implementer runs on the model and effort in its `Model:` and `Effort:` lines. Tickets run one at a time, not in parallel. A ticket that fails is rerun one model tier up (haiku → sonnet → opus). A single code review on Opus runs over the integration branch at the end. The integration branch starts from `setup-agent-skills`, where the spec and tickets live.
+
+## Decisions Made During the Build
+
+Implementers settled these where the spec was silent or needed refining, and the orchestrator accepted them. They are deliberate; don't "fix" them without asking the author. Items marked (author to confirm) are still open.
+
+### Seam and view
+- `load()` returns `{ errors, warnings, game }`, each diagnostic `{ line, message }`, with `game` null when there are errors. Warnings are sorted by line.
+- `goTo()` with no argument restarts from the top of the script. `passages()` returns `[{ name, title }]` in script order for passage select. `goTo` of an unknown passage throws.
+- `setSpeedMultiplier(x)` scales durations: 2 is twice as long, 0.5 twice as fast. The menu labels it "Text duration ×N" with a range of 0.25 to 8. (author to confirm the direction)
+- Open and close marks last 300 ms of tick time, unscaled by the multiplier, and the page keeps one element per prompt id so they can be animated.
+- Runtime warnings accumulate, without duplicates, until `goTo` or restart.
+
+### Script and timing
+- An untimed span made only of whitespace shows instantly and is not an error. Only untimed visible text is a load error.
+- A line break counts as a timed character in the span that follows it. A tag-only line vanishes together with its line break.
+- A comment ends at its first `}`, with `\}` as the escape. Backslashes before other characters stay literal.
+- `not` is reserved and can't be a flag name. A second condition on one tag is a load error.
+- Leftover tick time carries through a commit made during the reveal. A commit triggered by input starts its destination fresh.
+- The page caps one animation frame at 100 ms, so a hidden tab can't skip past prompts.
+
+### Prompts
+- Empty input never matches or highlights, whatever the radius.
+- A prompt that opens while the input already equals it goes to its destination, not its fallback.
+- A prompt opened during a snap is checked for an exact match after the commit sequence finishes, before its destination reveals anything.
+- In `snap=marker` mode the prompt's own close tag doesn't stop the snap. A false conditional jump doesn't stop it either. A `snap=close` prompt with no close tag is not an error; it snaps to the first wait, jump or end.
+- Loop guards stop a runaway reveal (`MAX_INSTANT_STEPS`) and a runaway chain of commits (`MAX_CHAINED_COMMITS`) instead of freezing the page.
+
+### Load-time checks
+- Flow and neighbor checks run only when there are no other errors. The untimed-text check runs only once every tag parses. So some errors only appear after earlier ones are fixed.
+- Passage select counts as a way into every passage. A wait after a passage tag with no prompt opened since that tag therefore warns.
+- A truly unreachable prompt is judged across every point where it is open. It is an error only when an always-winning neighbor is open with it for certain at all of them. Otherwise it gets a warning.
+- Neighbors sharing an id are an error, downgraded to a warning when the overlap depends on a condition (for example `if flag_1` and `if not flag_1`).
+- Prompts count as neighbors only at points where time can pass.
+- The kept-input warning uses a slack of radius(P) + radius(Q) after a destination, and radius(Q) after a fallback.
+- "Checked but never set" counts only `{set}`. "Set but never checked" counts `{set}` and `{unset}`.
+
+### Other
+- The game lives in `game/` as a placeholder folder name. (author to confirm)
