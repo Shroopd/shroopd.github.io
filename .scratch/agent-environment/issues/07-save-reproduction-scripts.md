@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
@@ -12,8 +12,8 @@
 
 **Evidence:** The first attempt at the prompt-packing ticket found a hang in `analyseFlow` and was stopped before saving the script that triggered it. The resulting ticket (playtest-revisions 11) has nothing to reproduce from.
 
-- [ ] A short convention under `docs/agents/` says where reproduction and QA scripts go and that reports name them
-- [ ] The convention is reachable from the steering file by a one-line pointer
+- [x] A short convention under `docs/agents/` says where reproduction and QA scripts go and that reports name them
+- [x] The convention is reachable from the steering file by a one-line pointer
 
 ## Comments
 
@@ -35,9 +35,9 @@ Agents write throwaway scripts to reproduce bugs or check the page, and those sc
 - CLAUDE.md gets one pointer line to the doc.
 
 **Acceptance criteria:**
-- [ ] The doc exists and is under one screen
-- [ ] The scratch folder is gitignored, and a file put there does not appear in `git status`
-- [ ] CLAUDE.md gains exactly one pointer line
+- [x] The doc exists and is under one screen
+- [x] The scratch folder is gitignored, and a file put there does not appear in `git status`
+- [x] CLAUDE.md gains exactly one pointer line
 
 **Out of scope:**
 - The placeholder-script helper (ticket 08)

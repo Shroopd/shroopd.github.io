@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
@@ -12,8 +12,8 @@
 
 **Evidence:** Tag handling branches on the kind of op across five engine modules (registration, compilation, runtime, flow analysis, neighbor analysis). The Standards review flagged this as Shotgun Surgery. CLAUDE.md doesn't mention the engine, so every subagent prompt had to say where the code was.
 
-- [ ] The engine README has an "Adding a tag" checklist naming each module and what it needs
-- [ ] CLAUDE.md has one navigation line pointing at the engine README
+- [x] The engine README has an "Adding a tag" checklist naming each module and what it needs
+- [x] CLAUDE.md has one navigation line pointing at the engine README
 
 ## Comments
 
@@ -39,9 +39,9 @@ Handling a tag touches several engine modules: tag registration, parsing, compil
 - Every function that switches on op kind (find them by search; don't trust this list)
 
 **Acceptance criteria:**
-- [ ] Every engine function that branches on op or tag kind appears in the checklist (check by searching the engine for those branches)
-- [ ] CLAUDE.md gains exactly one pointer line and keeps its authorship rule unchanged
-- [ ] The README's test instructions work as written on a machine without Node on PATH
+- [x] Every engine function that branches on op or tag kind appears in the checklist (check by searching the engine for those branches)
+- [x] CLAUDE.md gains exactly one pointer line and keeps its authorship rule unchanged
+- [x] The README's test instructions work as written on a machine without Node on PATH
 
 **Out of scope:**
 - Refactoring the engine to remove the spread across modules (the Shotgun Surgery itself)

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
@@ -12,8 +12,8 @@
 
 **Evidence:** Subagents had only file and shell tools. The options menu, passage select, developer overlay, PC notice and the re-keyed prompt list (rewritten during the review fixes) were only syntax-checked. The author found issues after the build.
 
-- [ ] A checklist covers launching the preview and every user story only the page can show
-- [ ] Decide whether a future session may use a browser tool against the local preview
+- [x] A checklist covers launching the preview and every user story only the page can show
+- [x] Decide whether a future session may use a browser tool against the local preview
 
 ## Comments
 
@@ -44,11 +44,11 @@ One committed QA script drives the game page in a headless browser and checks th
 - The engine's debug readouts, where they make a page assertion simpler than reading the DOM
 
 **Acceptance criteria:**
-- [ ] One command runs the QA script against the local preview and exits 0 on the current branch
-- [ ] Breaking one covered behaviour on purpose makes it exit non-zero with a message naming the check
-- [ ] A checklist doc lists how to launch the preview and every story the script covers, plus any it cannot
-- [ ] The engine README says how to run it, including on a machine where Node is not on PATH
-- [ ] No placeholder text in the script or doc is creative content
+- [x] One command runs the QA script against the local preview and exits 0 on the current branch
+- [x] Breaking one covered behaviour on purpose makes it exit non-zero with a message naming the check
+- [x] A checklist doc lists how to launch the preview and every story the script covers, plus any it cannot
+- [x] The engine README says how to run it, including on a machine where Node is not on PATH
+- [x] No placeholder text in the script or doc is creative content
 
 **Out of scope:**
 - The shared placeholder-script helper (ticket 08); a temporary file written by the script itself is fine

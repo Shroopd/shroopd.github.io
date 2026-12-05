@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
@@ -12,9 +12,9 @@
 
 **Evidence:** The repo has no `.gitattributes`. Two implementers' edit scripts wrote CRLF into engine files, and git warned about conversion; one had to restore its working copy by hand. `git diff --check` flags trailing whitespace inside the vendored Mermaid copy.
 
-- [ ] A `.gitattributes` normalises text files to LF
-- [ ] The vendored folder is marked so diffs and whitespace checks skip it
-- [ ] Existing files are renormalised in one commit, with no content changes
+- [x] A `.gitattributes` normalises text files to LF
+- [x] The vendored folder is marked so diffs and whitespace checks skip it
+- [x] Existing files are renormalised in one commit, with no content changes
 
 ## Comments
 
@@ -32,10 +32,10 @@ The repo has no `.gitattributes`. Edit scripts that write CRLF trigger git conve
 Git stores and checks out text files with LF whatever the editor or script writes. The vendored folder is treated as generated or binary for diffs, so it never shows in `git diff --check` or in review diffs.
 
 **Acceptance criteria:**
-- [ ] A `.gitattributes` sets LF for text files and marks the vendored folder so diffs and whitespace checks skip it
-- [ ] One commit renormalises existing files; `git show --stat -w` (or an equivalent check) shows no content changes beyond line endings
-- [ ] After a fresh checkout, `git diff --check` against the previous commit reports nothing from the vendored folder
-- [ ] The engine tests still pass
+- [x] A `.gitattributes` sets LF for text files and marks the vendored folder so diffs and whitespace checks skip it
+- [x] One commit renormalises existing files; `git show --stat -w` (or an equivalent check) shows no content changes beyond line endings
+- [x] After a fresh checkout, `git diff --check` against the previous commit reports nothing from the vendored folder
+- [x] The engine tests still pass
 
 **Out of scope:**
 - Upgrading or modifying the vendored Mermaid copy
