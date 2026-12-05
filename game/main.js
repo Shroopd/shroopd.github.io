@@ -63,6 +63,8 @@ function showErrors(errors) {
 
 function run(game, loadWarnings) {
   gameEl.hidden = false;
+  // The prompt list reserves its rows once: the number is fixed at load.
+  promptListEl.style.setProperty('--prompt-rows', String(game.view().promptRows));
 
   inputEl.addEventListener('input', () => {
     game.setInput(inputEl.value);
@@ -332,6 +334,8 @@ function draw(view) {
   // prompt that just closed stays in the list with the closing class while the
   // engine lists it in justClosed. Each prompt keeps its element from draw to
   // draw, keyed by id, so a class stays on the same element and can animate.
+  // Each element sits in the grid row of its slot, so the list's order in the
+  // DOM does not matter and elements are never moved, only added and removed.
   const promptsKey = JSON.stringify([view.prompts, view.justClosed]);
   if (promptsKey !== drawnPrompts) {
     drawnPrompts = promptsKey;
@@ -347,24 +351,18 @@ function draw(view) {
       if (!el) {
         el = document.createElement('li');
         promptEls.set(p.id, el);
+        promptListEl.append(el);
       }
       const className = classes.filter(Boolean).join(' ');
       if (el.className !== className) el.className = className;
       if (el.textContent !== p.text) el.textContent = p.text;
+      el.style.gridRow = String(p.row + 1);
       return el;
     });
     for (const [id, el] of promptEls) {
-      if (!els.includes(el)) promptEls.delete(id);
-    }
-    // Moving an element can restart its animation, so elements no longer
-    // listed are removed first and then only elements out of place are moved.
-    for (const el of [...promptListEl.childNodes]) {
-      if (!els.includes(el)) el.remove();
-    }
-    let at = promptListEl.firstChild;
-    for (const el of els) {
-      if (el === at) at = at.nextSibling;
-      else promptListEl.insertBefore(el, at);
+      if (els.includes(el)) continue;
+      promptEls.delete(id);
+      el.remove();
     }
   }
 

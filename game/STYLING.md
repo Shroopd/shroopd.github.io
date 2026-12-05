@@ -14,6 +14,13 @@ Each prompt keeps one `li.prompt` element from frame to frame, keyed by its id, 
 window and can drive a CSS animation or transition. A prompt that closes keeps its element
 (now with `prompt-closing`) until the window ends.
 
+The prompt list is a grid with a fixed number of one-line rows, so prompts opening and closing
+never move the barrier or the transcript. `main.js` sets `--prompt-rows` on the list to the
+number the engine works out when the script loads, and places each `li.prompt` in the row of its
+slot with an inline `grid-row`. A prompt keeps its row while open and through its closing window,
+and no prompt moves when another closes; the order of the elements in the list means nothing.
+`--prompt-row-height` (on `.prompt-list`) is the height of one row.
+
 The scene select graph is an `svg` drawn by the vendored Mermaid copy, which puts its own styles inside the drawing, scoped by an id. A rule that changes the drawing needs `!important` to win over them.
 
 ## Classes
@@ -25,11 +32,11 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | `line` | `div` in `.prose` | One screen line of revealed text | One per line; a line ends only at a `{n}` tag, so an empty `.line` is an empty line (two `{n}` in a row) or the start of the line the reveal goes on to |
 | `input-area` | `div` in `#game` | Holds the barrier, prompt list and input row, pinned to the bottom of the window over the transcript | Always inside the game area |
 | `barrier` | `div` in `.input-area` | Separates the transcript from the prompts; empty and unstyled | Always inside the input area |
-| `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose, in the game column | Always inside the input area |
-| `prompt` | `li` in `.prompt-list` | One prompt's text | Every prompt listed, open or just closed |
+| `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose, in the game column: a grid of `--prompt-rows` fixed rows, empty or not | Always inside the input area; its height never changes during play |
+| `prompt` | `li` in `.prompt-list` | One prompt's text, on one line, in the grid row of its slot (inline `grid-row`) | Every prompt listed, open or just closed |
 | `prompt-highlighted` | `li.prompt` | A prompt whose text matches the current input | While the prompt is open and highlighted |
 | `prompt-opening` | `li.prompt` | A prompt that has just opened | For 300 ms of game clock time after it opens (`MARK_MS` in `engine/game.js`, not scaled by the speed multiplier) |
-| `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed |
+| `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed; sooner if every row is held and a prompt that opens needs its row |
 | `input-row` | `div` in `.input-area` | The input prefix and the input, in the game column | Shown while the game has not ended; hidden after an end tag |
 | `input-prefix` | `span` in `.input-row` | Hook for text before the input; empty, so it shows nothing until text is added (in the HTML or with `::before`) | Always inside the input row |
 | `input` | `input` in `.input-row` | The player's typed input box | Shown while the game has not ended; disabled after an end tag |

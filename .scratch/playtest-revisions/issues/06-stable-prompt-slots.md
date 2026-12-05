@@ -4,16 +4,16 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Model:** opus
 
 **Effort:** high
 
-- [ ] A prompt that opens takes the topmost free slot.
-- [ ] A prompt keeps its slot while open and through its closing mark. Then the slot is free, and no other prompt changes slot.
-- [ ] A later prompt can fill a freed slot.
-- [ ] The view gives each listed prompt its slot, so the rule is tested in Node through the engine seam.
-- [ ] The prompt area's height in rows is the most prompts that can ever be open at once anywhere in the script, worked out at load from the neighbor analysis. It may overestimate, but it never underestimates. The view exposes this number, and the page reserves that many rows.
-- [ ] A start fresh (restart, scene select) empties every slot.
-- [ ] Tests cover: closing a prompt leaves others in place, reuse of a freed slot, slots across closing marks, and the computed height for placeholder scripts with overlapping prompts.
+- [x] A prompt that opens takes the topmost free slot.
+- [x] A prompt keeps its slot while open and through its closing mark. Then the slot is free, and no other prompt changes slot.
+- [x] A later prompt can fill a freed slot.
+- [x] The view gives each listed prompt its slot, so the rule is tested in Node through the engine seam.
+- [x] The prompt area's height in rows is the most prompts that can ever be open at once anywhere in the script, worked out at load from the neighbor analysis. It may overestimate, but it never underestimates. The view exposes this number, and the page reserves that many rows.
+- [x] A start fresh (restart, scene select) empties every slot.
+- [x] Tests cover: closing a prompt leaves others in place, reuse of a freed slot, slots across closing marks, and the computed height for placeholder scripts with overlapping prompts.

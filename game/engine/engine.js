@@ -36,12 +36,21 @@
 //                        ends only at a {n} tag (ADR 0003), and is listed once it has
 //                        text or a {n} has ended it ([] when the transcript is empty).
 //                        prompts: open ones in opening order, each { id, text, highlighted,
-//                        justOpened }; justClosed: [{ id, text }] of prompts that have
-//                        closed, in closing order. A prompt is justOpened, or listed in
+//                        justOpened, row }; justClosed: [{ id, text, row }] of prompts that
+//                        have closed, in closing order. A prompt is justOpened, or listed in
 //                        justClosed, for 300 ms of tick time after it opens or closes
 //                        (MARK_MS in game.js; clock ms, not scaled by the multiplier),
 //                        so styling can animate the change; a prompt that opens again
-//                        leaves justClosed, and goTo drops every mark
+//                        leaves justClosed, and goTo drops every mark.
+//                        promptRows: how many rows the prompt area reserves, fixed at
+//                        load (prompt-rows.js). row: the slot a listed prompt holds,
+//                        counted from 0 at the top. A prompt that opens takes the topmost
+//                        free row and holds it while open and through its closing mark,
+//                        and no listed prompt ever changes row; one that opens again
+//                        during its own closing mark keeps its row. When every reserved
+//                        row is held, a prompt that opens takes the topmost row of a
+//                        closing prompt, which then leaves justClosed early. goTo
+//                        empties every row.
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
 //                        timing: the span being revealed, { kind: 'text' | 'pause' |

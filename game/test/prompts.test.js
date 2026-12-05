@@ -210,10 +210,10 @@ test('prompts that just closed are listed as justClosed for 300 ms of ticks, wha
   );
   assert.deepEqual(game.view().justClosed, []);
   game.tick(1000);
-  assert.deepEqual(game.view().justClosed, [{ id: 'p1', text: 'item one' }]);
+  assert.deepEqual(game.view().justClosed, [{ id: 'p1', text: 'item one', row: 0 }]);
   game.setInput('item');
   game.tick(299);
-  assert.deepEqual(game.view().justClosed, [{ id: 'p1', text: 'item one' }]);
+  assert.deepEqual(game.view().justClosed, [{ id: 'p1', text: 'item one', row: 0 }]);
   game.tick(1);
   assert.deepEqual(game.view().justClosed, []);
 });

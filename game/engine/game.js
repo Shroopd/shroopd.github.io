@@ -6,6 +6,7 @@
 
 import { SPAN_ENDERS } from './program.js';
 import { sceneGraph } from './graph.js';
+import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK_SPACE, SCREEN_LINE_END } from './parse.js';
 
@@ -37,6 +38,7 @@ export class Game {
   #open = []; // open prompts (their ops), in opening order
   #opening = new Map(); // id of a prompt that just opened -> ms of ticks since
   #closing = new Map(); // id of a prompt that just closed -> { prompt, ms of ticks since }
+  #area; // the slot each listed prompt (open or closing) holds
   #commitDepth = 0; // commits chained by prompts a snap opened
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
@@ -48,6 +50,7 @@ export class Game {
 
   constructor(program) {
     this.#program = program;
+    this.#area = new PromptArea(program.promptRows);
     for (const name of program.flags) this.#flags.set(name, false);
     this.#run();
   }
@@ -108,6 +111,7 @@ export class Game {
     this.#prose = '';
     this.#input = '';
     this.#open = [];
+    this.#area.clear();
     this.#previousDistance = new Map();
     this.#scene = null;
     this.#waiting = false;
@@ -145,10 +149,16 @@ export class Game {
         text: p.text,
         highlighted: this.#isHighlighted(p),
         justOpened: this.#opening.has(p.id),
+        row: this.#area.rowOf(p.id),
         radius: p.radius,
         distance: this.#distance(p),
       })),
-      justClosed: [...this.#closing.values()].map(({ prompt: { id, text } }) => ({ id, text })),
+      justClosed: [...this.#closing.values()].map(({ prompt: { id, text } }) => ({
+        id,
+        text,
+        row: this.#area.rowOf(id),
+      })),
+      promptRows: this.#area.rows,
       scene: this.#scene,
       ended: this.#ended,
       flags: Object.fromEntries(this.#flags),
@@ -278,6 +288,8 @@ export class Game {
   #openPrompt(op) {
     if (!this.#holds(op.condition) || this.#open.some((p) => p.id === op.id)) return false;
     this.#open.push(op);
+    const evicted = this.#area.open(op.id);
+    if (evicted !== null) this.#closing.delete(evicted);
     this.#previousDistance.set(op, this.#distance(op));
     this.#opening.set(op.id, 0);
     this.#closing.delete(op.id);
@@ -392,7 +404,10 @@ export class Game {
     }
     for (const [id, mark] of this.#closing) {
       mark.age += ms;
-      if (mark.age >= MARK_MS) this.#closing.delete(id);
+      if (mark.age >= MARK_MS) {
+        this.#closing.delete(id);
+        this.#area.free(id);
+      }
     }
   }
 
@@ -401,6 +416,7 @@ export class Game {
       this.#opening.delete(prompt.id);
       this.#closing.delete(prompt.id); // listed again, as the latest to close
       this.#closing.set(prompt.id, { prompt, age: 0 });
+      this.#area.close(prompt.id);
     }
     this.#open = this.#open.filter((p) => !test(p));
   }
