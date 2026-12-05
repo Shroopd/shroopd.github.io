@@ -12,6 +12,8 @@ const EPSILON = 1e-6;
 // Ops the reveal may pass in one go without time passing. A script that
 // loops forever in no time (a jump back with only instant text) stops here
 // instead of hanging the page.
+const SPAN_ENDERS = new Set(['dt', 'rate', 'wait', 'jump', 'end']);
+
 const MAX_INSTANT_STEPS = 100000;
 
 export class Game {
@@ -32,6 +34,7 @@ export class Game {
   #waiting = false;
   #stopped = false; // the reveal ran off the end of the script
   #ended = false;
+  #runtimeWarnings = []; // { line, message }, kept until goTo
 
   constructor(program) {
     this.#program = program;
@@ -97,6 +100,7 @@ export class Game {
     this.#waiting = false;
     this.#stopped = false;
     this.#ended = false;
+    this.#runtimeWarnings = [];
     this.#budget = 0;
     this.#goToOp(index);
     this.#run();
@@ -120,12 +124,40 @@ export class Game {
         text: p.text,
         highlighted: this.#isHighlighted(p),
         justOpened: this.#justOpened.has(p.id),
+        radius: p.radius ?? 0,
+        distance: this.#distance(p),
       })),
       justClosed: this.#justClosed.map(({ id, text }) => ({ id, text })),
       passage: this.#passage,
       ended: this.#ended,
       flags: Object.fromEntries(this.#flags),
+      timing: this.#timing(),
+      runtimeWarnings: this.#runtimeWarnings.map((w) => ({ ...w })),
     };
+  }
+
+  // The span the reveal is in the middle of, scaled by the multiplier, or null
+  // when it is not in one. Only what is left to reveal counts, up to the tag
+  // that ends the span.
+  #timing() {
+    if (this.#ended || this.#waiting || this.#stopped) return null;
+    const ops = this.#program.ops;
+    const first = ops[this.#pc];
+    if (!first) return null;
+    if ((first.kind === 'dt' || first.kind === 'rate') && first.pauseMs > 0) {
+      const left = Math.max(0, first.pauseMs - this.#budget);
+      return { kind: 'pause', remainingMs: left * this.#multiplier, remainingChars: 0 };
+    }
+    let chars = 0;
+    let ms = 0;
+    for (let i = this.#pc; i < ops.length && !SPAN_ENDERS.has(ops[i].kind); i++) {
+      if (ops[i].kind !== 'text') continue;
+      const left = [...ops[i].text].length - (i === this.#pc ? this.#offset : 0);
+      chars += left;
+      ms += left * ops[i].msPerChar;
+    }
+    if (chars === 0) return null;
+    return { kind: 'text', remainingMs: Math.max(0, ms - this.#budget) * this.#multiplier, remainingChars: chars };
   }
 
   // Advances the reveal as far as the time budget allows.
@@ -164,6 +196,9 @@ export class Game {
             this.#open.push(op);
             this.#before.set(op, this.#distance(op));
             this.#justOpened.add(op.id);
+            if (this.#input !== '' && !this.#matches(op) && this.#distance(op) <= (op.radius ?? 0)) {
+              this.#warn(op.line, `Prompt "${op.id}" opened while the input was within its radius but not exact`);
+            }
             // Typing ahead: input that already equals the prompt matches at once.
             if (this.#matches(op)) {
               this.#commit(op, op.destination);
@@ -188,6 +223,7 @@ export class Game {
           this.#pc++;
           break;
         case 'wait':
+          if (this.#open.length === 0) this.#warn(op.line, 'The reveal reached a wait with no prompts open');
           this.#waiting = true;
           break;
         case 'jump':
@@ -281,6 +317,12 @@ export class Game {
         default:
           break;
       }
+    }
+  }
+
+  #warn(line, message) {
+    if (!this.#runtimeWarnings.some((w) => w.line === line && w.message === message)) {
+      this.#runtimeWarnings.push({ line, message });
     }
   }
 

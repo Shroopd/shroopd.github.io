@@ -21,6 +21,15 @@
 //                        prompts: open ones in opening order, each { id, text, highlighted,
 //                        justOpened }; justClosed lists prompts closed since the last
 //                        tick or setInput
+//                        Developer readouts: each open prompt also has radius (0 when
+//                        none) and distance (edit distance from the normalised input).
+//                        timing: the span being revealed, { kind: 'text' | 'pause',
+//                        remainingMs, remainingChars }, scaled by the speed multiplier;
+//                        null when waiting, ended, or between spans. runtimeWarnings:
+//                        [{ line, message }] for a wait reached with no prompts open and
+//                        a prompt opened while the input was within its radius but not
+//                        exact; they accumulate, without repeats, until goTo (restart
+//                        included) clears them.
 
 import { parse } from './parse.js';
 import { compile } from './program.js';
