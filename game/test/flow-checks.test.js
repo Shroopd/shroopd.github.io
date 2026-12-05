@@ -139,3 +139,22 @@ test('warnings from different checks come in line order', () => {
     [3, /unreachable/i],
   ]);
 });
+
+test('a script with many closeothers=false prompts carried between scenes loads promptly', () => {
+  // Every scene keeps two prompts open and leads on to later scenes, so the
+  // sets of prompts left open grow with every route. The analysis must not
+  // follow each distinct set separately without bound.
+  const n = 12;
+  const lines = [];
+  for (let i = 0; i < n; i++) {
+    lines.push(`{scene s${i}}`, 'Lorem ipsum.{dt 0}');
+    lines.push(`{prompt k${i} "keep ${i}" -> s${(i + 1) % n} closeothers=false}`);
+    lines.push(`{prompt m${i} "more ${i}" -> s${(i + 3) % n} closeothers=false}`);
+    lines.push('{wait}');
+  }
+  const start = performance.now();
+  const { errors } = load(lines.join('\n'));
+  const elapsed = performance.now() - start;
+  assert.deepEqual(errors, []);
+  assert.ok(elapsed < 1000, `load took ${elapsed.toFixed(0)} ms`);
+});
