@@ -45,6 +45,34 @@
   padding: 0;
 }
 
+/* A side panel, so it never covers the prose, the prompt list or the input. */
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 18em;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.5em;
+  background: Canvas;
+  border-right: 1px solid;
+  font-size: 0.8em;
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay-heading {
+  font-size: 1em;
+}
+
+.overlay ul {
+  list-style: none;
+  padding: 0;
+}
+
 .pc-notice {
   display: none;
 }

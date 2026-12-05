@@ -16,6 +16,7 @@ const proseEl = gameEl.querySelector('.prose');
 const promptListEl = gameEl.querySelector('.prompt-list');
 const inputEl = gameEl.querySelector('.input');
 const menuEl = document.getElementById('menu');
+const overlayEl = document.getElementById('overlay');
 
 start();
 
@@ -36,7 +37,7 @@ async function start() {
     showErrors(errors);
     return;
   }
-  run(game);
+  run(game, warnings);
 }
 
 function showErrors(errors) {
@@ -50,7 +51,7 @@ function showErrors(errors) {
   section.hidden = false;
 }
 
-function run(game) {
+function run(game, loadWarnings) {
   gameEl.hidden = false;
 
   inputEl.addEventListener('input', () => {
@@ -67,6 +68,7 @@ function run(game) {
   });
   inputEl.focus();
   setUpMenu(game);
+  setUpOverlay(game, loadWarnings);
 
   let last = performance.now();
   const frame = (now) => {
@@ -74,6 +76,7 @@ function run(game) {
     last = now;
     const view = game.view();
     draw(view);
+    drawOverlay(view);
     requestAnimationFrame(frame);
   };
   draw(game.view());
@@ -123,6 +126,75 @@ function setUpMenu(game) {
     });
     item.append(button);
     list.append(item);
+  }
+}
+
+// The developer overlay is a side panel outside the game. It is off until the
+// menu's toggle turns it on, and its keystrokes stay in it.
+function setUpOverlay(game, loadWarnings) {
+  const toggle = menuEl.querySelector('#overlay-toggle');
+  for (const type of ['keydown', 'keyup', 'keypress']) {
+    overlayEl.addEventListener(type, (e) => e.stopPropagation());
+  }
+  toggle.addEventListener('change', () => {
+    overlayEl.hidden = !toggle.checked;
+    if (toggle.checked) drawOverlay(game.view());
+    inputEl.focus();
+  });
+  overlayGame = game;
+  overlayEl.querySelector('.overlay-load-warnings').replaceChildren(
+    ...listItems(loadWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
+  );
+}
+
+let overlayGame;
+let drawnOverlay = '';
+let drawnFlags = '';
+
+function listItems(lines) {
+  return (lines.length > 0 ? lines : ['None']).map((text) => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  });
+}
+
+function drawOverlay(view) {
+  if (overlayEl.hidden) return;
+  const lines = [
+    ...view.prompts.map(
+      (p) => `${p.id}: radius ${p.radius}, distance ${p.distance}${p.highlighted ? ', highlighted' : ''}`,
+    ),
+  ];
+  const t = view.timing;
+  const timing = t ? `${t.kind}, ${(t.remainingMs / 1000).toFixed(1)} s left, ${t.remainingChars} characters left` : 'None';
+  const key = JSON.stringify([lines, timing, view.runtimeWarnings]);
+  if (key !== drawnOverlay) {
+    drawnOverlay = key;
+    overlayEl.querySelector('.overlay-prompts').replaceChildren(...listItems(lines));
+    overlayEl.querySelector('.overlay-timing').textContent = timing;
+    overlayEl.querySelector('.overlay-runtime-warnings').replaceChildren(
+      ...listItems(view.runtimeWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
+    );
+  }
+  // Rebuilt only when a flag changes, so a click on a checkbox is never lost.
+  const flagsKey = JSON.stringify(view.flags);
+  if (flagsKey !== drawnFlags) {
+    drawnFlags = flagsKey;
+    overlayEl.querySelector('.overlay-flags').replaceChildren(
+      ...Object.entries(view.flags).map(([name, value]) => {
+        const li = document.createElement('li');
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = value;
+        box.addEventListener('change', () => overlayGame.setFlag(name, box.checked));
+        label.append(box, ` ${name}`);
+        li.append(label);
+        return li;
+      }),
+    );
+    if (Object.keys(view.flags).length === 0) overlayEl.querySelector('.overlay-flags').replaceChildren(...listItems([]));
   }
 }
 

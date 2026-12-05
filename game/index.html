@@ -23,10 +23,26 @@
         <input id="speed" type="range" min="0.25" max="8" step="0.25" value="1">
         <output for="speed" class="speed-value">×1</output>
       </div>
+      <div class="menu-overlay-toggle">
+        <input id="overlay-toggle" type="checkbox">
+        <label for="overlay-toggle">Developer overlay</label>
+      </div>
       <h2 class="menu-heading">Passages</h2>
       <ul class="passage-list"></ul>
     </div>
   </div>
+  <aside id="overlay" class="overlay" hidden>
+    <h2 class="overlay-heading">Prompts</h2>
+    <ul class="overlay-prompts"></ul>
+    <h2 class="overlay-heading">Timing</h2>
+    <p class="overlay-timing"></p>
+    <h2 class="overlay-heading">Flags</h2>
+    <ul class="overlay-flags"></ul>
+    <h2 class="overlay-heading">Runtime warnings</h2>
+    <ul class="overlay-runtime-warnings"></ul>
+    <h2 class="overlay-heading">Load warnings</h2>
+    <ul class="overlay-load-warnings"></ul>
+  </aside>
   <p id="pc-notice" class="pc-notice">This game is meant to be played on a PC.</p>
   <section id="errors" class="error-screen" hidden>
     <h1>Script errors</h1>
