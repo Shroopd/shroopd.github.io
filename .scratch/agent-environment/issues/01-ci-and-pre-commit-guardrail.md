@@ -15,3 +15,7 @@
 - [ ] A GitHub Actions workflow runs the engine tests on push and pull request
 - [ ] A local pre-commit hook runs the same command
 - [ ] The engine README says how to enable the hook
+
+## Comments
+
+**`/retro` on the playtest revisions build (2026-12-05).** Still no guardrail. `npm test` cannot run in this environment because Node is not on PATH, so every implementer had to be given the full path to node.exe. Two agents also hit CRLF warnings from their edit scripts (see ticket 06).

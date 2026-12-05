@@ -14,3 +14,7 @@
 
 - [ ] A checklist covers launching the preview and every user story only the page can show
 - [ ] Decide whether a future session may use a browser tool against the local preview
+
+## Comments
+
+**`/retro` on the playtest revisions build (2026-12-05).** Five implementers (terminal layout, prompt slots, prompt packing, scene graph, review fixes) each built a throwaway headless-Chrome harness over the debugging protocol against a copy of `game/`; the scene graph ticket alone used 94 tool calls. None were kept. Page-only logic, such as measuring wrapped transcript lines to give up empty prompt rows, has no repeatable check. A saved QA script would replace all of these.
