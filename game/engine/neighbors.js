@@ -21,6 +21,13 @@
 // radius of a neighbor A before B itself matches (with radius 0, B starts with
 // A). That is a warning, unless A dominates B, which is reported as above.
 //
+// A prompt P with clear=false keeps the input when it matches, so the input
+// is then within P's radius of P's text (exactly P's text after a fallback).
+// A prompt Q that P's destination (or fallback) opens before any wait, with
+// that input possibly within Q's radius, gets a warning on P: distance(P, Q)
+// <= radius(P) + radius(Q) after the destination, <= radius(Q) after the
+// fallback.
+//
 // Neighbors sharing an id are checked where the later one opens (at runtime
 // it would not open at all while the other is open): an error when the other
 // is certain to be open there, a warning when that depends on a condition.
@@ -33,7 +40,7 @@
 import { levenshtein, normalise } from './text.js';
 
 // Returns { errors, warnings }.
-export function checkNeighbors(ops, flow) {
+export function checkNeighbors(ops, passages, flow) {
   const errors = [];
   const warnings = [];
   const points = matchPoints(ops, flow);
@@ -46,6 +53,7 @@ export function checkNeighbors(ops, flow) {
     if (where.some((state) => !state.selectOnly)) where = where.filter((state) => !state.selectOnly);
     checkDominated(prompt, where, errors, warnings);
     checkTypedThrough(prompt, where, warnings);
+    if (prompt.clear === false) checkKeptInput(prompt, ops, passages, warnings);
   }
 
   return { errors, warnings };
@@ -126,6 +134,44 @@ function checkTypedThrough(b, where, warnings) {
       message: `Typing prompt "${b.id}" letter by letter comes within the radius of its neighbor "${a.id}" (line ${a.line}), which matches first`,
     });
   }
+}
+
+function checkKeptInput(p, ops, passages, warnings) {
+  const reported = new Set();
+  const targets = [[p.destination, radius(p)]];
+  if (p.fallback !== undefined) targets.push([p.fallback, 0]);
+  for (const [target, slack] of targets) {
+    for (const q of openedBeforeWait(ops, passages, passages.get(target))) {
+      if (reported.has(q) || distance(p, q) > slack + radius(q)) continue;
+      reported.add(q);
+      warnings.push({
+        line: p.line,
+        message: `Prompt "${p.id}" keeps the input, which may already be within the radius of prompt "${q.id}" (line ${q.line}) when it opens`,
+      });
+    }
+  }
+}
+
+// The prompt ops the reveal can reach from op `start` before a wait or end,
+// following fall-through and jumps (both ways for a conditional one).
+function openedBeforeWait(ops, passages, start) {
+  const seen = new Set();
+  const opened = [];
+  const work = [start];
+  while (work.length > 0) {
+    const i = work.pop();
+    if (i >= ops.length || seen.has(i)) continue;
+    seen.add(i);
+    const op = ops[i];
+    if (op.kind === 'wait' || op.kind === 'end') continue;
+    if (op.kind === 'prompt') opened.push(op);
+    if (op.kind === 'jump') {
+      work.push(passages.get(op.target));
+      if (!op.condition) continue;
+    }
+    work.push(i + 1);
+  }
+  return opened;
 }
 
 // Whether typing b's text letter by letter makes a match a before b matches.

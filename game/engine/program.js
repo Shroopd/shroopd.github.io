@@ -68,7 +68,7 @@ export function compile(ops, { checkUntimed = true } = {}) {
     errors.push(...analysis.errors);
     warnings.push(...analysis.warnings);
     flow = analysis.flow;
-    const neighbors = checkNeighbors(ops, flow);
+    const neighbors = checkNeighbors(ops, passages, flow);
     errors.push(...neighbors.errors);
     warnings.push(...neighbors.warnings);
   }

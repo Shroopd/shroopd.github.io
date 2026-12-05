@@ -153,3 +153,47 @@ test('a prompt already reported as unreachable is not also reported for typing s
     [2, /p2.*shadowed.*p1/i],
   ]);
 });
+
+test('a prompt that keeps the input warns when its destination opens a prompt within the sum of their radii', () => {
+  assertWarnings(
+    [
+      '{passage a}{prompt p1 "item one" -> b radius=2 clear=false}Lorem.{dt 1}{wait}',
+      '{passage b}Ipsum.{dt 1}{jump c}',
+      '{passage c}{prompt p2 "item two" -> a radius=1}Dolor.{dt 1}{wait}',
+    ].join('\n'),
+    [[1, /p1.*keeps the input.*p2.*line 3/i]],
+  );
+});
+
+test('kept input is fine when the next prompt is farther than the sum of the radii, or the input is cleared', () => {
+  assertWarnings(
+    '{passage a}{prompt p1 "item one" -> b radius=1 clear=false}Lorem.{dt 1}{wait}{passage b}{prompt p2 "item two" -> a radius=1}Ipsum.{dt 1}{wait}',
+    [],
+  );
+  assertWarnings(
+    '{passage a}{prompt p1 "item one" -> b radius=2}Lorem.{dt 1}{wait}{passage b}{prompt p2 "item two" -> a radius=1}Ipsum.{dt 1}{wait}',
+    [],
+  );
+});
+
+test('kept input only concerns prompts the destination opens before a wait', () => {
+  assertWarnings(
+    [
+      '{passage a}{prompt p1 "item one" -> b radius=2 clear=false}Lorem.{dt 1}{wait}',
+      '{passage b}{prompt p2 "lorem ipsum" -> c}Ipsum.{dt 1}{wait}',
+      '{passage c}{prompt p3 "item two" -> a radius=1}Dolor.{dt 1}{wait}',
+    ].join('\n'),
+    [],
+  );
+});
+
+test('after a fallback the kept input is the exact text, so only the next prompt\'s radius counts', () => {
+  assertWarnings(
+    [
+      '{passage a}{prompt p1 "item one" -> c radius=2 fallback=b clear=false}Lorem.{dt 1}{wait}',
+      '{passage b}{prompt p2 "itam one" -> a radius=1}{prompt p3 "item two" -> a radius=2}Ipsum.{dt 1}{wait}',
+      '{passage c}Dolor.{dt 1}{end}',
+    ].join('\n'),
+    [[1, /p1.*keeps the input.*p2/i]],
+  );
+});
