@@ -2,7 +2,10 @@
 //
 //   load(scriptText) -> { errors, warnings, game }
 //     errors and warnings are lists of { line, message }. game is null when
-//     there are errors.
+//     there are errors. The flow checks (flow.js) and neighbor checks
+//     (neighbors.js) run only when the script has no other errors, and the
+//     untimed-text check only when every tag parses, so some errors and
+//     warnings appear only after earlier errors are fixed.
 //
 //   game.setInput(text)  the full current contents of the input box; each
 //                        call is one input event
