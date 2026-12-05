@@ -1,0 +1,223 @@
+// Load-time flow analysis: follows the reveal through the whole script without
+// playing it, treating every condition as possibly true and possibly false, and
+// reports dead ends and leftovers.
+//
+// It is an abstract interpretation over ops. The reveal can start at the top of
+// the script, at any passage tag (passage select, or a prompt destination with
+// closeothers on, both of which start with no prompts open), or at the
+// destination or fallback of a prompt with closeothers=false, which carries the
+// prompts it leaves open. Each such start is a *source*, identified by where it
+// starts and the prompts open there, so there are finitely many.
+//
+// From each source the analysis follows the flow: fall-through (past passage
+// tags too), unconditional jumps, both branches of a conditional jump, and it
+// stops at a wait (which goes on only through prompt destinations, that is
+// through other sources) or an end. Within one source every branch comes from
+// a condition, so the branches are joined into one state per point:
+//
+//   open     prompt ops that may be open there (on some branch)
+//   certain  prompt ops open there on every branch: their presence does not
+//            depend on a condition
+//   mayBeEmpty  whether some branch may have no prompt open there
+//
+// Different sources are kept apart, because the player's choices (and passage
+// select) are not conditions. A prompt's presence at a point depends on a
+// condition unless some source has it `certain` there; two prompts are open
+// together without depending on a condition when one source has both certain.
+//
+// States only grow towards "less known" (open grows, certain shrinks), so each
+// source reaches a fixed point and loops terminate.
+//
+// Internal to the engine: tests never look at analysis output.
+
+import { firstVisibleLine } from './parse.js';
+
+// Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
+// source whose reveal can reach op `index` (index ops.length being the end of
+// the script), { open, certain, mayBeEmpty } with open and certain as Sets of
+// prompt ops. `flow.reached(index)` says whether any source reaches it.
+export function analyseFlow(ops, passages) {
+  const atPoint = Array.from({ length: ops.length + 1 }, () => []);
+  const seen = new Set();
+  const queue = [];
+  const addSource = (at, state) => {
+    const key = `${at}|${keyOf(state)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    queue.push([at, state]);
+  };
+
+  addSource(0, NOTHING_OPEN);
+  ops.forEach((op, i) => {
+    if (op.kind === 'passage') addSource(i, NOTHING_OPEN);
+  });
+
+  while (queue.length > 0) {
+    const [start, init] = queue.shift();
+    for (const [i, state] of follow(ops, passages, start, init)) {
+      atPoint[i].push(state);
+      for (const p of state.open) {
+        const prompt = ops[p];
+        if (prompt.closeothers !== false) continue; // its destination starts with nothing open
+        const kept = keptAfterCommit(ops, i, state, prompt);
+        for (const target of [prompt.destination, prompt.fallback]) {
+          if (target !== undefined) addSource(passages.get(target), kept);
+        }
+      }
+    }
+  }
+
+  const errors = [];
+  const warnings = [];
+
+  if (atPoint[ops.length].length > 0) {
+    errors.push({
+      line: ops.length > 0 ? lastLine(ops[ops.length - 1]) : 1,
+      message: 'The reveal can run off the end of the script: end every route with {wait}, {jump} or {end}',
+    });
+  }
+
+  ops.forEach((op, i) => {
+    if (op.kind === 'wait' && atPoint[i].some((s) => s.mayBeEmpty)) {
+      warnings.push({ line: op.line, message: 'This wait may be reached with no prompts open, and would be stuck' });
+    }
+  });
+
+  // Each stretch of ops no source reaches, reported once if it holds text.
+  let stretch = [];
+  for (let i = 0; i <= ops.length; i++) {
+    if (i < ops.length && atPoint[i].length === 0) {
+      if (ops[i].kind === 'text') stretch.push(ops[i]);
+      continue;
+    }
+    const line = firstVisibleLine(stretch);
+    if (line !== null) {
+      warnings.push({ line, message: 'Unreachable text: no route reaches it (add a passage tag before it?)' });
+    }
+    stretch = [];
+  }
+
+  const flow = {
+    reached: (i) => atPoint[i].length > 0,
+    states: (i) =>
+      atPoint[i].map((s) => ({
+        open: new Set([...s.open].map((p) => ops[p])),
+        certain: new Set([...s.certain].map((p) => ops[p])),
+        mayBeEmpty: s.mayBeEmpty,
+      })),
+  };
+  return { errors, warnings, flow };
+}
+
+// A state of the analysis. open and certain hold indices of prompt ops.
+const NOTHING_OPEN = { open: new Set(), certain: new Set(), mayBeEmpty: true };
+
+// Follows the flow from one source to a fixed point. Returns a Map from op
+// index to the state just before that op.
+function follow(ops, passages, start, init) {
+  const states = new Map();
+  const work = [[start, init]];
+  while (work.length > 0) {
+    const [i, incoming] = work.pop();
+    const old = states.get(i);
+    const state = old ? join(old, incoming) : incoming;
+    if (old && sameState(old, state)) continue;
+    states.set(i, state);
+    for (const next of successors(ops, passages, i, state)) work.push(next);
+  }
+  return states;
+}
+
+// Where the reveal can go from op i, as [index, state] pairs.
+function successors(ops, passages, i, state) {
+  if (i >= ops.length) return [];
+  const op = ops[i];
+  switch (op.kind) {
+    case 'wait':
+    case 'end':
+      return [];
+    case 'jump': {
+      const target = [passages.get(op.target), state];
+      return op.condition ? [target, [i + 1, state]] : [target];
+    }
+    default:
+      return [[i + 1, apply(ops, i, state)]];
+  }
+}
+
+// The effect of op i on which prompts are open. Only prompt and close tags
+// change it.
+function apply(ops, i, state) {
+  const op = ops[i];
+  if (op.kind === 'prompt') {
+    const others = [...state.open].filter((p) => p !== i && ops[p].id === op.id);
+    // A prompt is not opened while one with its id is open.
+    if (others.some((p) => state.certain.has(p))) return state;
+    const open = new Set(state.open).add(i);
+    const certain = new Set(state.certain);
+    if (!op.condition && others.length === 0) certain.add(i);
+    return { open, certain, mayBeEmpty: op.condition ? state.mayBeEmpty : false };
+  }
+  if (op.kind === 'close') return closeId(ops, state, op.id);
+  return state;
+}
+
+function closeId(ops, state, id) {
+  const open = new Set([...state.open].filter((p) => ops[p].id !== id));
+  if (open.size === state.open.size) return state;
+  const certain = new Set([...state.certain].filter((p) => ops[p].id !== id));
+  return { open, certain, mayBeEmpty: state.mayBeEmpty || certain.size === 0 };
+}
+
+// The prompts still open when a prompt with closeothers=false commits at
+// point i: its snap (if any) runs first, then it closes.
+function keptAfterCommit(ops, i, state, prompt) {
+  const snapped = prompt.snap ? snapFrom(ops, i, state, prompt) : state;
+  return closeId(ops, snapped, prompt.id);
+}
+
+// The open prompts after a snap from point i: the snap reveals forward,
+// opening and closing prompts, until the prompt's own close tag or snap-stop,
+// or a wait, end or jump that is taken.
+function snapFrom(ops, i, state, prompt) {
+  const ends = [];
+  for (; i < ops.length; i++) {
+    const op = ops[i];
+    if (op.kind === 'wait' || op.kind === 'end') break;
+    if (op.kind === 'close' && prompt.snap === 'close' && op.id === prompt.id) break;
+    if (op.kind === 'snapstop' && prompt.snap === 'marker' && op.id === prompt.id) break;
+    if (op.kind === 'jump') {
+      if (!op.condition) break;
+      ends.push(state);
+      continue;
+    }
+    state = apply(ops, i, state);
+  }
+  ends.push(state);
+  return ends.reduce(join);
+}
+
+function join(a, b) {
+  return {
+    open: new Set([...a.open, ...b.open]),
+    certain: new Set([...a.certain].filter((p) => b.certain.has(p))),
+    mayBeEmpty: a.mayBeEmpty || b.mayBeEmpty,
+  };
+}
+
+// Whether a joined state is unchanged. Joining only adds to open, removes
+// from certain and turns mayBeEmpty on, so sizes tell.
+function sameState(a, b) {
+  return a.open.size === b.open.size && a.certain.size === b.certain.size && a.mayBeEmpty === b.mayBeEmpty;
+}
+
+function keyOf(state) {
+  const sorted = (set) => [...set].sort((x, y) => x - y).join(',');
+  return `${sorted(state.open)}/${sorted(state.certain)}/${state.mayBeEmpty}`;
+}
+
+// The line an op ends on.
+function lastLine(op) {
+  if (op.kind !== 'text') return op.line;
+  return op.marks[op.marks.length - 1].line;
+}

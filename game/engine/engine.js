@@ -32,7 +32,7 @@ export function load(scriptText) {
   // only be a follow-on error until the parse errors are fixed.
   const compiled = compile(parsed.ops, { checkUntimed: parsed.errors.length === 0 });
   const errors = [...parsed.errors, ...compiled.errors].sort((a, b) => a.line - b.line);
-  const warnings = [];
+  const warnings = [...compiled.warnings].sort((a, b) => a.line - b.line);
   const game = errors.length === 0 ? new Game(compiled.program) : null;
   return { errors, warnings, game };
 }

@@ -187,3 +187,16 @@ function tokenize(body) {
   }
   return tokens;
 }
+
+// The line of the first character in a list of text ops that is not
+// whitespace, or null when they hold only whitespace.
+export function firstVisibleLine(span) {
+  for (const t of span) {
+    const at = t.text.search(/\S/);
+    if (at === -1) continue;
+    let line = t.line;
+    for (const mark of t.marks) if (mark.at <= at) line = mark.line;
+    return line;
+  }
+  return null;
+}
