@@ -15,6 +15,9 @@ const EPSILON = 1e-6;
 // instead of hanging the page.
 const MAX_INSTANT_STEPS = 100000;
 
+// Commits one input may chain through prompts that snaps open (see #commit).
+const MAX_CHAINED_COMMITS = 1000;
+
 export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
@@ -26,6 +29,7 @@ export class Game {
   #open = []; // open prompts (their ops), in opening order
   #justOpened = new Set(); // ids opened since the last tick or input
   #justClosed = []; // prompts closed since the last tick or input
+  #commitDepth = 0; // commits chained by prompts a snap opened
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #passage = null;
@@ -272,22 +276,41 @@ export class Game {
   // its fallback). The caller then runs the reveal on from there. A script
   // whose prompts keep matching the kept input in no time loops in #run, and
   // MAX_INSTANT_STEPS stops it.
+  //
+  // Prompts the snap opened and the commit left open get the check made as a
+  // prompt opens only now, against the input the commit left: one that equals
+  // it matches at once, before the reveal moves on from the destination.
   #commit(prompt, destination) {
-    this.#snap(prompt);
+    // Snapped prompts that keep opening each other on the kept input chain
+    // commits here; stop the reveal rather than overflow the stack.
+    if (this.#commitDepth > MAX_CHAINED_COMMITS) {
+      this.#stopped = true;
+      return;
+    }
+    const opened = [];
+    this.#snap(prompt, opened);
     if (prompt.clear !== false) this.#input = '';
     const others = prompt.closeothers !== false;
     this.#closePrompts((p) => p === prompt || others);
     this.#rememberDistances();
     this.#waiting = false;
     this.#goToOp(this.#program.passages.get(destination));
+    this.#commitDepth++;
+    try {
+      for (const op of opened) {
+        if (this.#open.includes(op) && this.#matchOnOpen(op)) return;
+      }
+    } finally {
+      this.#commitDepth--;
+    }
   }
 
   // Reveals forward instantly from where the reveal is, following normal flow,
   // until the matched prompt's snap target (its close tag, or its snap-stop)
   // or the first wait, jump or end. Timing tags are ignored; flags, clear and
   // prompt opens and closes take effect. Opened prompts are not matched
-  // against the input here: the commit that follows closes or keeps them.
-  #snap(prompt) {
+  // against the input here but added to `opened`, for the commit to check.
+  #snap(prompt, opened) {
     if (!prompt.snap) return;
     const ops = this.#program.ops;
     for (; this.#pc < ops.length; this.#pc++) {
@@ -298,7 +321,7 @@ export class Game {
           this.#offset = 0;
           break;
         case 'prompt':
-          this.#openPrompt(op);
+          if (this.#openPrompt(op)) opened.push(op);
           break;
         case 'close':
           if (prompt.snap === 'close' && op.id === prompt.id) return;

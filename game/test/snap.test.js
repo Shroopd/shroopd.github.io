@@ -138,15 +138,60 @@ test('the snap runs before the input is cleared: clear=false keeps the input, cl
   assert.equal(clearing.view().input, '');
 });
 
-test('a prompt opened in the snapped stretch does not match the kept input there', () => {
+test('a prompt opened in the snapped stretch matches the kept input once the commit is done, not during the snap', () => {
   const game = play(
     '{passage a}{prompt p1 "item one" -> z snap=close clear=false closeothers=false}Lorem.{dt 10}' +
-      '{prompt p2 "item one" -> y}Ipsum.{dt 10}{close p1}{wait}{passage y}Never.{dt 0}{wait}{passage z}Sit.{dt 0}{wait}',
+      '{prompt p2 "item one" -> y}Ipsum.{dt 10}{close p1}{wait}{passage y}Dolor.{dt 0}{wait}{passage z}Sit.{dt 0}{wait}',
   );
   game.setInput('item one');
-  assert.equal(game.view().prose, 'Lorem.Ipsum.Sit.');
-  assert.equal(game.view().passage, 'z');
-  assert.deepEqual(promptIds(game), ['p2']);
+  assert.equal(game.view().prose, 'Lorem.Ipsum.Dolor.');
+  assert.equal(game.view().passage, 'y');
+  assert.deepEqual(promptIds(game), []);
+});
+
+test('a prompt opened in the snapped stretch that exactly equals a near kept input matches', () => {
+  const game = play(
+    '{passage a}{prompt p "aax" -> b radius=1 clear=false closeothers=false snap=marker}Lorem.{dt 10}' +
+      '{prompt q "aa" -> c}{snapstop p}{close p}Ipsum.{dt 10}{wait}' +
+      '{passage b}Dolor.{dt 10}{wait}{passage c}Sit.{dt 0}{end}',
+  );
+  game.setInput('aa');
+  assert.equal(game.view().passage, 'c');
+  assert.equal(game.view().prose, 'Lorem.Sit.');
+  assert.equal(game.view().ended, true);
+});
+
+test('a prompt opened in the snapped stretch does not match input that the commit clears', () => {
+  const game = play(
+    '{passage a}{prompt p "aax" -> b radius=1 closeothers=false snap=marker}Lorem.{dt 10}' +
+      '{prompt q "aa" -> c}{snapstop p}{close p}Ipsum.{dt 10}{wait}' +
+      '{passage b}Dolor.{dt 10}{wait}{passage c}Sit.{dt 0}{end}',
+  );
+  game.setInput('aa');
+  assert.equal(game.view().passage, 'b');
+  assert.deepEqual(promptIds(game), ['q']);
+});
+
+test('a prompt opened in the snapped stretch within the radius of the kept input but not exact gets a runtime warning', () => {
+  const game = play(
+    '{passage a}{prompt p "aax" -> b radius=1 clear=false closeothers=false snap=marker}Lorem.{dt 10}' +
+      '{prompt q "ab" -> c radius=1}{snapstop p}{close p}Ipsum.{dt 10}{wait}' +
+      '{passage b}Dolor.{dt 10}{wait}{passage c}Sit.{dt 0}{end}',
+  );
+  game.setInput('aa');
+  assert.equal(game.view().passage, 'b');
+  assert.deepEqual(game.view().runtimeWarnings.map((w) => w.message), [
+    'Prompt "q" opened while the input was within its radius but not exact',
+  ]);
+});
+
+test('snapped prompts that keep opening each other on the kept input are stopped by the runaway guard', () => {
+  const game = play(
+    '{passage a}{prompt p "aa" -> a clear=false closeothers=false snap=marker}Lorem.{dt 1}' +
+      '{prompt q "aa" -> a radius=1 clear=false closeothers=false snap=marker}{snapstop p}{snapstop q}{close p}{close q}{wait}',
+  );
+  game.setInput('aa');
+  assert.ok(game.view().prose.length > 0);
 });
 
 test('a snap works on a match made by typing ahead as a prompt opens', () => {
