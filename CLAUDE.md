@@ -22,3 +22,7 @@ Default five labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Reproduction scripts
+
+Save every reproduction or QA script in `.repro/` and name it in your report. See `docs/agents/repro-scripts.md`.
