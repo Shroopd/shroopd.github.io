@@ -3,8 +3,16 @@
 // rules live in the engine.
 
 import { load } from './engine/engine.js';
+import { mermaidGraph } from './mermaid-graph.js';
 
 const SCRIPT_URL = 'script.txt';
+
+// The label of the scene select box for the top of the script.
+const START_LABEL = '(start)';
+
+// The vendored Mermaid copy (see vendor/mermaid/README.md). Loaded only when
+// scene select first opens.
+const MERMAID_URL = 'vendor/mermaid/mermaid.min.js';
 
 // Longest stretch of time one animation frame may advance the game. When the
 // tab is hidden, frames stop; this keeps the game from leaping ahead when the
@@ -18,6 +26,7 @@ const inputRowEl = gameEl.querySelector('.input-row');
 const inputEl = gameEl.querySelector('.input');
 const menuEl = document.getElementById('menu');
 const debugPanelEl = document.getElementById('debug-panel');
+const sceneSelectEl = document.getElementById('scene-select');
 
 start();
 
@@ -72,13 +81,15 @@ function run(game, loadWarnings) {
     const { scrollTop, clientHeight, scrollHeight } = document.documentElement;
     followNewest = scrollTop + clientHeight >= scrollHeight - 2;
   });
-  // Clicking anywhere but the menu returns focus to the input.
+  // Clicking anywhere but the menu, debug panel or scene select returns focus
+  // to the input.
   document.addEventListener('click', (e) => {
-    if (!menuEl.contains(e.target) && !debugPanelEl.contains(e.target)) inputEl.focus();
+    if (![menuEl, debugPanelEl, sceneSelectEl].some((el) => el.contains(e.target))) inputEl.focus();
   });
   inputEl.focus();
   setUpMenu(game);
   setUpDebugPanel(game, loadWarnings);
+  setUpSceneSelect(game);
 
   let last = performance.now();
   const frame = (now) => {
@@ -122,6 +133,85 @@ function setUpMenu(game) {
     game.setSpeedMultiplier(x);
     speedValue.textContent = `×${x}`;
   });
+}
+
+// Scene select is a modal dialog over the game, showing the engine's scene
+// graph drawn by Mermaid. The graph is rebuilt from the script each time it
+// opens. Escape (the dialog's own cancel) or the close button closes it,
+// closing returns focus to the input, and its keystrokes stay in it.
+function setUpSceneSelect(game) {
+  const graphEl = sceneSelectEl.querySelector('.scene-select-graph');
+  for (const type of ['keydown', 'keyup', 'keypress']) {
+    sceneSelectEl.addEventListener(type, (e) => e.stopPropagation());
+  }
+  menuEl.querySelector('.menu-scene-select').addEventListener('click', () => {
+    sceneSelectEl.showModal();
+    drawSceneGraph(game, graphEl);
+  });
+  sceneSelectEl.querySelector('.scene-select-close').addEventListener('click', () => sceneSelectEl.close());
+  sceneSelectEl.addEventListener('close', () => inputEl.focus());
+}
+
+let mermaidLoading;
+
+// Loads the vendored Mermaid copy once, by script tag (it sets window.mermaid).
+function loadMermaid() {
+  mermaidLoading ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = MERMAID_URL;
+    script.addEventListener('load', () => {
+      // The dark theme, so the graph's lines show on the dark foundation.
+      window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'dark' });
+      resolve(window.mermaid);
+    });
+    script.addEventListener('error', () => {
+      mermaidLoading = undefined; // try again next time
+      reject(new Error(`could not load ${MERMAID_URL}`));
+    });
+    document.head.append(script);
+  });
+  return mermaidLoading;
+}
+
+let sceneGraphRenders = 0;
+
+async function drawSceneGraph(game, graphEl) {
+  const render = ++sceneGraphRenders;
+  const current = game.view().scene; // null before the first scene tag: the start box
+  const { text, nodes } = mermaidGraph(game.graph(), START_LABEL);
+  graphEl.textContent = 'Loading…';
+  let svg;
+  try {
+    const mermaid = await loadMermaid();
+    ({ svg } = await mermaid.render(`scene-graph-${render}`, text));
+  } catch (e) {
+    if (render === sceneGraphRenders) graphEl.textContent = `Could not draw the graph: ${e.message}`;
+    return;
+  }
+  if (render !== sceneGraphRenders || !sceneSelectEl.open) return;
+  graphEl.innerHTML = svg;
+  // Mermaid gives each box an element id ending in -flowchart-<box id>-<n>.
+  const sceneOf = new Map(nodes.map((n) => [n.id, n.scene]));
+  for (const el of graphEl.querySelectorAll('g.node')) {
+    const id = /-flowchart-(n\d+)-\d+$/.exec(el.id)?.[1];
+    if (!sceneOf.has(id)) continue;
+    const scene = sceneOf.get(id);
+    if (scene === current) el.classList.add('scene-graph-current');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    const choose = () => {
+      game.goTo(scene ?? undefined);
+      draw(game.view());
+      sceneSelectEl.close();
+    };
+    el.addEventListener('click', choose);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        choose();
+      }
+    });
+  }
 }
 
 // The debug panel is a side panel outside the game. It is off until the

@@ -14,6 +14,8 @@ Each prompt keeps one `li.prompt` element from frame to frame, keyed by its id, 
 window and can drive a CSS animation or transition. A prompt that closes keeps its element
 (now with `prompt-closing`) until the window ends.
 
+The scene select graph is an `svg` drawn by the vendored Mermaid copy, which puts its own styles inside the drawing, scoped by an id. A rule that changes the drawing needs `!important` to win over them.
+
 ## Classes
 
 | Class | Element | What it marks | When it applies |
@@ -35,6 +37,7 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 | `menu-toggle` | `button` in `.menu` | Opens and closes the options panel | Always inside the menu |
 | `menu-panel` | `div#menu-panel` | The options panel body | Shown only while expanded via `.menu-toggle` |
 | `menu-restart` | `button` in `.menu-panel` | Restarts the game at the top of the script | Always inside the options panel |
+| `menu-scene-select` | `button` in `.menu-panel` | Opens the scene select dialog | Always inside the options panel |
 | `menu-speed` | `div` in `.menu-panel` | Wrapper for the text duration control | Always inside the options panel |
 | `speed-value` | `output` in `.menu-speed` | Current multiplier shown beside the slider | Always inside the text duration control |
 | `menu-debug-panel-toggle` | `div` in `.menu-panel` | Wrapper for the debug panel checkbox | Always inside the options panel |
@@ -47,6 +50,11 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 | `debug-panel-flags` | `ul` in `.debug-panel` | Flags, each with a checkbox | Inside the debug-panel; shows "None" when there are no flags |
 | `debug-panel-runtime-warnings` | `ul` in `.debug-panel` | Warnings raised while playing | Inside the debug-panel; shows "None" when empty |
 | `debug-panel-load-warnings` | `ul` in `.debug-panel` | Warnings from loading the script | Inside the debug-panel; shows "None" when empty |
+| `scene-select` | `dialog#scene-select` | The scene select dialog, over the game | Open (modal) from the menu's Scene select button until Escape, the close button or a choice closes it |
+| `scene-select-close` | `button` in `.scene-select` | Closes the scene select dialog | Always inside the dialog |
+| `scene-select-graph` | `div` in `.scene-select` | Holds the graph Mermaid draws (an `svg`); shows a short message while Mermaid loads or if it fails | Always inside the dialog; redrawn each time the dialog opens |
+| `node` | `g` in the graph `svg` | One box: a scene, or the start box for the top of the script. Set by Mermaid, which also adds its own classes and styles inside the drawing | One per box; clicking it (or Enter or Space on it) starts fresh there |
+| `scene-graph-current` | `g.node` | The box of the scene the player was in when the dialog opened (the start box before the first scene) | One box per drawing |
 | `pc-notice` | `p#pc-notice` | Notice that the game is meant for a PC, over the top of the window | Shown only on touch or narrow screens (`pointer: coarse` or width up to 40em) |
 | `error-screen` | `section#errors` | Replaces the game when the script has errors | Shown only when loading produced errors |
 | `error-list` | `ul` in `.error-screen` | Each load error, with its line and message | One item per error, inside the error screen |
@@ -61,5 +69,6 @@ window and can drive a CSS animation or transition. A prompt that closes keeps i
 | `speed` | `input type="range"` | Text duration slider | Inside the options panel; its label is `for="speed"` |
 | `debug-panel-toggle` | `input type="checkbox"` | debug panel checkbox | Inside the options panel; its label is `for="debug-panel-toggle"` |
 | `debug-panel` | `aside` | The debug panel (also `.debug-panel`) | As `.debug-panel` |
+| `scene-select` | `dialog` | The scene select dialog (also `.scene-select`); target of the button's `aria-controls` | As `.scene-select` |
 | `errors` | `section` | The error screen (also `.error-screen`) | As `.error-screen` |
 | `pc-notice` | `p` | The PC notice (also `.pc-notice`) | As `.pc-notice` |

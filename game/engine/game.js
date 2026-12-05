@@ -5,6 +5,7 @@
 // methods of Game listed there.
 
 import { SPAN_ENDERS } from './program.js';
+import { sceneGraph } from './graph.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK_SPACE, SCREEN_LINE_END } from './parse.js';
 
@@ -127,6 +128,11 @@ export class Game {
       .filter((op) => op.kind === 'scene')
       .map((op) => ({ name: op.name, title: op.title || op.name }))
       .filter((s) => s.name.toLowerCase().includes(q) || s.title.toLowerCase().includes(q));
+  }
+
+  // The script as a graph of scenes, for scene select (see engine.js).
+  graph() {
+    return sceneGraph(this.#program.ops);
   }
 
   view() {

@@ -169,6 +169,31 @@ body {
   padding: 0;
 }
 
+.scene-select {
+  width: 90vw;
+  height: 90vh;
+  box-sizing: border-box;
+  padding: 0.5em;
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid;
+}
+
+.scene-select-graph {
+  overflow: auto;
+}
+
+.scene-select-graph .node {
+  cursor: pointer;
+}
+
+/* The current scene's box gets a thicker outline. Mermaid puts its own
+   styles inside its drawing, scoped by id, so overriding them needs
+   !important. */
+.scene-graph-current > rect {
+  stroke-width: 4px !important;
+}
+
 /* Over the top of the window, since the game fills it. */
 .pc-notice {
   display: none;
