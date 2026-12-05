@@ -3,6 +3,11 @@
 Every class and id that `index.html` and `main.js` apply. Stylesheet: `style.css`.
 No element is styled by id; ids are listed for reference only.
 
+Each prompt keeps one `li.prompt` element from frame to frame, keyed by its id, so the
+`prompt-opening` and `prompt-closing` classes stay on the same element for their whole
+window and can drive a CSS animation or transition. A prompt that closes keeps its element
+(now with `prompt-closing`) until the window ends.
+
 ## Classes
 
 | Class | Element | What it marks | When it applies |
@@ -13,8 +18,8 @@ No element is styled by id; ids are listed for reference only.
 | `prompt-list` | `ul` in `#game` | The list of prompts, apart from the prose | Always inside the game area |
 | `prompt` | `li` in `.prompt-list` | One prompt's text | Every prompt listed, open or just closed |
 | `prompt-highlighted` | `li.prompt` | A prompt whose text matches the current input | While the prompt is open and highlighted |
-| `prompt-opening` | `li.prompt` | A prompt opening in this frame | Only in the frame it opens |
-| `prompt-closing` | `li.prompt` | A prompt that has just closed | Only in the one draw after it closes, then removed |
+| `prompt-opening` | `li.prompt` | A prompt that has just opened | For 300 ms of game clock time after it opens (`MARK_MS` in `engine/game.js`, not scaled by the speed multiplier) |
+| `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed |
 | `input` | `input` in `#game` | The player's typed input box | Shown while the game has not ended; disabled after an end tag |
 | `menu` | `div#menu` | The options area, top right | Shown once the page has loaded |
 | `menu-toggle` | `button` in `.menu` | Opens and closes the options panel | Always inside the menu |

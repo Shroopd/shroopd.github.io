@@ -200,6 +200,7 @@ function drawOverlay(view) {
 
 let drawnProse = '';
 let drawnPrompts = '';
+const promptEls = new Map(); // prompt id -> its li, kept across draws
 
 function draw(view) {
   if (view.prose !== drawnProse) {
@@ -215,22 +216,43 @@ function draw(view) {
   }
 
   // Highlighting and the opening and closing marks are CSS classes only; a
-  // prompt that just closed stays in the list for one draw with the closing class.
+  // prompt that just closed stays in the list with the closing class while the
+  // engine lists it in justClosed. Each prompt keeps its element from draw to
+  // draw, keyed by id, so a class stays on the same element and can animate.
   const promptsKey = JSON.stringify([view.prompts, view.justClosed]);
   if (promptsKey !== drawnPrompts) {
     drawnPrompts = promptsKey;
-    const item = (p, classes) => {
-      const el = document.createElement('li');
-      el.className = ['prompt', ...classes].join(' ');
-      el.textContent = p.text;
+    const items = [
+      ...view.prompts.map((p) => [
+        p,
+        ['prompt', p.highlighted && 'prompt-highlighted', p.justOpened && 'prompt-opening'],
+      ]),
+      ...view.justClosed.map((p) => [p, ['prompt', 'prompt-closing']]),
+    ];
+    const els = items.map(([p, classes]) => {
+      let el = promptEls.get(p.id);
+      if (!el) {
+        el = document.createElement('li');
+        promptEls.set(p.id, el);
+      }
+      const className = classes.filter(Boolean).join(' ');
+      if (el.className !== className) el.className = className;
+      if (el.textContent !== p.text) el.textContent = p.text;
       return el;
-    };
-    promptListEl.replaceChildren(
-      ...view.prompts.map((p) =>
-        item(p, [p.highlighted && 'prompt-highlighted', p.justOpened && 'prompt-opening'].filter(Boolean)),
-      ),
-      ...view.justClosed.map((p) => item(p, ['prompt-closing'])),
-    );
+    });
+    for (const [id, el] of promptEls) {
+      if (!els.includes(el)) promptEls.delete(id);
+    }
+    // Moving an element can restart its animation, so elements no longer
+    // listed are removed first and then only elements out of place are moved.
+    for (const el of [...promptListEl.childNodes]) {
+      if (!els.includes(el)) el.remove();
+    }
+    let at = promptListEl.firstChild;
+    for (const el of els) {
+      if (el === at) at = at.nextSibling;
+      else promptListEl.insertBefore(el, at);
+    }
   }
 
   if (inputEl.value !== view.input) inputEl.value = view.input;

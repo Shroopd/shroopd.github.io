@@ -190,22 +190,45 @@ test('the engine never adds the input to the prose', () => {
   assert.equal(game.view().prose, 'Ipsum.');
 });
 
-test('a prompt that just opened is marked until the next input or tick', () => {
+test('a prompt that just opened stays marked for 300 ms of ticks, whatever the input does', () => {
   const game = play('{passage a}Lorem.{dt 1}{prompt p1 "item one" -> b}{wait}{passage b}{end}');
   game.tick(1000);
   assert.equal(game.view().prompts[0].justOpened, true);
-  game.tick(10);
+  game.setInput('item');
+  game.tick(299);
+  assert.equal(game.view().prompts[0].justOpened, true);
+  game.tick(1);
   assert.equal(game.view().prompts[0].justOpened, false);
 });
 
-test('prompts that just closed are listed as justClosed until the next input or tick', () => {
+test('prompts that just closed are listed as justClosed for 300 ms of ticks, whatever the input does', () => {
   const game = play(
-    '{passage a}{prompt p1 "item one" -> b}Lorem.{dt 1}{close p1}Ipsum.{dt 1}{wait}{passage b}{end}',
+    '{passage a}{prompt p1 "item one" -> b}Lorem.{dt 1}{close p1}Ipsum.{dt 10}{wait}{passage b}{end}',
   );
   assert.deepEqual(game.view().justClosed, []);
   game.tick(1000);
   assert.deepEqual(game.view().justClosed, [{ id: 'p1', text: 'item one' }]);
-  game.tick(10);
+  game.setInput('item');
+  game.tick(299);
+  assert.deepEqual(game.view().justClosed, [{ id: 'p1', text: 'item one' }]);
+  game.tick(1);
+  assert.deepEqual(game.view().justClosed, []);
+});
+
+test('a prompt that opens again is no longer listed as justClosed', () => {
+  const game = play(
+    '{passage a}{prompt p1 "item one" -> b}Lorem.{dt 1}{close p1}{prompt p1 "item one" -> b}Ipsum.{dt 10}{wait}' +
+      '{passage b}{end}',
+  );
+  game.tick(1000);
+  assert.deepEqual(game.view().justClosed, []);
+  assert.equal(game.view().prompts[0].justOpened, true);
+});
+
+test('goTo drops the opening and closing marks', () => {
+  const game = play(SIMPLE);
+  game.setInput('item one');
+  game.goTo('c');
   assert.deepEqual(game.view().justClosed, []);
 });
 

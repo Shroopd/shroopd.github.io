@@ -15,6 +15,11 @@ const EPSILON = 1e-6;
 // instead of hanging the page.
 const MAX_INSTANT_STEPS = 100000;
 
+// How long, in ms of tick time (clock time, not scaled by the speed
+// multiplier), a prompt stays marked as just opened or just closed, so that
+// styling can animate the change.
+const MARK_MS = 300;
+
 // Commits one input may chain through prompts that snaps open (see #commit).
 const MAX_CHAINED_COMMITS = 1000;
 
@@ -27,8 +32,8 @@ export class Game {
   #prose = '';
   #input = '';
   #open = []; // open prompts (their ops), in opening order
-  #justOpened = new Set(); // ids opened since the last tick or input
-  #justClosed = []; // prompts closed since the last tick or input
+  #opening = new Map(); // id of a prompt that just opened -> ms of ticks since
+  #closing = new Map(); // id of a prompt that just closed -> { prompt, ms of ticks since }
   #commitDepth = 0; // commits chained by prompts a snap opened
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
@@ -45,7 +50,7 @@ export class Game {
   }
 
   tick(ms) {
-    this.#clearMarks();
+    this.#ageMarks(ms);
     if (this.#ended) return;
     this.#budget += ms / this.#multiplier;
     this.#run();
@@ -62,7 +67,6 @@ export class Game {
   }
 
   setInput(text) {
-    this.#clearMarks();
     if (this.#ended) return;
     this.#input = text;
     const winner = this.#winner();
@@ -129,11 +133,11 @@ export class Game {
         id: p.id,
         text: p.text,
         highlighted: this.#isHighlighted(p),
-        justOpened: this.#justOpened.has(p.id),
+        justOpened: this.#opening.has(p.id),
         radius: p.radius,
         distance: this.#distance(p),
       })),
-      justClosed: this.#justClosed.map(({ id, text }) => ({ id, text })),
+      justClosed: [...this.#closing.values()].map(({ prompt: { id, text } }) => ({ id, text })),
       passage: this.#passage,
       ended: this.#ended,
       flags: Object.fromEntries(this.#flags),
@@ -251,7 +255,8 @@ export class Game {
     if (!this.#holds(op.condition) || this.#open.some((p) => p.id === op.id)) return false;
     this.#open.push(op);
     this.#previousDistance.set(op, this.#distance(op));
-    this.#justOpened.add(op.id);
+    this.#opening.set(op.id, 0);
+    this.#closing.delete(op.id);
     return true;
   }
 
@@ -349,12 +354,29 @@ export class Game {
   }
 
   #clearMarks() {
-    this.#justOpened.clear();
-    this.#justClosed = [];
+    this.#opening.clear();
+    this.#closing.clear();
+  }
+
+  // Counts tick time against the opening and closing marks, dropping those
+  // that have lasted MARK_MS.
+  #ageMarks(ms) {
+    for (const [id, age] of this.#opening) {
+      if (age + ms >= MARK_MS) this.#opening.delete(id);
+      else this.#opening.set(id, age + ms);
+    }
+    for (const [id, mark] of this.#closing) {
+      mark.age += ms;
+      if (mark.age >= MARK_MS) this.#closing.delete(id);
+    }
   }
 
   #closePrompts(test) {
-    this.#justClosed.push(...this.#open.filter(test));
+    for (const prompt of this.#open.filter(test)) {
+      this.#opening.delete(prompt.id);
+      this.#closing.delete(prompt.id); // listed again, as the latest to close
+      this.#closing.set(prompt.id, { prompt, age: 0 });
+    }
     this.#open = this.#open.filter((p) => !test(p));
   }
 

@@ -19,8 +19,12 @@
 //   game.setFlag(name, value)  set a flag true or false directly (developer overlay)
 //   game.view()          everything the page draws, including flags: { name: boolean }
 //                        prompts: open ones in opening order, each { id, text, highlighted,
-//                        justOpened }; justClosed lists prompts closed since the last
-//                        tick or setInput
+//                        justOpened }; justClosed: [{ id, text }] of prompts that have
+//                        closed, in closing order. A prompt is justOpened, or listed in
+//                        justClosed, for 300 ms of tick time after it opens or closes
+//                        (MARK_MS in game.js; clock ms, not scaled by the multiplier),
+//                        so styling can animate the change; a prompt that opens again
+//                        leaves justClosed, and goTo drops every mark
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
 //                        timing: the span being revealed, { kind: 'text' | 'pause',
