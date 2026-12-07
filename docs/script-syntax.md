@@ -1,98 +1,127 @@
 # Script syntax
 
-Every tag is written in curly braces. Text outside tags is prose. Names (scenes, prompt ids, flags) use letters, digits and underscores.
+A script (`.adv`) is a sequence of **instructions** and **texts**, separated by any whitespace: spaces, tabs or line breaks. There are no semicolons. See ADR 0005.
 
-## Structure
+```
+scene room_a title=[Room A]
+rate 20c
+[Lorem ipsum.]
+prompt p1 [item_1] room_b
+stop
+```
 
-| Tag | Meaning |
+## Texts
+
+A text is written in square brackets, `[…]`, and is revealed where it stands.
+
+- Its contents are kept exactly, spaces and line breaks included: a line break inside a text is a line break on screen. Line breaks outside a text are layout only.
+- The escapes are `\n` (a line break), `\[`, `\]` and `\\`. Any other backslash is a load error. An unescaped `[` inside a text is a load error too (it is read as a text left unclosed).
+- A Windows line ending counts as one line break.
+- Two texts next to each other join with nothing between them: `[Lorem] [ipsum]` shows `Loremipsum`.
+- The screen shows lines, with no paragraphs. A line ends only at a line break in a text. Text after a stop, a match or a jump goes on on the same screen line unless a text starts with a line break.
+
+## Comments, names, settings and times
+
+- **Comments** are `# …` to the end of the line, anywhere outside a text. Inside a text, `#` is an ordinary character.
+- **Names** (scenes, prompt ids, flags) use letters, digits and underscores. The instruction names and `all` are reserved and can't be used as names.
+- **Settings** are optional and written `key=value` with no spaces. A text value is written in brackets (`title=[Room A]`). A condition is `if=flag` (the flag is true) or `if=!flag` (the flag is false).
+- **Times** always carry a unit: `20c` is characters per second, `0.05s` is seconds.
+
+## Instructions
+
+| Instruction | Meaning |
 |---|---|
-| `{scene name}` | A scene label. Jumps and scene select go here. The reveal flows past it. |
-| `{scene name "Title"}` | Same, with the title scene select shows. Without a title, the name is shown. |
-| `{wait}` | The reveal stops until a prompt matches. |
-| `{wait 5}` | The reveal stops until a prompt matches or 5 seconds pass, whichever comes first. When the time runs out the reveal carries on after the wait; open prompts stay open and the input is kept. With no prompts open it is simply a pause. |
-| `{end}` | The game is over. Only the menu remains. |
-| `{jump name}` | Continue from scene `name`. |
-| `{jump name if flag}` / `{jump name if not flag}` | Jump only when the flag is true / false. |
-| `{clear}` | Wipe the prose on screen. |
-| `{# any note}` | Comment. Never shown. |
+| `scene a` / `scene a title=[Room A]` | A label that jumps, prompts and scene select can go to. The reveal flows past it. Without a title, scene select shows the name. |
+| `rate 20c` / `rate 0.05s` | Sets the pace. The gap at this position takes the new pace. |
+| `late 20c` / `late 0.05s` | Sets the pace. The gap at this position keeps the old pace. |
+| `wait 2s` | Replaces the gap it sits in with 2 s. Waits in one gap add up. Open prompts stay open during it. |
+| `stop` | An endless wait: only a matching prompt moves the reveal on. |
+| `jump a` / `jump a if=f` / `jump a if=!f` | Continue from scene `a` (only when the condition holds). |
+| `clear` | Wipe the transcript. |
+| `set f` / `unset f` | Make the flag true / false. All flags start false. |
+| `prompt p [item_1] a …` | Open a prompt with id `p`, text `item_1` and destination scene `a`. Settings below. |
+| `close p` / `close all` | Close one prompt, or every open prompt. |
+| `snapstop p` | A snap stopping point for `p` (see `snap=marker`). |
 
-## Flags
-
-| Tag | Meaning |
-|---|---|
-| `{set flag}` | Make the flag true. |
-| `{unset flag}` | Make the flag false. |
-
-All flags start false.
-
-## Timing
-
-| Tag | Meaning |
-|---|---|
-| `{dt 2.5}` | The text since the previous timing tag takes 2.5 seconds, spread evenly. `{dt 0}` shows it instantly. |
-| `{rate 30}` | The text since the previous timing tag prints at 30 characters per second. |
-
-Each character of a timed span gets an equal share of its time and appears at the start of its share. The first character appears as soon as the reveal reaches the span, and the reveal moves past the timing tag only once the last character's share has passed. So in `...{dt 3}!!!{dt 0}` the dots appear at 0, 1 and 2 seconds and `!!!` at 3 seconds.
-
-Two timing tags with nothing between them make a pause: `{dt 0}{dt 1.5}`.
-Text before a `{wait}` (timed or not), `{jump}` or `{end}` with no timing tag after it is a load error. Whitespace alone (such as the line break after a timing tag, or a `{n}`) needs no timing tag and shows instantly.
+`close all stop` ends the game: see [Endings](#endings).
 
 ## Prompts
 
 ```
-{prompt id "text" -> destination}
-{close id}
-{snapstop id}
+prompt id [text] destination setting…
 ```
 
-Optional settings go after the destination, in any order:
+A prompt's text can't hold a line break. Optional settings go after the destination, in any order:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `if flag` / `if not flag` | (none) | Only open the prompt when the flag is true / false. |
+| `if=flag` / `if=!flag` | (none) | Only open the prompt when the flag is true / false. |
 | `radius=2` | `0` | Match when the input is this many edits away or closer. |
 | `fallback=name` | (none) | Where an exact paste goes instead. Needs a radius of 1 or more. |
 | `clear=false` | `true` | Keep the input after matching. |
 | `closeothers=false` | `true` | Leave other open prompts open after matching. |
-| `snap=close` / `snap=marker` / `snap=off` | `close` | On match, reveal the rest of the text instantly up to this prompt's `{close id}` / `{snapstop id}`; `off` drops it instead. |
+| `snap=close` / `snap=marker` / `snap=off` | `close` | On a match, fast-forward to this prompt's `close` (or a `close all`) / to its `snapstop`; `off` drops the unrevealed text instead. |
 
-A literal brace in prose is written `\{` or `\}`. A literal double quote inside prompt text is written `\"`.
+## The pace model
 
-## Whitespace
+Live text is characters alternating with gaps. Every gap lasts as long as the pace in effect says, unless a wait sits in it.
 
-The screen shows lines, with no paragraphs. A line on screen ends only at `{n}`, so the script can be broken and spaced out freely for readability.
+- The pace stays in effect across scenes, jumps and matches.
+- A fresh start (the top of the game, Restart or scene select) begins at instant pace, as if an empty character came first. So a `rate` as the first instruction makes a leading gap, and a `late` doesn't. A scene that relies on the pace it inherits runs at instant pace when started from scene select.
+- Every instruction except `late` acts as the character before it appears, so the gap comes after it. `late` comes after the gap at its position.
+- `rate 0s` is instant pace. `rate 0c` and `late 0c` are load errors: write `stop` for an endless wait.
+- A match counts as the character before its destination, so the destination's first character comes one gap (at the pace in effect) after the match.
+- The speed multiplier scales every gap and wait.
 
-| Tag | Meaning |
+Timelines, from a fresh start:
+
+| Script | What shows when |
 |---|---|
-| `{n}` | End the current line on screen. `{n}{n}` leaves an empty line. |
+| `rate 1s [...] rate 0s [!!!]` | the dots at 1, 2 and 3 s, `!!!` at 3 s |
+| `late 1s [...] late 0s [!!!]` | the dots at 0, 1 and 2 s, `!!!` at 3 s |
+| `rate 0.5s [AAA] rate 10c [BBB] late 0s [CCC]` | A at 0.5, 1 and 1.5 s; B at 1.6, 1.7 and 1.8 s; C at 1.9 s |
+| `rate 1s [A] wait 2s [B]` | A at 1 s, B at 3 s (with `wait 1s wait 2s`, at 4 s) |
+| `rate 1s [A] close p1 [B]` | `p1` closes at 1 s as A appears, B at 2 s |
+| `[A] wait 2s close p1 stop` | `p1` stays open for 2 s, then the reveal halts with any other prompts still open |
 
-- A line break in the script, together with the spaces and tabs on either side of it, becomes one space. That space is dropped when it would start a line on screen: at the start, after `{n}` and after `{clear}`.
-- Blank lines in the script are layout only. A run of line breaks and blank lines still makes one space.
-- Spaces inside a script line are kept exactly as typed, so text can be lined up. This includes spaces before a tag at the end of a script line.
-- Tags take no space. A line that holds only tags (and spaces) vanishes together with its line break.
-- Text after a `{wait}`, a match or a `{jump}` goes on on the same screen line, unless the script puts a `{n}` there.
-- `{n}` and the space a script line break becomes each count as one character for timing, even where that space is dropped.
+A `late` after a wait in the same gap adds no time, because the wait already replaced the gap. A wait after a `late` adds its time after the gap.
 
-Put `{n}` at the end of a script line. On a line of its own it still works, but the line break before it becomes a space at the end of the screen line.
+## Snaps
+
+When a prompt matches, a snap fast-forwards the clock to the prompt's stopping point, so the text up to it is revealed at once. It passes through finite gaps and waits, and pace changes take effect along the way, but it can never pass a `stop`. A `jump` that is taken ends a snap early. Flags, `clear` and other prompts opening and closing take effect during it.
+
+## Endings
+
+A `stop` reached with no prompts open on every route is an ending. The game is over there: the input is hidden and only the menu remains. It gets no warning, and the scene graph draws its scene as a rounded box.
+
+A `stop` with prompts open on some routes but maybe none on others gets a warning that it may be stuck.
+
+## Load checks
+
+- Every route must end in `stop` or `jump`; one that can run off the end of the script is a load error.
+- Malformed instructions are load errors with their line: an unknown instruction, a missing or extra operand, a bad setting, a time without a unit, an unclosed `[`, a bad escape, a line break in a prompt's text, or a reserved word used as a name.
 
 ## Example (placeholders only)
 
 An excerpt: scenes `room_c`, `room_d` and `room_e` are left out.
 
 ```
-{scene room_a "Room A"}
-Lorem ipsum dolor sit amet.{rate 40}
-{prompt p1 "item one" -> room_b}
-{prompt p2 "item two" -> room_c radius=2 clear=false fallback=room_e}
-Consectetur adipiscing elit.{dt 6}
-{close p1}
-Sed do eiusmod.{dt 3}
-{close p2}
-{jump room_d}
+scene room_a title=[Room A]
+rate 40c
+[Lorem ipsum dolor sit amet.
+]
+prompt p1 [item_1] room_b
+prompt p2 [lorem ipsum] room_c radius=2 clear=false fallback=room_e
+[Consectetur adipiscing elit.]
+wait 6s
+close p1
+[Sed do eiusmod.]
+wait 3s
+close p2
+jump room_d
 
-{scene room_b}
-{set flag_1}
-Ut enim ad minim.{dt 0}
-{prompt p3 "item three" -> room_a}
-{wait}
+scene room_b
+[Ut enim ad minim.]
+prompt p3 [item_3] room_a
+stop
 ```

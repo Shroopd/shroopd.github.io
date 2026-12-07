@@ -10,7 +10,7 @@ From `game/`:
 npm run qa
 ```
 
-If `node` is not on PATH, call it by full path, for example in Git Bash: `"/c/Program Files/nodejs/node.exe" qa/browser-qa.js`. It needs Chrome or Edge installed (found in the usual Windows, Linux and macOS places; set `CHROME_PATH` to the executable to use another). No install: it uses Node's built-in `fetch` and `WebSocket` and the browser's DevTools protocol. It serves `game/` from its own throwaway server on a free port, with `/script.txt` answered by a placeholder script held in `qa/browser-qa.js`, so `game/script.txt` and the page are untouched. It exits 0 when every check passes, 1 when any fails (naming it), 2 when it could not run.
+If `node` is not on PATH, call it by full path, for example in Git Bash: `"/c/Program Files/nodejs/node.exe" qa/browser-qa.js`. It needs Chrome or Edge installed (found in the usual Windows, Linux and macOS places; set `CHROME_PATH` to the executable to use another). No install: it uses Node's built-in `fetch` and `WebSocket` and the browser's DevTools protocol. It serves `game/` from its own throwaway server on a free port, with `/story.adv` answered by a placeholder script held in `qa/browser-qa.js`, so the real scripts and the page are untouched. For the fallback check it answers 404 for `/story.adv`, so the page loads the real `game/debug.adv`. It exits 0 when every check passes, 1 when any fails (naming it), 2 when it could not run.
 
 Extend it: add a `check('name', async () => { ... })` in `qa/browser-qa.js` and, if the story needs new scenes, add them to the placeholder script there. Placeholder text only.
 
@@ -27,6 +27,9 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 5. Scene select opens its graph dialog, a box jumps to its scene, and Close closes the dialog.
 6. Wrapped transcript text gives up empty prompt rows (one long line that wraps over many screen lines).
 7. In a 1600px-wide window, the speed slider keeps its left edge as the slider moves between its lowest, a middle and its highest value.
+8. The debug panel's timing readout shows the pace, the time left in a wait, and that the reveal is at a stop.
+9. `?script=debug` loads `debug.adv`.
+10. While `story.adv` doesn't exist, the page falls back to `debug.adv`.
 
 ## Stories left to this checklist (by hand or by an agent with a browser tool)
 
@@ -34,8 +37,9 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 - The current scene's box is highlighted in the graph (`scene-graph-current`).
 - Keystrokes typed in the menu, debug panel and scene select do not reach the game input.
 - Prompt rows keep their place and column; opening and closing marks animate; the highlight shows as input nears a prompt.
-- Debug panel readouts: prompt radius and distance, timing span, runtime and load warnings, flag checkboxes, prompt packing mode select.
-- After `{end}` the input row is hidden and the menu still works.
+- Debug panel readouts: prompt radius and distance, runtime and load warnings, flag checkboxes, prompt packing mode select.
+- At an ending (a stop with no prompts open, such as `close all stop`) the input row is hidden and the menu still works.
+- An ending's scene is drawn as a rounded box in scene select.
 - Scrolling: the transcript follows new text, stays put when scrolled up, and snaps back on a keystroke.
 - The PC notice shows on a narrow screen.
 - Script errors: a script with a load error shows the error screen with line numbers (needs a broken script; the QA script only serves a good one).

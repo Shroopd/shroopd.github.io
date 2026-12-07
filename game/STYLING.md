@@ -41,7 +41,7 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | --- | --- | --- | --- |
 | `game` | `main#game` | The game area (prose, then the input area): at least the window's height, beside the debug panel while it is open | Shown once a script loads without errors; hidden otherwise |
 | `prose` | `div` in `#game` | The transcript: the revealed text, accumulating, in the game column. It sits at the bottom while short, so new text appears just above the barrier | Always inside the game area; cleared by a clear tag |
-| `line` | `div` in `.prose` | One screen line of revealed text | One per line; a line ends only at a `{n}` tag, so an empty `.line` is an empty line (two `{n}` in a row) or the start of the line the reveal goes on to |
+| `line` | `div` in `.prose` | One screen line of revealed text | One per line; a line ends only at a line break in a text, so an empty `.line` is an empty line (two line breaks in a row) or the start of the line the reveal goes on to |
 | `input-area` | `div` in `#game` | Holds the barrier, prompt list and input row, pinned to the bottom of the window over the transcript | Always inside the game area |
 | `barrier` | `div` in `.input-area` | Separates the transcript from the prompts; empty and unstyled | Always inside the input area |
 | `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose, in the game column: a grid of `--prompt-rows` one-line rows, empty or not | Always inside the input area; it has no rows until a prompt opens, gains a row when a prompt needs one, and gives up an empty top row as a transcript line appears |
