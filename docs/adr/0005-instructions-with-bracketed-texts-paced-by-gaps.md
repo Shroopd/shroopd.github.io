@@ -1,0 +1,33 @@
+---
+status: accepted
+supersedes: the inline-tag syntax of ADR 0002 and the line-break rules of ADR 0003
+---
+
+# The script is instructions with bracketed texts, paced by gaps
+
+The script is now a sequence of instructions separated by whitespace, like assembly, with the texts to reveal written in square brackets: `scene a rate 20c [lorem ipsum] prompt p1 [item_1] b stop`. It used to be prose with `{tags}` inline. We switched because, once the language had grown, it read as commands with some text inside rather than text with some commands inside. Quotes can't serve as the text delimiter because dialogue uses them, and brackets are one keystroke and rare in prose.
+
+ADR 0002's core stays: the instruction set is closed, flags are the only state, and conditions are a single flag or its negation. What changes is only how the script is written.
+
+## Considered options
+
+- **Adopting an existing story language** (Ink through its JS runtime, Yarn Spinner, Twine's formats, ChoiceScript). None of them can express timing at positions inside the prose, or typed prompts that open, close and overlap mid-prose. Our own instructions would have run inside any of them anyway. Ink, the best fit, would also have reversed ADR 0004. See `.scratch/playtest-notes/research/existing-script-languages.md`.
+- **JavaScript tagged template literals** (an embedded DSL). This would have given highlighting and syntax errors for free. It was rejected because it loses the closed instruction set, and our own load checks lose their line numbers.
+- **Range markup with end tags** (`{cps=20}…{/cps}`, like HTML, Ren'Py or Yarn). It was rejected because pairing isn't a concept the engine uses. A prompt may stay open indefinitely, and a change of pace is a switch at one point, not a block.
+
+## The pace model
+
+Live text is characters alternating with gaps. A **pace** is a register: it stays in effect across scenes, jumps and matches, and a fresh start (the game's start or scene select) begins at instant pace. `rate` and `late` both set the pace, in characters per second (`20c`) or seconds per gap (`0.05s`). They differ only in which side of the gap at their own position they sit:
+
+- `rate` comes before that gap, so the gap takes the new pace.
+- `late` comes after that gap, so the gap keeps the old pace.
+
+Every other instruction acts as the character before it appears, so the gap follows the instruction. `wait 2s` replaces the gap it sits in, and several waits in one gap add up. `stop` is an endless wait, and a snap fast-forwards the clock, so it can never pass a stop. That is the only reason snaps halt there; no special case is needed.
+
+Totals ("this stretch takes 3 s") were dropped. They needed the engine to look ahead to the end of the stretch, and they made the boundary gaps ambiguous. `rate 0c` is a load error, so `stop` is the only way to write an endless gap. `end` was dropped too, because `close all stop` does the same job.
+
+## Consequences
+
+- Script files use the `.adv` extension. The repo carries its own VS Code highlighter, because no existing highlighter knows the language.
+- Line breaks inside a text are kept verbatim, and line breaks outside a text are layout only. The transcript is still a stream of lines with explicit breaks (ADR 0003), but `{n}` is gone. A break is now a real line break inside a text, or `\n`.
+- Text with no pace set is no longer a load error, because there is always a pace. A scene that relies on the pace it inherits runs at instant pace when started from scene select.

@@ -9,7 +9,7 @@ For `...{dt 3}!!!{dt 0}`:
 
 **Blocked by:** None (can start immediately), once the syntax is decided
 
-**Status:** needs-triage
+**Status:** wontfix
 
 ## Open questions for triage
 
@@ -26,3 +26,7 @@ For `...{dt 3}!!!{dt 0}`:
 - [ ] Pauses (`{dt 0}{dt 1.5}`), `{dt 0}`, the speed multiplier, and starting partway into a span (prorated by characters) all work under both rules.
 - [ ] The debug panel's timing readout agrees with both rules.
 - [ ] Tests pin the example above with placeholder text, plus a `rate` span. The syntax sheet's timing section describes both rules.
+
+## Comments
+
+Superseded by 06 (new script language). Grilling on 2026-12-06/07 replaced the per-tag choice with the pace model in ADR 0005. `rate` puts the gap at its position on the new pace and `late` keeps it on the old one. So the example above is `rate 1s [...] rate 0s [!!!]` (delay before each character) or `late 1s [...] late 0s [!!!]` (today's rule).

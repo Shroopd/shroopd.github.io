@@ -7,16 +7,16 @@ A browser engine for a railroaded, typed-input text adventure, close to a text-o
 ### Story structure
 
 **Script**:
-The tagged text the author writes: prose with tags placed inline that control timing, prompts, flags and jumps.
+What the author writes: a sequence of instructions, which control timing, prompts, flags and jumps, and texts in square brackets, which are revealed where they stand. It reads like a program that prints, not like prose with commands inside it.
 _Avoid_: Story file, data, content file
 
 **Scene**:
 A named point in the script that jumps and scene select can go to. Like an assembly label, it marks a place, not a block: the reveal flows on past the next scene unless something stops it.
 _Avoid_: Passage, node, room, section
 
-**Wait**:
-A point in the script where the reveal stops until the player matches a prompt, or until its time runs out if it has one.
-_Avoid_: End of scene, pause, break
+**Stop**:
+A wait that never ends: the reveal goes no further until a prompt matches. It is the only way to write an endless gap.
+_Avoid_: End of scene, break, halt
 
 ### Screen
 
@@ -61,12 +61,24 @@ _Avoid_: Shortcut, easter egg, secret exit
 ### Time
 
 **Live text**:
-Prose revealed over time, whose tags act at the moment the reveal reaches them. Every stretch of it has an authored duration or rate. Running out of time is not a special event: when a prompt's availability ends, the reveal simply carries on to whatever the author wrote next.
+Prose revealed over time, character by character, whose instructions act at the moment the reveal reaches them. Running out of time is not a special event: when a prompt's availability ends, the reveal simply carries on to whatever the author wrote next.
 _Avoid_: Typewriter text, timed sequence, animated text, timer, QTE
 
+**Gap**:
+The time between one revealed character and the next. Live text is characters alternating with gaps, and every gap lasts as long as the pace in effect there says, unless a wait sits in it.
+_Avoid_: Delay, interval, tick
+
+**Pace**:
+How long the gaps in live text last. It stays in effect until the script changes it, across scenes, jumps and matches. Where the pace changes between two characters, the change itself says whether the gap there takes the new pace or the old one. A fresh start, at the beginning of the game or from scene select, begins at instant pace.
+_Avoid_: Speed, tempo
+
+**Wait**:
+A gap of a set length written into live text, replacing whatever the pace would have made that gap. Nothing new is revealed during it, and the reveal then carries on by itself. It is not a stopping point: open prompts stay open, and a snap passes straight through it.
+_Avoid_: Pause, hold, sleep, delay
+
 **Snap**:
-When a prompt matches, the live text up to that prompt's stopping point is revealed at once rather than dropped. The stopping point is its close by default, or its snap-stop; a wait, jump or end always stops a snap early. A prompt snaps to its close unless the script turns snap off.
-_Avoid_: Skip, fast-forward, flush, auto-complete
+When a prompt matches, the clock fast-forwards to that prompt's stopping point, so the live text up to it is revealed at once rather than dropped. The stopping point is its close by default, or its snap-stop. A fast-forward can never pass a stop, since a stop never ends, and a jump also ends a snap early. A prompt snaps to its close unless the script turns snap off.
+_Avoid_: Skip, flush, auto-complete
 
 **Shifting prompt**:
 Not a kind of prompt but a pattern: a chain of prompts with a radius that keep the input, where each one's destination opens the next. The player gets close, the text changes, and they have to edit their input toward the new text.

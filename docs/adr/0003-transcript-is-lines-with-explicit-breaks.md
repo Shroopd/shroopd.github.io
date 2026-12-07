@@ -7,3 +7,5 @@ The game is meant to feel like a command line, so the transcript is a stream of 
 - Spaces inside a line are kept exactly as typed, so text can be aligned in the monospace font.
 - `{n}`, and the space that a script line break becomes, each count as one timed character in their span.
 - Text after a wait or a jump continues on the same screen line unless the script puts a `{n}` there.
+
+_Partly superseded by ADR 0005: the transcript is still a stream of lines with explicit breaks, but `{n}` is gone. A break is now a real line break inside a bracketed text, or `\n`._
