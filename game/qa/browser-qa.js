@@ -230,6 +230,22 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(await page(`document.getElementById('menu-panel').hidden`), 'Options did not close the panel');
     });
 
+    await check('the speed slider keeps its position as its readout changes', async () => {
+      // The bug only shows in a wide window: narrow ones wrap the speed row.
+      await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 800, deviceScaleFactor: 1, mobile: false });
+      try {
+        await reload();
+        await openOptions();
+        const lefts = [];
+        for (const v of ['0.25', '1', '4.75', '8']) {
+          lefts.push(await page(`(() => { const s = document.getElementById('speed'); s.value = '${v}'; s.dispatchEvent(new Event('input', { bubbles: true })); return s.getBoundingClientRect().left; })()`));
+        }
+        assert(Math.max(...lefts) - Math.min(...lefts) <= 0.5, `the slider's left edge moved: ${lefts.join(', ')}`);
+      } finally {
+        await send('Emulation.clearDeviceMetricsOverride');
+      }
+    });
+
     await check('the debug panel opens and shows the scene list and search', async () => {
       await reload();
       await openOptions();
