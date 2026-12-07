@@ -1,18 +1,228 @@
-# Placeholder script, lorem ipsum only. Ticket 08 replaces it with the debug room.
-scene debug_start title=[Room A]
-rate 30c
-[Lorem ipsum dolor sit amet.
-]
-prompt p1 [item one] room_b
-prompt p2 [item two] room_c
+# Debug room. Every text is a test label saying what the player should see.
+# Times in a label count from when that label line appears, unless it says otherwise.
+# Each prompt text here is one neutral word, and none is the start of another.
+# This script triggers no load warnings.
+
+scene debug_start title=[Debug start]
+rate 0s
+[debug start: type a prompt below to open one test scene. Every scene has a back prompt to here.\n]
+prompt d_rate [rate] t_rate
+prompt d_units [units] t_units
+prompt d_waits [waits] t_waits
+prompt d_halts [stopping] t_stop
+prompt d_inherit [inherit] t_inherit
+prompt d_radius [radius] t_radius
+prompt d_fallback [fallback] t_fallback
+prompt d_keep [keep] t_keep
+prompt d_others [others] t_closeothers
+prompt d_snapclose [closesnap] t_snap_close
+prompt d_snapmark [markersnap] t_snap_marker
+prompt d_snapstop [haltsnap] t_snap_stop
+prompt d_overlap [overlap] t_overlap
+prompt d_flags [flags] t_flags
+prompt d_clear [clear] t_clear
+prompt d_escapes [escapes] t_escapes
+prompt d_ending [ending] t_ending
 stop
 
-scene room_b title=[Room B]
-[Consectetur adipiscing elit.
-]
-prompt p3 [back] debug_start
+scene t_rate title=[rate vs late]
+rate 0s
+[rate vs late. Times count from when each row's label line appears.\n]
+[row 1, rate 1s then rate 0s: dots at +1 s, +2 s and +3 s, then three marks together at +3 s\n]
+rate 1s [...] rate 0s [!!!\n]
+[row 2, late 1s then late 0s: dots at +0 s, +1 s and +2 s, then three marks together at +3 s\n]
+late 1s [...] late 0s [!!!\n]
+prompt back [back] debug_start
 stop
 
-scene room_c title=[Room C]
-[Sed do eiusmod tempor.]
+scene t_units title=[units and instant pace]
+rate 0s
+[units and instant pace. Times count from when each row's label line appears.\n]
+[row 1, rate 0.5s, rate 10c, late 0s: A at +0.5 s, +1 s and +1.5 s; B at +1.6 s, +1.7 s and +1.8 s; C at +1.9 s\n]
+rate 0.5s [AAA] rate 10c [BBB] late 0s [CCC\n]
+[row 2, rate 2c: three dots at +0.5 s, +1 s and +1.5 s\n]
+rate 2c [...] rate 0s [\n]
+[row 3, rate 0s: three marks all together at +0 s\n]
+rate 0s [!!!\n]
+prompt back [back] debug_start
+stop
+
+scene t_waits title=[waits]
+rate 0s
+[waits. Times count from when each row's label line appears.\n]
+[row 1, rate 1s, A, wait 2s, B: A at +1 s, B at +3 s\n]
+rate 1s [A] wait 2s [B] rate 0s [\n]
+[row 2, rate 1s, A, wait 1s, wait 2s, B: A at +1 s, B at +4 s (the two waits add up)\n]
+rate 1s [A] wait 1s wait 2s [B] rate 0s [\n]
+[row 3, rate 1s, A, wait 2s, late 0s, B: A at +1 s, B at +3 s (the late adds no time after a wait)\n]
+rate 1s [A] wait 2s late 0s [B] rate 0s [\n]
+[row 4, item_1 opens now and stays listed during a 3 s wait, then closes at +3 s and back opens\n]
+rate 0s
+prompt w1 [item_1] t_hit
+wait 3s
+close w1
+prompt back [back] debug_start
+stop
+
+scene t_stop title=[stop with prompts open]
+rate 0s
+[stop with prompts open. item_1 and item_2 are listed now. At +2 s item_1 closes and back opens, then the reveal halts at a stop with item_2 and back still open. The debug panel shows the reveal at a stop.\n]
+prompt s1 [item_1] t_hit
+prompt s2 [item_2] t_hit
+wait 2s
+close s1
+prompt back [back] debug_start
+stop
+
+scene t_inherit title=[pace across a jump]
+rate 0s
+[pace across a jump. Row 1 sets rate 1s, shows AAA, jumps to t_inherit_b, which shows BBB with no new rate: the pace in effect is still 1 s. Marks at +1 s, +2 s and +3 s (AAA), then +4 s, +5 s and +6 s (BBB). Times count from when this label line appears. Started from scene select, t_inherit_b shows BBB at once (instant pace).\n]
+rate 1s [AAA]
+jump t_inherit_b
+
+scene t_inherit_b title=[pace after the jump]
+[BBB] rate 0s [\n]
+[t_inherit_b: the marks above came after the jump.\n]
+prompt back [back] debug_start
+stop
+
+scene t_radius title=[radius]
+rate 0s
+[radius. The prompt item_1 has radius 2. Typing item or item_1 matches and goes to t_hit. Typing ite does not match (3 edits away). The debug panel shows the distance.\n]
+prompt r1 [item_1] t_hit radius=2
+prompt back [back] debug_start
+stop
+
+scene t_fallback title=[fallback]
+rate 0s
+[fallback. The prompt item_1 has radius 1. Typing item_ matches and goes to t_hit. Pasting item_1 whole in one go goes to t_hit_fallback instead.\n]
+prompt f1 [item_1] t_hit radius=1 fallback=t_hit_fallback
+prompt back [back] debug_start
+stop
+
+scene t_hit title=[destination reached]
+rate 0s
+[t_hit: a prompt matched and its destination scene was reached.\n]
+prompt back [back] debug_start
+stop
+
+scene t_hit_fallback title=[fallback reached]
+rate 0s
+[t_hit_fallback: the fallback destination was reached.\n]
+prompt back [back] debug_start
+stop
+
+scene t_keep title=[clear=false and a shifting prompt]
+rate 0s
+[clear=false and a shifting prompt. The prompt item_1 has radius 1 and clear=false. Typing item_ matches, the input box keeps item_ and the scene t_keep_b opens.\n]
+prompt k1 [item_1] t_keep_b radius=1 clear=false
+prompt back [back] debug_start
+stop
+
+scene t_keep_b title=[shifted prompt]
+rate 0s
+[t_keep_b: the input box still holds what you typed. The new prompt item_1_bb has radius 1: edit the kept input to item_1_b and it matches and goes to t_hit.\n]
+prompt k2 [item_1_bb] t_hit radius=1
+prompt back [back] debug_start
+stop
+
+scene t_closeothers title=[closeothers]
+rate 0s
+[closeothers. item_1 has closeothers=false: typing it goes to t_closeothers_b with item_2 and back still listed. item_2 has the default: typing it goes to t_hit with item_1 and back closed.\n]
+prompt c1 [item_1] t_closeothers_b closeothers=false
+prompt c2 [item_2] t_hit
+prompt back [back] debug_start
+stop
+
+scene t_closeothers_b title=[others stayed open]
+rate 0s
+[t_closeothers_b: item_2 and back are still listed from the last scene, and return is new here.\n]
+prompt ret [return] debug_start
+stop
+
+scene t_snap_close title=[snap to close]
+rate 0s
+[snap to close, the default. Type item_1 at any time before the close. The marks up to the close appear at once, passing the wait and the pace change, then t_hit follows. If left alone, the marks come at +1 s, +2 s and +3 s (AAA), the wait takes 2 s, then BBB at +5 s, +5.5 s and +6 s, then item_1 closes at +6 s and back opens.\n]
+prompt sc [item_1] t_hit
+rate 1s [AAA] rate 0.5s wait 2s [BBB] rate 0s [\n]
+close sc
+prompt back [back] debug_start
+stop
+
+scene t_snap_marker title=[snap to a marker]
+rate 0s
+[snap to a marker, snap=marker. Type item_1 at any time before the marker. AAA and BBB appear at once, CCC never appears, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 2 s, BBB comes at +5 s, +6 s and +7 s, then CCC follows at +7 s, item_1 closes there and back opens.\n]
+prompt sm [item_1] t_hit snap=marker
+rate 1s [AAA] wait 2s [BBB] rate 0s [\n]
+snapstop sm
+[CCC\n]
+close sm
+prompt back [back] debug_start
+stop
+
+scene t_snap_stop title=[snap halted at a stop]
+rate 0s
+[snap halted at a stop. Type item_1 at any time before the stop. AAA and BBB appear at once, passing the wait, but the snap halts at the stop, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 10 s, BBB comes at +13 s, +14 s and +15 s, then back opens and the reveal halts at a stop.\n]
+prompt ss [item_1] t_hit
+rate 1s [AAA] wait 10s [BBB] rate 0s [\n]
+prompt back [back] debug_start
+stop
+
+scene t_overlap title=[overlapping prompts]
+rate 0s
+[overlapping prompts. item_1 is listed from +0 s, item_2 from +1 s, item_1 closes at +2 s, item_2 closes at +3 s, then back opens. For +1 s to +2 s, both are listed and either can be typed.\n]
+prompt o1 [item_1] t_hit
+wait 1s
+prompt o2 [item_2] t_hit
+wait 1s
+close o1
+wait 1s
+close o2
+prompt back [back] debug_start
+stop
+
+scene t_flags title=[flags]
+rate 0s
+[flags. f_a starts false (see the debug panel). The prompt item_1 (if=!f_a) is listed and item_2 (if=f_a) is not. Typing item_1 goes to t_flags_b, which sets f_a and jumps back here (jump if=f_a). This label shows again, now item_2 is listed, item_1 is not, and typing item_2 goes to t_hit.\n]
+prompt fl1 [item_1] t_flags_b if=!f_a
+prompt fl2 [item_2] t_hit if=f_a
+prompt back [back] debug_start
+stop
+
+scene t_flags_b title=[set a flag and jump on it]
+set f_a
+jump t_flags if=f_a
+[t_flags_b: the conditional jump was not taken although f_a was just set. This is a bug.\n]
+prompt back [back] debug_start
+stop
+
+scene t_clear title=[clear]
+rate 0s
+[clear. The first line below shows now. At +2 s it vanishes with this label, and only the line after the clear remains.\n]
+[line before the clear\n]
+wait 2s
+clear
+[line after the clear: only this line and the prompt back are visible\n]
+prompt back [back] debug_start
+stop
+
+scene t_escapes title=[line breaks and escapes]
+rate 0s
+[line breaks and escapes. Each line below says what it should look like.\n]
+[a real line break inside a text:
+this line is on the next screen line\n]
+[an n escape inside a text:\nthis line is on the next screen line\n]
+[escaped brackets show as brackets: \[ and \]\n]
+[an escaped backslash shows as one backslash: \\\n]
+[a hash inside a text is plain: # not a comment\n]
+[two texts join with nothing between them: ][this follows on the same line\n]
+[outside a text, line breaks and spaces are layout only: ]
+
+   [this follows on the same line too\n]
+prompt back [back] debug_start
+stop
+
+scene t_ending title=[ending]
+rate 0s
+[ending. close all stop was reached from its own prompt. The input is hidden and only the menu remains. The scene graph draws this scene as a rounded box. There is no back prompt: use the menu to restart.\n]
 close all stop

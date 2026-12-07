@@ -302,15 +302,38 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
 
     await check('?script=name loads name.adv', async () => {
       await send('Page.navigate', { url: `${url}?script=debug` });
-      await until(async () => (await proseText()).includes('Lorem ipsum'), 'debug.adv to load', 8000);
+      await until(async () => (await proseText()).includes('debug start:'), 'debug.adv to load', 8000);
       assert(await page(`document.getElementById('errors').hidden`), 'debug.adv shows load errors');
+    });
+
+    await check('the debug room lists its prompts, and a prompt opens its scene with a way back', async () => {
+      await send('Page.navigate', { url: `${url}?script=debug` });
+      await until(async () => (await proseText()).includes('debug start:'), 'debug.adv to load', 8000);
+      const count = await page(`document.querySelectorAll('.prompt').length`);
+      assert(count === 17, `expected 17 prompts at debug_start, found ${count}`);
+      await page(`document.querySelector('.input').focus()`);
+      await send('Input.insertText', { text: 'overlap' });
+      await until(async () => (await proseText()).includes('overlapping prompts.'), 'the overlap scene', 8000);
+      await until(async () => (await page(`[...document.querySelectorAll('.prompt')].some((p) => p.textContent.includes('back'))`)), 'the back prompt', 8000);
+      await page(`document.querySelector('.input').focus()`);
+      await send('Input.insertText', { text: 'back' });
+      await until(async () => (await page(`document.querySelectorAll('.prompt').length`)) === 17, 'debug_start prompts again', 8000);
+    });
+
+    await check('the ending in the debug room hides the input', async () => {
+      await send('Page.navigate', { url: `${url}?script=debug` });
+      await until(async () => (await proseText()).includes('debug start:'), 'debug.adv to load', 8000);
+      await page(`document.querySelector('.input').focus()`);
+      await send('Input.insertText', { text: 'ending' });
+      await until(async () => (await proseText()).includes('close all stop was reached'), 'the ending scene', 8000);
+      assert(await page(`getComputedStyle(document.querySelector('.input')).display === 'none' || document.querySelector('.input').hidden || !document.querySelector('.input').offsetParent`), 'the input is still visible at the ending');
     });
 
     await check('the page falls back to debug.adv while story.adv does not exist', async () => {
       storyMissing = true;
       try {
         await send('Page.navigate', { url });
-        await until(async () => (await proseText()).includes('Lorem ipsum'), 'debug.adv to load', 8000);
+        await until(async () => (await proseText()).includes('debug start:'), 'debug.adv to load', 8000);
       } finally {
         storyMissing = false;
       }

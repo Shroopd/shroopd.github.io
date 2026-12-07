@@ -3,7 +3,7 @@
 A browser text adventure engine. Plain HTML, CSS and JS modules: no build step, no installed dependencies.
 
 - `story.adv`: the Script the page plays (see `docs/script-syntax.md` at the repo root). `?script=name` in the page's URL plays `name.adv` instead, and while `story.adv` doesn't exist the page falls back to `debug.adv`.
-- `debug.adv`: a lorem ipsum placeholder script, until the debug room replaces it.
+- `debug.adv`: the debug room. Its first scene, `debug_start`, lists one prompt per feature scene, and each feature scene tests one feature, with every text a label saying what the player should see (expected times included). Every scene but the ending has a prompt back to `debug_start`. It loads with no warnings.
 - `engine/`: the engine, with no DOM. Its only public seam is `load()` in `engine/engine.js`. `engine/instructions.js` holds the instruction set and exports `INSTRUCTION_NAMES` (every instruction name) and `RESERVED` (those and `all`), for tools that must agree with the engine on the language.
 - `main.js`, `index.html`, `style.css`: the page. `mermaid-graph.js` turns the engine's scene graph into Mermaid text for the scene select dialog; the label of the box for the top of the script is `START_LABEL` in `main.js`.
 - `vendor/mermaid/`: a fixed copy of Mermaid, loaded by the page only when scene select first opens (see `docs/adr/0004-no-build-step-vendored-page-only-libraries.md`).

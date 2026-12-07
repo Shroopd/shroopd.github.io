@@ -30,6 +30,8 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 8. The debug panel's timing readout shows the pace, the time left in a wait, and that the reveal is at a stop.
 9. `?script=debug` loads `debug.adv`.
 10. While `story.adv` doesn't exist, the page falls back to `debug.adv`.
+11. The debug room lists 17 prompts at `debug_start`, a prompt opens its scene, and `back` returns.
+12. The debug room's ending hides the input.
 
 ## Stories left to this checklist (by hand or by an agent with a browser tool)
 
