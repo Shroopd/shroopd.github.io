@@ -64,6 +64,10 @@ _Avoid_: Shortcut, easter egg, secret exit
 Prose revealed over time, whose tags act at the moment the reveal reaches them. Every stretch of it has an authored duration or rate. Running out of time is not a special event: when a prompt's availability ends, the reveal simply carries on to whatever the author wrote next.
 _Avoid_: Typewriter text, timed sequence, animated text, timer, QTE
 
+**Snap**:
+When a prompt matches, the live text up to that prompt's stopping point is revealed at once rather than dropped. The stopping point is its close by default, or its snap-stop; a wait, jump or end always stops a snap early. A prompt snaps to its close unless the script turns snap off.
+_Avoid_: Skip, fast-forward, flush, auto-complete
+
 **Shifting prompt**:
 Not a kind of prompt but a pattern: a chain of prompts with a radius that keep the input, where each one's destination opens the next. The player gets close, the text changes, and they have to edit their input toward the new text.
 _Avoid_: Changing prompt, moving target
