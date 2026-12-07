@@ -148,6 +148,12 @@ body {
   text-align: right;
 }
 
+/* Fixed width, so the slider does not move as the readout's text changes. */
+.speed-value {
+  display: inline-block;
+  min-width: 5ch;
+}
+
 .menu-panel {
   max-height: 90vh;
   overflow-y: auto;

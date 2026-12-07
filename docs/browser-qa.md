@@ -26,6 +26,7 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 4. The debug panel (Options, "Debug panel") shows the scene list, search narrows it, and a scene button jumps there.
 5. Scene select opens its graph dialog, a box jumps to its scene, and Close closes the dialog.
 6. Wrapped transcript text gives up empty prompt rows (one long line that wraps over many screen lines).
+7. In a 1600px-wide window, the speed slider keeps its left edge as the slider moves between its lowest, a middle and its highest value.
 
 ## Stories left to this checklist (by hand or by an agent with a browser tool)
 
