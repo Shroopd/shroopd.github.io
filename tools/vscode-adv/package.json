@@ -1,0 +1,26 @@
+{
+  "name": "adv-script",
+  "displayName": "ADV script",
+  "description": "Syntax highlighting for .adv text adventure scripts",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "adv",
+        "aliases": ["ADV script", "adv"],
+        "extensions": [".adv"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "adv",
+        "scopeName": "source.adv",
+        "path": "./syntaxes/adv.tmLanguage.json"
+      }
+    ]
+  }
+}

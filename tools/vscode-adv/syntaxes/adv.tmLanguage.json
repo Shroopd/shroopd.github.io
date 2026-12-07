@@ -1,0 +1,59 @@
+{
+  "name": "ADV script",
+  "scopeName": "source.adv",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#text" },
+    { "include": "#close-all" },
+    { "include": "#instruction-with-name" },
+    { "include": "#setting" },
+    { "include": "#time" },
+    { "include": "#instruction" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.number-sign.adv",
+      "match": "#.*$"
+    },
+    "text": {
+      "name": "string.quoted.other.adv",
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        { "name": "constant.character.escape.adv", "match": "\\\\[n\\[\\]\\\\]" },
+        { "name": "invalid.illegal.escape.adv", "match": "\\\\." }
+      ]
+    },
+    "close-all": {
+      "match": "\\b(close)\\s+(all)\\b",
+      "captures": {
+        "1": { "name": "keyword.control.adv" },
+        "2": { "name": "keyword.control.adv" }
+      }
+    },
+    "instruction-with-name": {
+      "match": "\\b(scene|jump|prompt|close)\\s+([A-Za-z0-9_]+)",
+      "captures": {
+        "1": { "name": "keyword.control.adv" },
+        "2": { "name": "entity.name.function.adv" }
+      }
+    },
+    "setting": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(=)(!?)([A-Za-z0-9_.]*)",
+      "captures": {
+        "1": { "name": "variable.parameter.adv" },
+        "2": { "name": "keyword.operator.assignment.adv" },
+        "3": { "name": "keyword.operator.logical.adv" },
+        "4": { "name": "constant.language.adv" }
+      }
+    },
+    "time": {
+      "name": "constant.numeric.adv",
+      "match": "\\b\\d+(?:\\.\\d+)?[cs]\\b"
+    },
+    "instruction": {
+      "name": "keyword.control.adv",
+      "match": "\\b(?:all|clear|jump|late|prompt|rate|scene|set|snapstop|stop|unset|wait|close)\\b"
+    }
+  }
+}
