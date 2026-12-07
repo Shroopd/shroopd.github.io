@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** bug
 
-- [ ] The readout takes the same width for every value on the slider, so the slider never moves as the value changes.
-- [ ] The readout still shows the current multiplier.
-- [ ] Browser QA covers it: the slider keeps its position across the slider's lowest, highest and a middle value.
+- [x] The readout takes the same width for every value on the slider, so the slider never moves as the value changes.
+- [x] The readout still shows the current multiplier.
+- [x] Browser QA covers it: the slider keeps its position across the slider's lowest, highest and a middle value.
 
 ## Comments
 
@@ -34,11 +34,11 @@ The readout takes the same width for every value the slider can produce (0.25 to
 - The slider's range (min, max, step) and the readout's text format: unchanged.
 
 **Acceptance criteria:**
-- [ ] With the menu open in a 1600px-wide window, the slider's left edge (from `getBoundingClientRect()`) is the same, within 0.5px, at `×0.25`, `×1`, `×4.75` and `×8`.
-- [ ] The same holds at 1000px and at the narrowest width the menu allows.
-- [ ] The readout still shows `×N` for the current value.
-- [ ] The browser QA script has a check that sets the slider to its lowest, highest and a middle value at a window wide enough for the bug to show (the repro's 1600px works; setting the viewport inside the check is fine) and asserts the slider didn't move. Without the fix, that check fails.
-- [ ] Browser QA and the engine tests still pass.
+- [x] With the menu open in a 1600px-wide window, the slider's left edge (from `getBoundingClientRect()`) is the same, within 0.5px, at `×0.25`, `×1`, `×4.75` and `×8`.
+- [x] The same holds at 1000px and at the narrowest width the menu allows.
+- [x] The readout still shows `×N` for the current value.
+- [x] The browser QA script has a check that sets the slider to its lowest, highest and a middle value at a window wide enough for the bug to show (the repro's 1600px works; setting the viewport inside the check is fine) and asserts the slider didn't move. Without the fix, that check fails.
+- [x] Browser QA and the engine tests still pass.
 
 **Out of scope:**
 - Any other change to how the options menu looks: its position, size, spacing, colours, font or layout beyond the readout's width. Visual design is the author's.

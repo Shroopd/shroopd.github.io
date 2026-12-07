@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
-- [ ] Scenes is the last section of the debug panel. The other sections keep their order.
-- [ ] Search, clicking a scene to start there, and keeping keystrokes out of the game input all work as before.
-- [ ] Browser QA still passes and checks the new order.
+- [x] Scenes is the last section of the debug panel. The other sections keep their order.
+- [x] Search, clicking a scene to start there, and keeping keystrokes out of the game input all work as before.
+- [x] Browser QA still passes and checks the new order.
 
 ## Comments
 
@@ -33,12 +33,12 @@ The order becomes Prompts, Prompt packing, Timing, Flags, Runtime warnings, Load
 - The browser QA script's debug panel check, and the "Stories the script covers" list in the browser QA doc if its wording depends on the order.
 
 **Acceptance criteria:**
-- [ ] With the debug panel open, its `h2.debug-panel-heading` texts read, in document order: Prompts, Prompt packing, Timing, Flags, Runtime warnings, Load warnings, Scenes.
-- [ ] The scene search box and scene list come after the Scenes heading and after every element of the other sections.
-- [ ] Search, clicking a scene button, and keeping keystrokes out of the game input work as before. The existing QA checks for them pass unchanged.
-- [ ] The browser QA script checks the heading order above, and fails if Scenes is not last.
-- [ ] STYLING.md lists the sections in the new order.
-- [ ] Browser QA and the engine tests pass.
+- [x] With the debug panel open, its `h2.debug-panel-heading` texts read, in document order: Prompts, Prompt packing, Timing, Flags, Runtime warnings, Load warnings, Scenes.
+- [x] The scene search box and scene list come after the Scenes heading and after every element of the other sections.
+- [x] Search, clicking a scene button, and keeping keystrokes out of the game input work as before. The existing QA checks for them pass unchanged.
+- [x] The browser QA script checks the heading order above, and fails if Scenes is not last.
+- [x] STYLING.md lists the sections in the new order.
+- [x] Browser QA and the engine tests pass.
 
 **Out of scope:**
 - Any change to how the panel or its sections look: spacing, size, heading styles, scrolling, or a bounded height for any section. Long sections are ticket 04's, and visual design is the author's.

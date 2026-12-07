@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
@@ -17,11 +17,11 @@
 
 ## Acceptance criteria
 
-- [ ] A prompt with no `snap=` setting behaves as `snap=close` does today.
-- [ ] The off value loads, and a prompt with it doesn't snap. A bad value is still a load error with its line.
-- [ ] Load-time flow and neighbor checks treat the default as `snap=close`.
-- [ ] Existing tests that assume no snap say so with the off value. New tests cover the default and the off value.
-- [ ] The syntax sheet's prompt settings table shows the new default and the off value.
+- [x] A prompt with no `snap=` setting behaves as `snap=close` does today.
+- [x] The off value loads, and a prompt with it doesn't snap. A bad value is still a load error with its line.
+- [x] Load-time flow and neighbor checks treat the default as `snap=close`.
+- [x] Existing tests that assume no snap say so with the off value. New tests cover the default and the off value.
+- [x] The syntax sheet's prompt settings table shows the new default and the off value.
 
 ## Comments
 
@@ -49,14 +49,14 @@ A prompt's `snap` setting takes `close` or `marker`. With neither, the prompt do
 **Measured cost:** with the default flipped and nothing else changed, 7 of 257 engine tests fail. They are in `prompts.test.js` (2), `radius.test.js` (1), `snap.test.js` (2) and `timing.test.js` (2), and include "a match clears the input, closes all prompts, drops unrevealed text and continues from the destination". Each one assumes no snap. Give its prompt `snap=off` rather than changing what it asserts, unless the test is about snap itself.
 
 **Acceptance criteria:**
-- [ ] A test: a prompt with no `snap=` setting, matched before the reveal reaches its `{close id}`, reveals the text up to the close at once, the same as an identical prompt with `snap=close`.
-- [ ] A test: a prompt with no setting and no close tag snaps up to the next wait, jump or end.
-- [ ] A test: a prompt with `snap=off` drops the unrevealed text on a match, as a prompt with no setting does today.
-- [ ] A test: `snap=` with any other value is a load error on the prompt's line.
-- [ ] A test: the flow and neighbor checks give the same warnings for a prompt with no setting as for the same prompt with `snap=close`, and treat `snap=off` as not snapping.
-- [ ] The tests that assumed no snap say so with `snap=off`. All engine tests and browser QA pass.
-- [ ] The syntax sheet's table shows `snap=close` as the default and lists `snap=off`. The engine spec's prompt settings line agrees.
-- [ ] `02-snap-default-warnings-diff.js` beside this ticket still runs. Run against `game/script.txt` after the change, it reports no differences (every prompt already snaps).
+- [x] A test: a prompt with no `snap=` setting, matched before the reveal reaches its `{close id}`, reveals the text up to the close at once, the same as an identical prompt with `snap=close`.
+- [x] A test: a prompt with no setting and no close tag snaps up to the next wait, jump or end.
+- [x] A test: a prompt with `snap=off` drops the unrevealed text on a match, as a prompt with no setting does today.
+- [x] A test: `snap=` with any other value is a load error on the prompt's line.
+- [x] A test: the flow and neighbor checks give the same warnings for a prompt with no setting as for the same prompt with `snap=close`, and treat `snap=off` as not snapping.
+- [x] The tests that assumed no snap say so with `snap=off`. All engine tests and browser QA pass.
+- [x] The syntax sheet's table shows `snap=close` as the default and lists `snap=off`. The engine spec's prompt settings line agrees.
+- [x] `02-snap-default-warnings-diff.js` beside this ticket still runs. Run against `game/script.txt` after the change, it reports no differences (every prompt already snaps).
 
 **Out of scope:**
 - Reviewing load warnings on the author's real script. That's the author's step, using the tool beside this ticket.

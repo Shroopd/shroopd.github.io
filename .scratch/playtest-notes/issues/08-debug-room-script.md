@@ -4,14 +4,14 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
 Authorship rule: the text in this script is test labels and descriptions of the expected behaviour, for example `[pace test: three dots at 1 s each, then three marks together]`. It must never be story prose. Prompt texts are neutral words such as `pace`, `waits` or `item_1`.
 
-- [ ] The first scene, `debug_start`, lists one prompt per feature scene and stops there. Every feature scene ends with a prompt back to `debug_start`.
-- [ ] Feature scenes cover at least:
+- [x] The first scene, `debug_start`, lists one prompt per feature scene and stops there. Every feature scene ends with a prompt back to `debug_start`.
+- [x] Feature scenes cover at least:
   - `rate` versus `late` (the ticket 06 timelines, with their expected times written in the text);
   - both units and instant pace;
   - `wait` in a gap, and waits adding up;
@@ -27,6 +27,6 @@ Authorship rule: the text in this script is test labels and descriptions of the 
   - `clear`;
   - line breaks and escapes in texts;
   - an ending (`close all stop`) reached from its own prompt.
-- [ ] It loads with no errors. Any warning it triggers on purpose is named in the scene's own text.
-- [ ] `test/sample-script.test.js` loads it, and the browser QA can use it.
-- [ ] `?script=debug` loads it, and it is what the page falls back to while `story.adv` doesn't exist.
+- [x] It loads with no errors. Any warning it triggers on purpose is named in the scene's own text.
+- [x] `test/sample-script.test.js` loads it, and the browser QA can use it.
+- [x] `?script=debug` loads it, and it is what the page falls back to while `story.adv` doesn't exist.

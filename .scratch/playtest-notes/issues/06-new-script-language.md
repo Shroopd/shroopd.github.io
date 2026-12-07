@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
@@ -65,8 +65,8 @@ The old `{end}` is now written `close all stop`, `{n}` is a line break in a text
 
 ## Acceptance criteria
 
-- [ ] The new syntax parses as described, and every malformed form listed above is a load error with its line.
-- [ ] Tests pin these timelines, using placeholder text and starting fresh:
+- [x] The new syntax parses as described, and every malformed form listed above is a load error with its line.
+- [x] Tests pin these timelines, using placeholder text and starting fresh:
   - `rate 1s [...] rate 0s [!!!]`: the dots appear at 1, 2 and 3 s, and `!!!` at 3 s.
   - `late 1s [...] late 0s [!!!]`: the dots appear at 0, 1 and 2 s, and `!!!` at 3 s.
   - `rate 0.5s [AAA] rate 10c [BBB] late 0s [CCC]`: A at 0.5, 1 and 1.5 s; B at 1.6, 1.7 and 1.8 s; C at 1.9 s.
@@ -76,7 +76,15 @@ The old `{end}` is now written `close all stop`, `{n}` is a line break in a text
   - The pace carries across a `jump` and a match, and scene select starts at instant pace.
   - A snap passes through waits and pace changes but halts at a `stop`.
   - The speed multiplier scales gaps and waits.
-- [ ] Ending detection works as described, and the scene graph shows endings.
-- [ ] The debug panel's timing readout shows the pace in effect, and the time left in a wait, or that the reveal is at a stop.
-- [ ] `docs/script-syntax.md` is rewritten for the new language, with placeholder examples only. The README's layout notes and adding-a-tag checklist (now adding an instruction) match the new code.
-- [ ] All existing tests are ported to the new syntax, and tests that only exercised removed behaviour (spans, prorated entry, `{n}`, untimed text) are removed or rewritten for the pace model.
+- [x] Ending detection works as described, and the scene graph shows endings.
+- [x] The debug panel's timing readout shows the pace in effect, and the time left in a wait, or that the reveal is at a stop.
+- [x] `docs/script-syntax.md` is rewritten for the new language, with placeholder examples only. The README's layout notes and adding-a-tag checklist (now adding an instruction) match the new code.
+- [x] All existing tests are ported to the new syntax, and tests that only exercised removed behaviour (spans, prorated entry, `{n}`, untimed text) are removed or rewritten for the pace model.
+
+> *Implementation notes (agent, 2026-12-07).* Decisions the ticket left open, for the author to confirm:
+> - A `close all` counts as a prompt's close for `snap=close`.
+> - A match counts as the character before its destination, so the destination's first character comes one gap later.
+> - `wait` takes seconds only; `wait 2c` is a load error.
+> - At an ending, input does nothing; the scene graph draws an ending's scene as a rounded box.
+> - The neighbor checks count every text as a place the player can type, since load checks don't track the pace. This can warn about prompts open only during instant text.
+> - `snap=` takes `close` (default), `marker` or `off`, carried over from ticket 02.
