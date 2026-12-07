@@ -230,12 +230,31 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(await page(`document.getElementById('menu-panel').hidden`), 'Options did not close the panel');
     });
 
+    await check('the speed slider keeps its position as its readout changes', async () => {
+      // The bug only shows in a wide window: narrow ones wrap the speed row.
+      await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 800, deviceScaleFactor: 1, mobile: false });
+      try {
+        await reload();
+        await openOptions();
+        const lefts = [];
+        for (const v of ['0.25', '1', '4.75', '8']) {
+          lefts.push(await page(`(() => { const s = document.getElementById('speed'); s.value = '${v}'; s.dispatchEvent(new Event('input', { bubbles: true })); return s.getBoundingClientRect().left; })()`));
+        }
+        assert(Math.max(...lefts) - Math.min(...lefts) <= 0.5, `the slider's left edge moved: ${lefts.join(', ')}`);
+      } finally {
+        await send('Emulation.clearDeviceMetricsOverride');
+      }
+    });
+
     await check('the debug panel opens and shows the scene list and search', async () => {
       await reload();
       await openOptions();
       assert(await page(`document.getElementById('debug-panel').hidden`), 'the debug panel starts open');
       await page(`document.getElementById('debug-panel-toggle').click()`);
       assert(await page(`!document.getElementById('debug-panel').hidden`), 'the toggle did not show the debug panel');
+      const order = JSON.stringify(await page(`[...document.querySelectorAll('h2.debug-panel-heading')].map((h) => h.textContent)`));
+      assert(order === '["Prompts","Prompt packing","Timing","Flags","Runtime warnings","Load warnings","Scenes"]', `debug panel headings were ${order}`);
+      assert(await page(`(() => { const h = [...document.querySelectorAll('h2.debug-panel-heading')].pop(); const rest = [...document.querySelectorAll('#debug-panel > *')]; return rest.indexOf(document.querySelector('.debug-panel-scene-search')) === rest.indexOf(h) + 1 && rest.indexOf(document.querySelector('.debug-panel-scenes')) === rest.length - 1; })()`), 'the scene search and list are not the last elements of the debug panel');
       const titles = () => page(`[...document.querySelectorAll('.debug-panel-scenes button')].map((b) => b.textContent)`);
       assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C"]', `scene list was ${JSON.stringify(await titles())}`);
       await page(`(() => { const s = document.querySelector('.debug-panel-scene-search'); s.value = 'scene b'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);

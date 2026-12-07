@@ -61,7 +61,7 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | `speed-value` | `output` in `.menu-speed` | Current multiplier shown beside the slider | Always inside the text duration control |
 | `menu-debug-panel-toggle` | `div` in `.menu-panel` | Wrapper for the debug panel checkbox | Always inside the options panel |
 | `debug-panel` | `aside#debug-panel` | The debug panel side panel | Shown only when the debug panel checkbox is checked |
-| `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Scenes, Prompts, Prompt packing, Timing, Flags, Runtime warnings, Load warnings) | Always inside the debug-panel |
+| `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Prompts, Prompt packing, Timing, Flags, Runtime warnings, Load warnings, Scenes) | Always inside the debug-panel |
 | `debug-panel-scene-search` | `input type="search"` in `.debug-panel` | Search box that filters the scene list by name or title, ignoring case | Always inside the debug-panel |
 | `debug-panel-scenes` | `ul` in `.debug-panel` | Scene list; each item holds a button that starts fresh at that scene | Inside the debug-panel; one item per scene matching the search, in script order |
 | `debug-panel-prompts` | `ul` in `.debug-panel` | Open prompts with radius and distance | Inside the debug-panel; shows "None" when empty |
