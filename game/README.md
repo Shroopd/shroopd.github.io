@@ -7,6 +7,7 @@ A browser text adventure engine. Plain HTML, CSS and JS modules: no build step, 
 - `engine/`: the engine, with no DOM. Its only public seam is `load()` in `engine/engine.js`. `engine/instructions.js` holds the instruction set and exports `INSTRUCTION_NAMES` (every instruction name) and `RESERVED` (those and `all`), for tools that must agree with the engine on the language.
 - `main.js`, `index.html`, `style.css`: the page. `mermaid-graph.js` turns the engine's scene graph into Mermaid text for the scene select dialog; the label of the box for the top of the script is `START_LABEL` in `main.js`.
 - `vendor/mermaid/`: a fixed copy of Mermaid, loaded by the page only when scene select first opens (see `docs/adr/0004-no-build-step-vendored-page-only-libraries.md`).
+- `../tools/vscode-adv/`: the VS Code highlighter (see "Editor highlighting").
 - `test/`: engine tests, and tests of `mermaid-graph.js`.
 - `qa/`: the browser QA script for the page (see `docs/browser-qa.md`).
 
@@ -77,3 +78,15 @@ An instruction is handled in several modules. Work through this list; the names 
 - The debug panel in `main.js` reads the `timing` view (`timingReadout`).
 - Tests: add each case once, in the test file for the feature it exercises (test files are named by feature, not by module). Reuse the existing helpers instead of copying a case into several files.
 - Docs: describe the instruction in `docs/script-syntax.md`, and add or update any new term in `GLOSSARY.md`.
+
+## Editor highlighting
+
+`tools/vscode-adv/` is a small VS Code extension that highlights `.adv` scripts (no existing highlighter knows the language; see ADR 0005). It is a manifest, a TextMate grammar and a language configuration, with no build step. A test (`test/editor-grammar.test.js`) keeps the grammar's instruction list in step with `INSTRUCTION_NAMES`, so adding an instruction means adding it to the grammar's `instruction` rule too.
+
+To install it on Windows, link the folder into VS Code's extensions folder from a Command Prompt, with the repo path filled in:
+
+```
+mklink /J "%USERPROFILE%\.vscode\extensions\local.adv-script" "<repo>\tools\vscode-adv"
+```
+
+Then reload VS Code (Developer: Reload Window), or restart it. Names that sit on a later line than their instruction (`scene` then a line break then the name) are not highlighted as names.
