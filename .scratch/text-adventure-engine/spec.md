@@ -178,7 +178,7 @@ Added after playtesting. They replace or refine the stories above where noted.
 
 - Normalisation: lower case and trim leading and trailing whitespace on both sides of every comparison (matching, highlighting, and the distance used for radius).
 - Distance is Levenshtein edit distance between the normalised texts.
-- A prompt's open tag carries: id, text, destination, and optionally a condition, `radius` (default 0), `fallback`, `clear` (default true), `closeothers` (default true) and `snap` (off, to close, or to marker). An open tag whose condition is false is skipped. Closing a prompt that isn't open does nothing at runtime.
+- A prompt's open tag carries: id, text, destination, and optionally a condition, `radius` (default 0), `fallback`, `clear` (default true), `closeothers` (default true) and `snap` (`close` by default, `marker`, or `off`). An open tag whose condition is false is skipped. Closing a prompt that isn't open does nothing at runtime.
 - Highlighting: a prompt is highlighted while the normalised input is a prefix of its normalised text.
 - On each `setInput`, each open prompt is a candidate if the distance is at most its radius. Exact candidates beat near ones. Among the rest, the smallest distance wins, and ties go to the prompt opened first.
 - **Fallback:** if the winner has a fallback, its distance was above its radius before this input event, and is now 0, the destination is the fallback. Typing can't do this, because each keystroke moves the distance by at most 1, so no paste detection is needed.

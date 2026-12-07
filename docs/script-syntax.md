@@ -54,7 +54,7 @@ Optional settings go after the destination, in any order:
 | `fallback=name` | (none) | Where an exact paste goes instead. Needs a radius of 1 or more. |
 | `clear=false` | `true` | Keep the input after matching. |
 | `closeothers=false` | `true` | Leave other open prompts open after matching. |
-| `snap=close` / `snap=marker` | off | On match, reveal the rest of the text instantly up to this prompt's `{close id}` / `{snapstop id}`. |
+| `snap=close` / `snap=marker` / `snap=off` | `close` | On match, reveal the rest of the text instantly up to this prompt's `{close id}` / `{snapstop id}`; `off` drops it instead. |
 
 A literal brace in prose is written `\{` or `\}`. A literal double quote inside prompt text is written `\"`.
 

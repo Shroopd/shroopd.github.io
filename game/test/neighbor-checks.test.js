@@ -208,3 +208,19 @@ test('after a fallback the kept input is the exact text, so only the next prompt
     [[1, /p1.*keeps the input.*p2/i]],
   );
 });
+
+test('the neighbor check treats a prompt with no snap setting as snap=close, and snap=off as not snapping', () => {
+  const script = (setting) =>
+    [
+      `{scene a}{prompt r "item one" -> b radius=3 closeothers=false${setting}}Lorem.{dt 1}`,
+      '{prompt q "item onx" -> a radius=3}{close r}Ipsum.{dt 1}{wait}',
+      '{scene b}',
+      '{prompt s "item one" -> a radius=1}',
+      'Dolor.{dt 1}{wait}',
+    ].join('\n');
+  const found = (setting) => load(script(setting)).errors.map((e) => `${e.line}: ${e.message}`);
+  assert.equal(found('').length, 1);
+  assert.match(found('')[0], /^4: .*s.*unreachable.*q/i);
+  assert.deepEqual(found(' snap=close'), found(''));
+  assert.deepEqual(found(' snap=off'), []);
+});

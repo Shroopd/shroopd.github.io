@@ -73,7 +73,7 @@ export const TAGS = {
   // {prompt id "text" -> destination setting...}
   prompt(args) {
     const [id, text, arrow, destination, ...settings] = args;
-    const op = { kind: 'prompt', id: expectName(id, 'prompt id'), radius: 0 };
+    const op = { kind: 'prompt', id: expectName(id, 'prompt id'), radius: 0, snap: 'close' };
     if (!text || text.type !== 'string') throw malformed('prompt text must be in double quotes');
     op.text = text.value;
     if (!arrow || arrow.type !== 'arrow') throw malformed('expected -> before the destination');
@@ -125,12 +125,13 @@ export const TAGS = {
 
 // Optional prompt settings, written `key=value` after the destination. Each
 // entry checks its value and stores it on the prompt op.
+const SNAP_VALUES = ['close', 'marker', 'off'];
 const PROMPT_SETTINGS = {
   clear: (op, value) => (op.clear = expectBoolean('clear', value)),
   closeothers: (op, value) => (op.closeothers = expectBoolean('closeothers', value)),
   fallback: (op, value) => (op.fallback = expectName({ type: 'word', value }, 'fallback scene name')),
   snap: (op, value) => {
-    if (value !== 'close' && value !== 'marker') throw malformed('snap must be close or marker');
+    if (!SNAP_VALUES.includes(value)) throw malformed('snap must be close, marker or off');
     op.snap = value;
   },
   radius: (op, value) => {

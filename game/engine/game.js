@@ -371,7 +371,7 @@ export class Game {
   // prompt opens and closes take effect. Opened prompts are not matched
   // against the input here but added to `opened`, for the commit to check.
   #snap(prompt, opened) {
-    if (!prompt.snap) return;
+    if (prompt.snap === 'off') return;
     const ops = this.#program.ops;
     for (; this.#pc < ops.length; this.#pc++) {
       const op = ops[this.#pc];

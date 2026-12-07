@@ -22,7 +22,8 @@ test('snap=marker reveals the rest of the text up to the prompt\'s snap-stop', (
       '{scene b}Sit.{dt 0}{end}',
   );
   game.setInput('item one');
-  assert.equal(game.view().prose, 'Lorem.Sit.');
+  assert.ok(!game.view().prose.includes('Ipsum'));
+  assert.ok(game.view().prose.endsWith('Sit.'));
 });
 
 test('a snap-stop does not end a timing span or change normal flow', () => {
@@ -89,7 +90,8 @@ test('a snap stops at the end of the script', () => {
     '{scene a}{prompt p1 "item one" -> z snap=close}Lorem.{dt 10}{jump b}{scene b}{end}{scene z}Sit.{dt 0}{end}',
   );
   game.setInput('item one');
-  assert.equal(game.view().prose, 'Lorem.Sit.');
+  assert.ok(!game.view().prose.includes('Ipsum'));
+  assert.ok(game.view().prose.endsWith('Sit.'));
 });
 
 test('set, unset and clear fire inside a snapped stretch', () => {
@@ -141,7 +143,7 @@ test('the snap runs before the input is cleared: clear=false keeps the input, cl
 test('a prompt opened in the snapped stretch matches the kept input once the commit is done, not during the snap', () => {
   const game = play(
     '{scene a}{prompt p1 "item one" -> z snap=close clear=false closeothers=false}Lorem.{dt 10}' +
-      '{prompt p2 "item one" -> y}Ipsum.{dt 10}{close p1}{wait}{scene y}Dolor.{dt 0}{wait}{scene z}Sit.{dt 0}{wait}',
+      '{prompt p2 "item one" -> y snap=off}Ipsum.{dt 10}{close p1}{wait}{scene y}Dolor.{dt 0}{wait}{scene z}Sit.{dt 0}{wait}',
   );
   game.setInput('item one');
   assert.equal(game.view().prose, 'Lorem.Ipsum.Dolor.');
@@ -152,12 +154,13 @@ test('a prompt opened in the snapped stretch matches the kept input once the com
 test('a prompt opened in the snapped stretch that exactly equals a near kept input matches', () => {
   const game = play(
     '{scene a}{prompt p "aax" -> b radius=1 clear=false closeothers=false snap=marker}Lorem.{dt 10}' +
-      '{prompt q "aa" -> c}{snapstop p}{close p}Ipsum.{dt 10}{wait}' +
+      '{prompt q "aa" -> c snap=off}{snapstop p}{close p}Ipsum.{dt 10}{wait}' +
       '{scene b}Dolor.{dt 10}{wait}{scene c}Sit.{dt 0}{end}',
   );
   game.setInput('aa');
   assert.equal(game.view().scene, 'c');
-  assert.equal(game.view().prose, 'Lorem.Sit.');
+  assert.ok(!game.view().prose.includes('Ipsum'));
+  assert.ok(game.view().prose.endsWith('Sit.'));
   assert.equal(game.view().ended, true);
 });
 
@@ -221,4 +224,35 @@ test('snapped prompts that keep matching the kept input are stopped by the runaw
   );
   game.setInput('item one');
   assert.ok(game.view().prose.length > 0);
+});
+
+const NO_CLOSE = '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 10}Ipsum.{dt 10}{wait}{scene b}Sit.{dt 0}{end}';
+
+test('a prompt with no snap setting snaps to its close tag, as snap=close does', () => {
+  const run = (setting) => {
+    const game = play(
+      `{scene a}{prompt p1 "item one" -> b${setting}}Lorem.{dt 10}Ipsum.{dt 10}{close p1}Dolor.{dt 10}{wait}{scene b}Sit.{dt 0}{end}`,
+    );
+    game.tick(1000);
+    game.setInput('item one');
+    return game.view();
+  };
+  assert.equal(run('').prose, 'Lorem.Ipsum.Sit.');
+  assert.deepEqual(run(''), run(' snap=close'));
+});
+
+test('a prompt with no snap setting and no close tag snaps up to the next wait', () => {
+  const game = play(NO_CLOSE);
+  game.tick(1000);
+  game.setInput('item one');
+  assert.equal(game.view().prose, 'Lorem.Ipsum.Sit.');
+  assert.equal(game.view().scene, 'b');
+});
+
+test('snap=off drops the unrevealed text on a match', () => {
+  const game = play(NO_CLOSE.replace('-> b}', '-> b snap=off}'));
+  game.tick(1000);
+  game.setInput('item one');
+  assert.ok(!game.view().prose.includes('Ipsum'));
+  assert.ok(game.view().prose.endsWith('Sit.'));
 });

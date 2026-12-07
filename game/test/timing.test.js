@@ -81,7 +81,7 @@ test('entering a span partway by a prompt prorates it by characters', () => {
 
 test('typing works at any time during a reveal', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}Lorem ipsum.{dt 1.2}{wait}' +
+    '{scene a}{prompt p1 "item one" -> b snap=off}Lorem ipsum.{dt 1.2}{wait}' +
       '{scene b}Dolor.{dt 0}{end}',
   );
   game.tick(599);
@@ -165,7 +165,7 @@ test('time left in a tick carries on into the destination of a prompt that match
 });
 
 test('a match by input starts the destination fresh, without time left over from earlier ticks', () => {
-  const game = play('{scene a}{prompt p "x" -> b}Lorem.{dt 1}{wait}{scene b}12345{rate 10}{end}');
+  const game = play('{scene a}{prompt p "x" -> b snap=off}Lorem.{dt 1}{wait}{scene b}12345{rate 10}{end}');
   game.tick(150);
   game.setInput('x');
   assert.equal(game.view().prose, 'L1');

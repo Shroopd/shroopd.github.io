@@ -135,7 +135,7 @@ test('a prompt that opens with the input near but not exact counts that distance
 
 test('a prompt left open when another match clears the input measures from the cleared input', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b closeothers=false}' +
+    '{scene a}{prompt p1 "item one" -> b closeothers=false snap=off}' +
       // p2 closes before the wait, so p1 can be reached there: not an error.
       '{prompt p2 "item ones" -> d radius=2 fallback=e}Lorem.{dt 1}{close p2}Ipsum.{dt 1}{wait}' +
       '{scene b}{wait}{scene d}{end}{scene e}{end}',

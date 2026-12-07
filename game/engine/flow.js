@@ -211,7 +211,7 @@ function closeId(ops, state, id) {
 // The prompts still open when a prompt with closeothers=false commits at
 // point i: its snap (if any) runs first, then it closes.
 function keptAfterCommit(ops, i, state, prompt) {
-  const snapped = prompt.snap ? snapFrom(ops, i, state, prompt) : state;
+  const snapped = prompt.snap !== 'off' ? snapFrom(ops, i, state, prompt) : state;
   return closeId(ops, snapped, prompt.id);
 }
 

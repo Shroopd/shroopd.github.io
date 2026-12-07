@@ -217,3 +217,8 @@ test('snap=close and snap=marker with their tags load without errors', () => {
   const ok = '{scene a}{prompt p1 "item one" -> a snap=marker}{snapstop p1}{prompt p2 "item two" -> a snap=close}{close p2}{wait}';
   assert.deepEqual(load(ok).errors, []);
 });
+
+test('snap=off loads, and a bad snap value names the three accepted values', () => {
+  assert.deepEqual(load('{scene a}{prompt p1 "item one" -> a snap=off}{wait}').errors, []);
+  assertErrors('\n{scene a}\n{prompt p1 "item one" -> a snap=lorem}{wait}', [[3, /close, marker or off/]]);
+});
