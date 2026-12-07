@@ -6,7 +6,10 @@
 import { load } from './engine/engine.js';
 import { mermaidGraph } from './mermaid-graph.js';
 
-const SCRIPT_URL = 'script.txt';
+// The script the page plays: story.adv, or name.adv for ?script=name. While
+// story.adv doesn't exist, the page falls back to debug.adv.
+const STORY_URL = 'story.adv';
+const FALLBACK_URL = 'debug.adv';
 
 // The label of the scene select box for the top of the script.
 const START_LABEL = '(start)';
@@ -32,13 +35,19 @@ const sceneSelectEl = document.getElementById('scene-select');
 start();
 
 async function start() {
+  const name = new URLSearchParams(location.search).get('script');
   let scriptText;
+  let url = name ? `${name}.adv` : STORY_URL;
   try {
-    const response = await fetch(SCRIPT_URL, { cache: 'no-store' });
+    let response = await fetch(url, { cache: 'no-store' });
+    if (response.status === 404 && !name) {
+      url = FALLBACK_URL;
+      response = await fetch(url, { cache: 'no-store' });
+    }
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
     scriptText = await response.text();
   } catch (e) {
-    showErrors([{ line: 0, message: `Could not fetch ${SCRIPT_URL}: ${e.message}` }]);
+    showErrors([{ line: 0, message: `Could not fetch ${url}: ${e.message}` }]);
     return;
   }
 
@@ -280,8 +289,7 @@ function drawDebugPanel(view) {
       (p) => `${p.id}: radius ${p.radius}, distance ${p.distance}${p.highlighted ? ', highlighted' : ''}`,
     ),
   ];
-  const t = view.timing;
-  const timing = t ? `${t.kind}, ${(t.remainingMs / 1000).toFixed(1)} s left, ${t.remainingChars} characters left` : 'None';
+  const timing = timingReadout(view.timing);
   const key = JSON.stringify([lines, timing, view.runtimeWarnings]);
   if (key !== drawnDebugPanel) {
     drawnDebugPanel = key;
@@ -310,6 +318,15 @@ function drawDebugPanel(view) {
     );
     if (Object.keys(view.flags).length === 0) debugPanelEl.querySelector('.debug-panel-flags').replaceChildren(...listItems([]));
   }
+}
+
+// The debug panel's timing line: the pace in effect, then the time left in a
+// wait, or that the reveal is at a stop.
+function timingReadout({ paceMs, waitLeftMs, atStop }) {
+  const pace = paceMs === 0 ? 'instant' : `${(paceMs / 1000).toFixed(3)} s per gap (${(1000 / paceMs).toFixed(1)} c)`;
+  if (atStop) return `Pace ${pace}; at a stop`;
+  if (waitLeftMs !== null) return `Pace ${pace}; wait, ${(waitLeftMs / 1000).toFixed(1)} s left`;
+  return `Pace ${pace}`;
 }
 
 // How many screen lines an element's text takes as laid out: its height in
@@ -398,7 +415,7 @@ function draw(game) {
   }
 
   if (inputEl.value !== view.input) inputEl.value = view.input;
-  // After an end tag only the menu remains usable.
+  // After an ending (a stop with no prompts open) only the menu remains usable.
   inputEl.disabled = view.ended;
   inputRowEl.hidden = view.ended;
 

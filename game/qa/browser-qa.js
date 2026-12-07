@@ -5,9 +5,10 @@
 //   CHROME_PATH=<exe> node qa/browser-qa.js   (another browser)
 //
 // It serves the game folder from its own throwaway server, except that
-// /script.txt is a placeholder script held in this file. The page and the real
-// script.txt are never touched: the page fetches 'script.txt', so serving a
-// different body at that URL is the whole seam.
+// /story.adv is a placeholder script held in this file. The page and the real
+// scripts are never touched: the page fetches 'story.adv', so serving a
+// different body at that URL is the whole seam. While `storyMissing` is set,
+// /story.adv answers 404, so the page falls back to the real debug.adv.
 //
 // To add a check: call check('name', async () => { ... }) below, using page()
 // to evaluate in the page and until() to wait for a condition.
@@ -26,28 +27,38 @@ const LONG_PROMPT = 'item with a deliberately longer name here';
 const WRAPPED_TEXT = Array.from({ length: 60 }, () => 'lorem ipsum dolor').join(' ');
 
 const PLACEHOLDER_SCRIPT = `
-{scene scene_a "Scene A"}
-Lorem A.{dt 0}
-{prompt go_b "item one" -> scene_b}
-{wait}
+scene scene_a title=[Scene A]
+[Lorem A.]
+prompt go_b [item one] scene_b
+stop
 
-{scene scene_b "Scene B"}
-Lorem B.{dt 0}
-{end}
+scene scene_b title=[Scene B]
+[Lorem B.]
+close all stop
 
-{scene scene_c "Scene C"}
-Lorem C.{dt 0}
-{prompt c1 "${LONG_PROMPT} 1" -> scene_b}
-{prompt c2 "${LONG_PROMPT} 2" -> scene_b}
-{prompt c3 "${LONG_PROMPT} 3" -> scene_b}
-{dt 0}{dt 1}
-{close c2}{close c3}
-{dt 0}{dt 1}
-${WRAPPED_TEXT}{dt 0}
-{wait}
+scene scene_c title=[Scene C]
+[Lorem C.]
+prompt c1 [${LONG_PROMPT} 1] scene_b
+prompt c2 [${LONG_PROMPT} 2] scene_b
+prompt c3 [${LONG_PROMPT} 3] scene_b
+wait 1s
+close c2 close c3
+wait 1s
+[${WRAPPED_TEXT}]
+stop
+
+scene scene_d title=[Scene D]
+prompt d1 [item one] scene_b
+rate 20c
+[Lorem D.]
+wait 5s
+[Ipsum D.]
+stop
 `;
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
+let storyMissing = false;
+
+const TYPES = { '.adv': 'text/plain', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 function browserPath() {
   const candidates = [
@@ -68,7 +79,7 @@ function browserPath() {
 function startServer() {
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (path === '/script.txt') {
+    if (path === '/story.adv' && !storyMissing) {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(PLACEHOLDER_SCRIPT);
       return;
     }
@@ -256,7 +267,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(order === '["Prompts","Prompt packing","Timing","Flags","Runtime warnings","Load warnings","Scenes"]', `debug panel headings were ${order}`);
       assert(await page(`(() => { const h = [...document.querySelectorAll('h2.debug-panel-heading')].pop(); const rest = [...document.querySelectorAll('#debug-panel > *')]; return rest.indexOf(document.querySelector('.debug-panel-scene-search')) === rest.indexOf(h) + 1 && rest.indexOf(document.querySelector('.debug-panel-scenes')) === rest.length - 1; })()`), 'the scene search and list are not the last elements of the debug panel');
       const titles = () => page(`[...document.querySelectorAll('.debug-panel-scenes button')].map((b) => b.textContent)`);
-      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C"]', `scene list was ${JSON.stringify(await titles())}`);
+      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D"]', `scene list was ${JSON.stringify(await titles())}`);
       await page(`(() => { const s = document.querySelector('.debug-panel-scene-search'); s.value = 'scene b'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       assert(JSON.stringify(await titles()) === '["Scene B"]', `search gave ${JSON.stringify(await titles())}`);
       await page(`document.querySelector('.debug-panel-scenes button').click()`);
@@ -276,6 +287,35 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await page(`document.querySelector('.menu-scene-select').click()`);
       await page(`document.querySelector('.scene-select-close').click()`);
       assert(await page(`!document.getElementById('scene-select').open`), 'the close button did not close the dialog');
+    });
+
+    await check('the timing readout shows the pace, the time left in a wait, and a stop', async () => {
+      await reload();
+      await openOptions();
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      const readout = () => page(`document.querySelector('.debug-panel-timing').textContent`);
+      await until(async () => (await readout()) === 'Pace instant; at a stop', `the stop readout (was "${await readout()}")`);
+      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene D').click()`);
+      await until(async () => /^Pace 0\.050 s per gap \(20\.0 c\); wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+    });
+
+    await check('?script=name loads name.adv', async () => {
+      await send('Page.navigate', { url: `${url}?script=debug` });
+      await until(async () => (await proseText()).includes('Lorem ipsum'), 'debug.adv to load', 8000);
+      assert(await page(`document.getElementById('errors').hidden`), 'debug.adv shows load errors');
+    });
+
+    await check('the page falls back to debug.adv while story.adv does not exist', async () => {
+      storyMissing = true;
+      try {
+        await send('Page.navigate', { url });
+        await until(async () => (await proseText()).includes('Lorem ipsum'), 'debug.adv to load', 8000);
+      } finally {
+        storyMissing = false;
+      }
+      await send('Page.navigate', { url });
+      await until(() => page(`document.querySelector('.prose')?.textContent.includes('Lorem A.')`), 'the placeholder to load again');
     });
 
     await check('wrapped transcript text gives up empty prompt rows', async () => {
