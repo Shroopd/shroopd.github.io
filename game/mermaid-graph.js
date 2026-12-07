@@ -7,7 +7,7 @@
 // script). Boxes get generated ids, never scene names, so a scene name that
 // is a Mermaid keyword cannot break the graph.
 //
-// Fall-through edges are plain arrows, prompt edges are labelled with the
+// Endings are drawn as rounded (stadium) boxes. Fall-through edges are plain arrows, prompt edges are labelled with the
 // prompt text, fallbacks are dashed (with their prompt's text), and jumps are
 // thick, labelled with their condition when they have one.
 export function mermaidGraph(graph, startLabel) {
@@ -15,7 +15,8 @@ export function mermaidGraph(graph, startLabel) {
   const idOf = new Map(nodes.map((n) => [n.scene, n.id]));
   const lines = ['flowchart TD'];
   graph.nodes.forEach((node, i) => {
-    lines.push(`${nodes[i].id}["${escape(node.scene === null ? startLabel : node.title)}"]`);
+    const label = `"${escape(node.scene === null ? startLabel : node.title)}"`;
+    lines.push(node.ending ? `${nodes[i].id}([${label}])` : `${nodes[i].id}[${label}]`);
   });
   for (const edge of graph.edges) {
     const from = idOf.get(edge.from);

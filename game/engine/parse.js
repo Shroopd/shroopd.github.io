@@ -1,225 +1,263 @@
-// Script parser: turns script text into a flat list of ops, each with the
-// line it came from. Text outside tags becomes `text` ops; each tag becomes
-// one op. Problems are collected as diagnostics instead of thrown, so one
-// load reports every error it can find.
+// Script parser (ADR 0005): turns script text into a flat list of ops, each
+// with the line it came from. A text in brackets becomes a `text` op; each
+// instruction becomes one op. Problems are collected as diagnostics instead of
+// thrown, so one load reports every error it can find.
 //
 // Internal to the engine: tests never look at parser output.
 
-import { TAGS, ScriptError } from './tags.js';
+import { INSTRUCTIONS, ScriptError, isName, RESERVED } from './instructions.js';
 
-// What a script line break becomes in a text op: one character that shows as
-// a space, except at the start of a screen line, where it shows nothing.
-// load() turns every carriage return into a newline before parsing, so this
-// character never comes from the script itself.
-export const LINE_BREAK_SPACE = '\r';
+// What ends a screen line in a text op, and in the transcript.
+export const LINE_BREAK = '\n';
 
-// What a {n} tag becomes in a text op: the end of a screen line.
-export const SCREEN_LINE_END = '\n';
-
-// Returns { ops, errors }.
+// Returns { ops, errors }. load() turns every Windows line ending into one
+// line break before parsing.
 //
-// Text ops carry `marks`: where in the op's text each source piece starts and
-// its line, so a later check can name the line of any character (merged text
-// skips lines that held only tags).
-//
-// Layout (ADR 0003): source lines are handled one at a time. A line that holds
-// tags and nothing else but whitespace (a comment counts as a tag) is dropped
-// whole, line break included, so tags take no space on screen. A line that
-// holds only whitespace is dropped whole too: blank lines are layout only.
-// Every other line ending in a line break gets one LINE_BREAK_SPACE there, and
-// the spaces and tabs next to a line break (at either end of a line, up to
-// the first tag) are dropped. A {n} tag becomes one SCREEN_LINE_END.
+// Text ops carry `marks`: where in the op's text each source line starts, and
+// that line, so a later check can name the line of any character.
 export function parse(source) {
+  const { tokens, errors } = tokenize(source);
   const ops = [];
-  const errors = [];
-  let line = 1;
-  let text = '';
-  let textLine = 1;
-  let segs = []; // pieces of the current source line: { text, line } or { tag: true, op }
-  let afterBreak = false; // the current source line follows a line break
-
-  const flushText = () => {
-    if (text !== '') segs.push({ text, line: textLine });
-    text = '';
-  };
-
-  const pushText = (value, at) => {
-    const last = ops[ops.length - 1];
-    if (last && last.kind === 'text') {
-      last.marks.push({ at: last.text.length, line: at });
-      last.text += value;
-    } else {
-      ops.push({ kind: 'text', text: value, line: at, marks: [{ at: 0, line: at }] });
-    }
-  };
-
-  const pushOp = (op) => {
-    if (op.kind === 'newline') pushText(SCREEN_LINE_END, op.line);
-    else ops.push(op);
-  };
-
-  // Ends the current source line; `newline` says whether it ended at a line break.
-  const endLine = (newline) => {
-    flushText();
-    const followsBreak = afterBreak;
-    if (newline) afterBreak = true;
-    const lineSegs = segs;
-    segs = [];
-    if (lineSegs.every((s) => s.tag || /^\s*$/.test(s.text))) {
-      for (const s of lineSegs) if (s.tag && s.op) pushOp(s.op);
-      return;
-    }
-    const first = lineSegs[0];
-    const last = lineSegs[lineSegs.length - 1];
-    if (followsBreak && !first.tag) first.text = first.text.replace(/^[ \t]+/, '');
-    if (newline && !last.tag) last.text = last.text.replace(/[ \t]+$/, '');
-    for (const s of lineSegs) {
-      if (s.tag) {
-        if (s.op) pushOp(s.op);
-      } else if (s.text !== '') {
-        pushText(s.text, s.line);
-      }
-    }
-    if (newline) pushText(LINE_BREAK_SPACE, line);
-  };
-
   let i = 0;
-  while (i < source.length) {
-    const ch = source[i];
-    if (ch === '{') {
-      flushText();
-      const tagLine = line;
-      const isComment = source[i + 1] === '#';
-      const end = isComment ? findCommentEnd(source, i + 2) : findTagEnd(source, i + 1);
-      if (end === -1) {
-        errors.push({ line: tagLine, message: 'Malformed tag: missing closing brace' });
-        // Recover at the next opening brace so later errors still show.
-        const next = source.indexOf('{', i + 1);
-        const stop = next === -1 ? source.length : next;
-        for (let j = i; j < stop; j++) if (source[j] === '\n') line++;
-        i = stop;
-        textLine = line;
-        continue;
-      }
-      const body = source.slice(i + 1, end);
-      let op = null;
-      if (!isComment) {
-        try {
-          op = parseTag(body);
-        } catch (e) {
-          if (!(e instanceof ScriptError)) throw e;
-          errors.push({ line: tagLine, message: e.message });
-        }
-      }
-      segs.push({ tag: true, op: op && { ...op, line: tagLine } });
-      for (const c of body) if (c === '\n') line++;
-      i = end + 1;
-      textLine = line;
+  let last = null; // the last instruction read, with the line it ended on
+
+  while (i < tokens.length) {
+    const token = tokens[i];
+    if (token.type === 'text') {
+      ops.push({ kind: 'text', text: token.value, line: token.line, marks: token.marks });
+      i++;
+      last = null;
       continue;
     }
-    if (ch === '}') {
-      errors.push({ line, message: 'Malformed tag: closing brace without an opening brace' });
+    if (token.type === 'setting') {
+      errors.push({ line: token.line, message: `Bad setting: "${token.raw}" doesn't follow an instruction that takes it` });
       i++;
       continue;
     }
-    if (ch === '\n') {
-      endLine(true);
-      line++;
+    const handler = Object.hasOwn(INSTRUCTIONS, token.value) ? INSTRUCTIONS[token.value] : null;
+    if (!handler) {
+      const message =
+        last && last.endLine === token.line
+          ? `Extra operand "${token.value}" after ${last.name}`
+          : `Unknown instruction "${token.value}"`;
+      errors.push({ line: token.line, message });
       i++;
-      textLine = line;
       continue;
     }
-    if (text === '') textLine = line;
-    if (ch === '\\' && (source[i + 1] === '{' || source[i + 1] === '}')) {
-      text += source[i + 1];
-      i += 2;
-      continue;
+    const reader = new Reader(tokens, i + 1, token);
+    try {
+      const op = handler(reader);
+      ops.push({ ...op, line: token.line });
+    } catch (e) {
+      if (!(e instanceof ScriptError)) throw e;
+      errors.push({ line: e.line ?? token.line, message: e.message });
+      // Skip what is left of this instruction on its line (operands and
+      // settings, up to the next instruction name), so one mistake is
+      // reported once.
+      const line = endLineOf(tokens[reader.at - 1]);
+      for (let next = tokens[reader.at]; next && next.line === line; next = tokens[reader.at]) {
+        if (next.type === 'word' && Object.hasOwn(INSTRUCTIONS, next.value)) break;
+        reader.at++;
+      }
     }
-    text += ch;
-    i++;
+    i = reader.at;
+    last = { name: token.value, endLine: endLineOf(tokens[i - 1]) };
   }
-  endLine(false);
+  errors.sort((a, b) => a.line - b.line);
   return { ops, errors };
 }
 
-// Index of the brace that closes a comment whose note starts at `from`, or
-// -1. A comment may hold anything, braces included when escaped.
-function findCommentEnd(source, from) {
-  for (let i = from; i < source.length; i++) {
-    if (source[i] === '\\') i++;
-    else if (source[i] === '}') return i;
-  }
-  return -1;
+function endLineOf(token) {
+  return token.endLine ?? token.line;
 }
 
-// Index of the brace that closes a tag starting at `from`, or -1. Quoted
-// strings inside a tag may hold braces; `\"` escapes a quote inside them.
-function findTagEnd(source, from) {
-  let inQuote = false;
-  for (let i = from; i < source.length; i++) {
-    const c = source[i];
-    if (inQuote) {
-      if (c === '\\') i++;
-      else if (c === '"') inQuote = false;
-    } else if (c === '"') {
-      inQuote = true;
-    } else if (c === '}') {
-      return i;
-    } else if (c === '{') {
-      return -1;
+// Reads one instruction's operands and settings, in order, from the tokens
+// after its name.
+class Reader {
+  constructor(tokens, at, head) {
+    this.tokens = tokens;
+    this.at = at;
+    this.head = head;
+  }
+
+  #missing(what) {
+    return new ScriptError(`Missing ${what} after ${this.head.value}`, this.head.line);
+  }
+
+  // A name operand. An instruction name on the instruction's own line is
+  // taken as a reserved word used as a name; on a later line, as the next
+  // instruction, so the operand is missing.
+  name(what) {
+    const next = this.tokens[this.at];
+    if (!next || next.type !== 'word') throw this.#missing(what);
+    if (Object.hasOwn(INSTRUCTIONS, next.value) && next.line !== endLineOf(this.tokens[this.at - 1])) {
+      throw this.#missing(what);
+    }
+    this.at++;
+    if (RESERVED.includes(next.value)) {
+      throw new ScriptError(`"${next.value}" is reserved and can't be a name`, next.line);
+    }
+    if (!isName(next.value)) {
+      throw new ScriptError(`"${next.value}" is not a valid ${what} (letters, digits and underscores)`, next.line);
+    }
+    return next.value;
+  }
+
+  // Takes the word if it comes next, and says whether it did.
+  takeWord(word) {
+    const next = this.tokens[this.at];
+    if (next?.type !== 'word' || next.value !== word) return false;
+    this.at++;
+    return true;
+  }
+
+  // A time operand with its unit: 20c or 0.05s. Returns { value, unit, line }.
+  time(what) {
+    const next = this.tokens[this.at];
+    if (!next || next.type !== 'word' || Object.hasOwn(INSTRUCTIONS, next.value)) {
+      throw this.#missing(`time for ${what}`);
+    }
+    this.at++;
+    const match = /^(\d+(?:\.\d+)?|\.\d+)([cs]?)$/.exec(next.value);
+    if (!match) {
+      throw new ScriptError(`Bad time "${next.value}" for ${what}: write a number zero or more with a unit, like 20c or 0.05s`, next.line);
+    }
+    if (match[2] === '') {
+      throw new ScriptError(`The time "${next.value}" for ${what} needs a unit: c (characters per second) or s (seconds)`, next.line);
+    }
+    return { value: Number(match[1]), unit: match[2], line: next.line };
+  }
+
+  // A text operand in brackets. Returns { value, breakLine } where breakLine
+  // is the line of its first line break, if it has one.
+  text(what) {
+    const next = this.tokens[this.at];
+    if (!next || next.type !== 'text') throw this.#missing(`${what} in brackets`);
+    this.at++;
+    const at = next.value.indexOf('\n');
+    let breakLine = next.line;
+    for (const mark of next.marks) if (mark.at <= at) breakLine = mark.line;
+    return { value: next.value, breakLine };
+  }
+
+  // The settings that follow, each handled by its entry in `handlers`
+  // (key -> function of the value: a word as a string, or { text } for a
+  // bracketed text).
+  settings(handlers) {
+    const seen = new Set();
+    while (this.tokens[this.at]?.type === 'setting') {
+      const token = this.tokens[this.at];
+      this.at++;
+      if (!Object.hasOwn(handlers, token.key)) {
+        throw new ScriptError(`Bad setting: ${this.head.value} has no setting "${token.key}"`, token.line);
+      }
+      if (seen.has(token.key)) throw new ScriptError(`Bad setting: "${token.key}" is set twice`, token.line);
+      seen.add(token.key);
+      try {
+        handlers[token.key](token.value);
+      } catch (e) {
+        if (e instanceof ScriptError && e.line === undefined) e.line = token.line;
+        throw e;
+      }
     }
   }
-  return -1;
 }
 
-function parseTag(body) {
-  const tokens = tokenize(body);
-  if (tokens.length === 0) throw new ScriptError('Malformed tag: empty tag');
-  const [head, ...args] = tokens;
-  if (head.type !== 'word') throw new ScriptError('Malformed tag: missing tag name');
-  const handler = TAGS[head.value];
-  if (!handler) throw new ScriptError(`Unknown tag name "${head.value}"`);
-  return handler(args, head.value);
-}
-
-// Splits a tag body into tokens: quoted strings, `->` arrows and bare words.
-function tokenize(body) {
+// Splits the source into tokens, each with its line:
+//   { type: 'word', value }
+//   { type: 'text', value, marks, endLine }
+//   { type: 'setting', key, value, raw, endLine }, value being a string, or
+//     { text } for a bracketed value
+// Comments and whitespace are dropped. Returns { tokens, errors }.
+function tokenize(source) {
   const tokens = [];
+  const errors = [];
+  let line = 1;
   let i = 0;
-  while (i < body.length) {
-    const c = body[i];
-    if (/\s/.test(c)) {
-      i++;
-    } else if (c === '"') {
-      let value = '';
-      i++;
-      while (i < body.length && body[i] !== '"') {
-        if (body[i] === '\\' && i + 1 < body.length) i++;
-        value += body[i];
-        i++;
+
+  // Reads a text whose opening bracket is at i. Returns { value, marks,
+  // endLine, end } with end the index after the closing bracket.
+  const readText = () => {
+    const startLine = line;
+    const marks = [{ at: 0, line }];
+    let value = '';
+    let j = i + 1;
+    for (; j < source.length; j++) {
+      const c = source[j];
+      if (c === ']') return { value, marks, endLine: line, end: j + 1 };
+      if (c === '[') {
+        errors.push({ line: startLine, message: `Unclosed [: the text that starts here runs into another [ on line ${line} (write \\[ for a bracket inside a text)` });
+        return { value, marks, endLine: line, end: j };
       }
-      if (i >= body.length) throw new ScriptError('Malformed tag: missing closing quote');
+      if (c === '\\') {
+        const e = source[j + 1];
+        if (e === 'n') value += '\n';
+        else if (e === '[' || e === ']' || e === '\\') value += e;
+        else {
+          const shown = e === undefined || e === '\n' ? '\\' : `\\${e}`;
+          errors.push({ line, message: `Bad escape "${shown}" in a text: the escapes are \\n, \\[, \\] and \\\\` });
+          continue;
+        }
+        j++;
+        continue;
+      }
+      if (c === '\n') {
+        line++;
+        value += c;
+        marks.push({ at: value.length, line });
+        continue;
+      }
+      value += c;
+    }
+    errors.push({ line: startLine, message: 'Unclosed [: the text that starts here has no closing ]' });
+    return { value, marks, endLine: line, end: j };
+  };
+
+  while (i < source.length) {
+    const c = source[i];
+    if (c === '\n') {
+      line++;
       i++;
-      tokens.push({ type: 'string', value });
-    } else if (body.startsWith('->', i)) {
-      tokens.push({ type: 'arrow' });
-      i += 2;
+    } else if (/\s/.test(c)) {
+      i++;
+    } else if (c === '#') {
+      while (i < source.length && source[i] !== '\n') i++;
+    } else if (c === '[') {
+      const tokenLine = line;
+      const text = readText();
+      tokens.push({ type: 'text', value: text.value, marks: text.marks, line: tokenLine, endLine: text.endLine });
+      i = text.end;
+    } else if (c === ']') {
+      errors.push({ line, message: '] without a [ to close' });
+      i++;
     } else {
-      let value = '';
-      while (i < body.length && !/\s/.test(body[i]) && body[i] !== '"' && !body.startsWith('->', i)) {
-        value += body[i];
-        i++;
+      let word = '';
+      while (i < source.length && !/[\s[\]#]/.test(source[i])) word += source[i++];
+      const eq = word.indexOf('=');
+      if (eq === -1) {
+        tokens.push({ type: 'word', value: word, line });
+        continue;
       }
-      tokens.push({ type: 'word', value });
+      const key = word.slice(0, eq);
+      const tokenLine = line;
+      let value = word.slice(eq + 1);
+      let raw = word;
+      if (value === '' && source[i] === '[') {
+        const text = readText();
+        value = { text: text.value };
+        raw = `${word}[…]`;
+        i = text.end;
+      }
+      tokens.push({ type: 'setting', key, value, raw, line: tokenLine, endLine: line });
     }
   }
-  return tokens;
+  return { tokens, errors };
 }
 
 // The line of the first character in a list of text ops that is not
 // whitespace, or null when they hold only whitespace.
-export function firstVisibleLine(span) {
-  for (const t of span) {
+export function firstVisibleLine(texts) {
+  for (const t of texts) {
     const at = t.text.search(/\S/);
     if (at === -1) continue;
     let line = t.line;

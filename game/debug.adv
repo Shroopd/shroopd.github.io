@@ -1,0 +1,18 @@
+# Placeholder script, lorem ipsum only. Ticket 08 replaces it with the debug room.
+scene debug_start title=[Room A]
+rate 30c
+[Lorem ipsum dolor sit amet.
+]
+prompt p1 [item one] room_b
+prompt p2 [item two] room_c
+stop
+
+scene room_b title=[Room B]
+[Consectetur adipiscing elit.
+]
+prompt p3 [back] debug_start
+stop
+
+scene room_c title=[Room C]
+[Sed do eiusmod tempor.]
+close all stop

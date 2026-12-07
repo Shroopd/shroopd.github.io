@@ -16,27 +16,28 @@ function assertErrors(script, expected) {
 }
 
 test('flow that can run off the end of the script is an error on the last line', () => {
-  assertErrors('{scene a}\nLorem.{dt 0}\nIpsum.{dt 0}', [[3, /end of the script/i]]);
+  assertErrors('scene a\n[Lorem.]\n[Ipsum.]', [[3, /end of the script/i]]);
 });
 
 test('a scene reached only by a taken conditional jump can still run off the end', () => {
-  assertErrors('{scene a}Lorem.{dt 0}{jump b if flag_1}{set flag_1}{end}\n{scene b}\nIpsum.{dt 0}', [
+  assertErrors('scene a [Lorem.] jump b if=flag_1 set flag_1 close all stop\nscene b\n[Ipsum.]', [
     [3, /end of the script/i],
   ]);
 });
 
-test('a scene after an end is entered by scene select, so it can run off the end', () => {
-  assertErrors('{scene a}Lorem.{dt 0}{end}\n{scene b}Ipsum.{dt 0}', [[2, /end of the script/i]]);
+test('a scene after a stop is entered by scene select, so it can run off the end', () => {
+  assertErrors('scene a [Lorem.] close all stop\nscene b [Ipsum.]', [[2, /end of the script/i]]);
 });
 
-test('waits, ends, jumps and loops stop the flow without running off the end', () => {
+test('stops, jumps and loops end the flow without running off the end; a wait does not', () => {
   const scripts = [
-    '{scene a}{prompt p1 "item one" -> a}Lorem.{dt 1}{wait}',
-    '{scene a}Lorem.{dt 1}{jump a}',
-    '{scene a}Lorem.{dt 1}{jump b}{scene b}Ipsum.{dt 1}{jump a}',
-    '{scene a}{set flag_1}Lorem.{dt 1}{jump a if flag_1}{end}',
+    'scene a prompt p1 [item one] a [Lorem.] stop',
+    'scene a [Lorem.] jump a',
+    'scene a [Lorem.] jump b scene b [Ipsum.] jump a',
+    'scene a set flag_1 [Lorem.] jump a if=flag_1 close all stop',
   ];
   for (const script of scripts) assert.deepEqual(load(script).errors, [], script);
+  assertErrors('scene a [Lorem.]\nwait 1s', [[2, /end of the script: end every route with stop or jump/i]]);
 });
 
 // Asserts the script loads (no errors) with exactly these warnings, given as
@@ -53,18 +54,18 @@ function assertWarnings(script, expected) {
   warnings.forEach((w, i) => assert.match(w.message, expected[i][1]));
 }
 
-test('text after a wait, jump or end with no scene tag before it is unreachable', () => {
+test('text after a stop or jump with no scene before it is unreachable', () => {
   assertWarnings(
     [
-      '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 1}{wait}',
-      'Ipsum.{dt 1}',
-      '{scene b}Lorem.{dt 1}{jump c}',
+      'scene a prompt p1 [item one] b [Lorem.] stop',
+      '[Ipsum.]',
+      'scene b [Lorem.] jump c',
       '',
-      'Dolor.{dt 1}',
-      'Sit amet.{dt 1}',
-      '{scene c}Lorem.{dt 1}{end}',
-      '{# note}',
-      'Amet.{dt 1}{end}',
+      '[Dolor.]',
+      '[Sit amet.]',
+      'scene c [Lorem.] close all stop',
+      '# lorem',
+      '[Amet.] close all stop',
     ].join('\n'),
     [
       [2, /unreachable/i],
@@ -74,43 +75,45 @@ test('text after a wait, jump or end with no scene tag before it is unreachable'
   );
 });
 
-test('whitespace and tags after an end are not unreachable text', () => {
-  assertWarnings('{scene a}Lorem.{dt 1}{end}\n\n{end}\n', []);
+test('instructions after a stop are not unreachable text', () => {
+  assertWarnings('scene a [Lorem.] close all stop\n\nclose all stop\n', []);
 });
 
 test('text after a conditional jump is reachable', () => {
-  assertWarnings('{scene a}{set flag_1}Lorem.{dt 1}{jump b if flag_1}Ipsum.{dt 1}{end}{scene b}{end}', []);
+  assertWarnings('scene a set flag_1 [Lorem.] jump b if=flag_1 [Ipsum.] close all stop scene b close all stop', []);
 });
 
-test('a wait that may be reached with no prompts open is a warning on its line', () => {
-  assertWarnings('{scene a}\nLorem.{dt 1}\n{wait}', [[3, /wait.*no prompts open/i]]);
-  assertWarnings('{scene a}{prompt p1 "item one" -> a}\nLorem.{dt 1}{close p1}\n{wait}', [
-    [3, /wait.*no prompts open/i],
+test('a stop reached with no prompts open on every route is an ending, with no warning', () => {
+  assertWarnings('scene a\n[Lorem.]\nstop', []);
+  assertWarnings('scene a prompt p1 [item one] a\n[Lorem.] close p1\nstop', []);
+  assertWarnings('scene a prompt p1 [item one] a prompt p2 [item two] a\n[Lorem.] close all\nstop', []);
+});
+
+test('a stop with prompts open on some routes but maybe none on others may be stuck: a warning on its line', () => {
+  assertWarnings('scene a set flag_1 prompt p1 [item one] a if=flag_1\n[Lorem.]\nstop', [
+    [3, /stop.*no prompts open.*stuck/i],
+  ]);
+  assertWarnings('scene a set flag_1 prompt p1 [item one] a\njump b if=flag_1 close p1 scene b\nstop', [
+    [3, /stop.*no prompts open.*stuck/i],
   ]);
 });
 
-test('a wait whose only prompts depend on a condition may be reached with none open', () => {
-  assertWarnings('{scene a}{set flag_1}{prompt p1 "item one" -> a if flag_1}\nLorem.{dt 1}\n{wait}', [
-    [3, /wait.*no prompts open/i],
-  ]);
-});
-
-test('a wait with a prompt open on every route is not warned about', () => {
+test('a stop with a prompt open on every route is not warned about', () => {
   assertWarnings(
-    '{scene a}{set flag_1}{prompt p1 "item one" -> a}{prompt p2 "item two" -> a if flag_1}{close p2}Lorem.{dt 1}{wait}',
+    'scene a set flag_1 prompt p1 [item one] a prompt p2 [item two] a if=flag_1 close p2 [Lorem.] stop',
     [],
   );
 });
 
-test('scene select starts with no prompts open, so a wait after a scene tag with no prompt since may be stuck', () => {
-  assertWarnings('{scene a}{prompt p1 "item one" -> a}Lorem.{dt 1}\n{scene b}Ipsum.{dt 1}\n{wait}', [
-    [3, /wait.*no prompts open/i],
+test('scene select starts with no prompts open, so a stop after a scene with no prompt since may be stuck', () => {
+  assertWarnings('scene a prompt p1 [item one] a [Lorem.]\nscene b [Ipsum.]\nstop', [
+    [3, /stop.*no prompts open/i],
   ]);
 });
 
 test('a flag checked but never set is a warning on the line of its first check', () => {
   assertWarnings(
-    '{scene a}{prompt p1 "item one" -> a}\n{jump a if flag_1}{prompt p2 "item two" -> a if not flag_2}\n{unset flag_2}{jump a if flag_1}Lorem.{dt 1}{wait}',
+    'scene a prompt p1 [item one] a\njump a if=flag_1 prompt p2 [item two] a if=!flag_2\nunset flag_2 jump a if=flag_1 [Lorem.] stop',
     [
       [2, /flag_1.*checked but never set/i],
       [2, /flag_2.*checked but never set/i],
@@ -119,7 +122,7 @@ test('a flag checked but never set is a warning on the line of its first check',
 });
 
 test('a flag set or unset but never checked is a warning on the line of its first set', () => {
-  assertWarnings('{scene a}{prompt p1 "item one" -> a}\n{set flag_1}\n{unset flag_2}{set flag_1}Lorem.{dt 1}{wait}', [
+  assertWarnings('scene a prompt p1 [item one] a\nset flag_1\nunset flag_2 set flag_1 [Lorem.] stop', [
     [2, /flag_1.*set but never checked/i],
     [3, /flag_2.*set but never checked/i],
   ]);
@@ -127,15 +130,15 @@ test('a flag set or unset but never checked is a warning on the line of its firs
 
 test('a flag that is both set and checked is not warned about', () => {
   assertWarnings(
-    '{scene a}{set flag_1}{prompt p1 "item one" -> a}{prompt p2 "item two" -> a if flag_1}Lorem.{dt 1}{wait}',
+    'scene a set flag_1 prompt p1 [item one] a prompt p2 [item two] a if=flag_1 [Lorem.] stop',
     [],
   );
 });
 
 test('warnings from different checks come in line order', () => {
-  assertWarnings('{scene a}{set flag_1}Lorem.{dt 1}\n{wait}\nIpsum.{dt 1}{end}', [
-    [1, /flag_1/],
-    [2, /wait/i],
+  assertWarnings('scene a set flag_2 set flag_1 prompt p1 [item one] a if=flag_1 [Lorem.]\nstop\n[Ipsum.] close all stop', [
+    [1, /flag_2/],
+    [2, /stop/i],
     [3, /unreachable/i],
   ]);
 });
@@ -147,10 +150,10 @@ test('a script with many closeothers=false prompts carried between scenes loads 
   const n = 12;
   const lines = [];
   for (let i = 0; i < n; i++) {
-    lines.push(`{scene s${i}}`, 'Lorem ipsum.{dt 0}');
-    lines.push(`{prompt k${i} "keep ${i}" -> s${(i + 1) % n} closeothers=false}`);
-    lines.push(`{prompt m${i} "more ${i}" -> s${(i + 3) % n} closeothers=false}`);
-    lines.push('{wait}');
+    lines.push(`scene s${i}`, '[Lorem ipsum.]');
+    lines.push(`prompt k${i} [keep ${i}] s${(i + 1) % n} closeothers=false`);
+    lines.push(`prompt m${i} [more ${i}] s${(i + 3) % n} closeothers=false`);
+    lines.push('stop');
   }
   const start = performance.now();
   const { errors } = load(lines.join('\n'));

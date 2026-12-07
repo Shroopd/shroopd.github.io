@@ -4,10 +4,10 @@ import { play } from './helpers.js';
 
 const promptTexts = (game) => game.view().prompts.map((p) => p.text);
 
-test('a prompt opens and closes as the reveal reaches its tags', () => {
+test('a prompt opens and closes as the reveal reaches them', () => {
   const game = play(
-    '{scene a}Lorem.{dt 1}{prompt p1 "item one" -> b}Ipsum.{dt 1}{close p1}{wait}' +
-      '{scene b}Dolor.{dt 0}{end}',
+    'scene a [Lorem.] wait 1s prompt p1 [item one] b [Ipsum.] wait 1s close p1 stop ' +
+      'scene b [Dolor.] close all stop',
   );
   assert.deepEqual(game.view().prompts, []);
   game.tick(1000);
@@ -18,15 +18,15 @@ test('a prompt opens and closes as the reveal reaches its tags', () => {
 
 test('open prompts are listed in opening order', () => {
   const game = play(
-    '{scene a}{prompt p2 "item two" -> b}{prompt p1 "item one" -> b}Lorem.{dt 1}{wait}' +
-      '{scene b}{end}',
+    'scene a prompt p2 [item two] b prompt p1 [item one] b [Lorem.] wait 1s stop ' +
+      'scene b close all stop',
   );
   assert.deepEqual(promptTexts(game), ['item two', 'item one']);
 });
 
 test('input that is not exactly a prompt text does nothing', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 1}{wait}{scene b}Ipsum.{dt 0}{end}',
+    'scene a prompt p1 [item one] b [Lorem.] wait 1s stop scene b [Ipsum.] close all stop',
   );
   game.setInput('item on');
   game.setInput('item onee');
@@ -37,18 +37,20 @@ test('input that is not exactly a prompt text does nothing', () => {
 
 test('a match clears the input, closes all prompts, drops unrevealed text and continues from the destination', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b snap=off}{prompt p2 "item two" -> c snap=off}Lorem ipsum.{dt 1.2}{wait}' +
-      '{scene b}Dolor.{dt 0.6}{prompt p3 "item three" -> c}{wait}' +
-      '{scene c}{end}',
+    'scene a prompt p1 [item one] b snap=off prompt p2 [item two] c snap=off rate 0.1s [Lorem ipsum.] stop ' +
+      'scene b [Dolor.] prompt p3 [item three] c stop ' +
+      'scene c close all stop',
   );
-  game.tick(499);
+  game.tick(500);
   assert.equal(game.view().prose, 'Lorem');
   game.setInput('item one');
   assert.equal(game.view().input, '');
   assert.equal(game.view().scene, 'b');
   assert.deepEqual(promptTexts(game), []);
+  assert.equal(game.view().prose, 'Lorem');
+  game.tick(100);
   assert.equal(game.view().prose, 'LoremD');
-  game.tick(599);
+  game.tick(499);
   assert.deepEqual(promptTexts(game), []);
   game.tick(1);
   assert.equal(game.view().prose, 'LoremDolor.');
@@ -57,7 +59,7 @@ test('a match clears the input, closes all prompts, drops unrevealed text and co
 
 test('a match at a wait resumes the reveal', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 0}{wait}{scene b}Ipsum.{dt 0}{end}',
+    'scene a prompt p1 [item one] b [Lorem.] stop scene b [Ipsum.] close all stop',
   );
   game.tick(5000);
   game.setInput('item one');
@@ -67,8 +69,8 @@ test('a match at a wait resumes the reveal', () => {
 
 test('a prompt whose chance passes lets the reveal carry on', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 1}{close p1}Ipsum.{dt 0}{end}' +
-      '{scene b}{end}',
+    'scene a prompt p1 [item one] b [Lorem.] wait 1s close p1 [Ipsum.] close all stop ' +
+      'scene b close all stop',
   );
   game.tick(1000);
   assert.equal(game.view().prose, 'Lorem.Ipsum.');
@@ -77,20 +79,20 @@ test('a prompt whose chance passes lets the reveal carry on', () => {
 });
 
 test('after an end, input does nothing', () => {
-  const game = play('{scene a}{prompt p1 "item one" -> b}{end}{scene b}Lorem.{dt 0}{end}');
+  const game = play('scene a prompt p1 [item one] b close all stop scene b [Lorem.] close all stop');
   game.setInput('item one');
   assert.equal(game.view().prose, '');
   assert.deepEqual(promptTexts(game), []);
 });
 
 const SIMPLE =
-  '{scene a}{prompt p1 "item one" -> b snap=off}{prompt p2 "item two" -> c snap=off}Lorem.{dt 1}{wait}' +
-  '{scene b}Ipsum.{dt 0}{wait}{scene c}Dolor.{dt 0}{wait}';
+  'scene a prompt p1 [item one] b snap=off prompt p2 [item two] c snap=off rate 0.2s [Lorem.] rate 0s stop ' +
+  'scene b [Ipsum.] stop scene c [Dolor.] stop';
 const highlighted = (game) => game.view().prompts.filter((p) => p.highlighted).map((p) => p.id);
 
 test('matching ignores letter case and outer spaces on both sides', () => {
   const game = play(
-    '{scene a}{prompt p1 "  Item One " -> b}Lorem.{dt 1}{wait}{scene b}Ipsum.{dt 0}{wait}',
+    'scene a prompt p1 [  Item One ] b [Lorem.] wait 1s stop scene b [Ipsum.] stop',
   );
   game.setInput(' iTEM oNE  ');
   assert.equal(game.view().scene, 'b');
@@ -98,7 +100,7 @@ test('matching ignores letter case and outer spaces on both sides', () => {
 
 test('inner spaces and punctuation must be exact', () => {
   const game = play(
-    '{scene a}{prompt p1 "item, one" -> b}Lorem.{dt 1}{wait}{scene b}Ipsum.{dt 0}{wait}',
+    'scene a prompt p1 [item, one] b [Lorem.] wait 1s stop scene b [Ipsum.] stop',
   );
   game.setInput('item,  one');
   game.setInput('item one');
@@ -119,7 +121,7 @@ test('a prompt is highlighted while the input is a prefix of its text', () => {
 
 test('typing ahead: input typed before a prompt opens counts once it opens', () => {
   const game = play(
-    '{scene a}Lorem.{dt 1}{prompt p1 "item one" -> b}{wait}{scene b}Ipsum.{dt 0}{wait}',
+    'scene a [Lorem.] wait 1s prompt p1 [item one] b stop scene b [Ipsum.] stop',
   );
   game.setInput('item');
   game.tick(1000);
@@ -128,7 +130,7 @@ test('typing ahead: input typed before a prompt opens counts once it opens', () 
 
 test('input that equals a prompt at the moment it opens matches at once', () => {
   const game = play(
-    '{scene a}Lorem.{dt 1}{prompt p1 "item one" -> b}{wait}{scene b}Ipsum.{dt 0}{wait}',
+    'scene a [Lorem.] wait 1s prompt p1 [item one] b stop scene b [Ipsum.] stop',
   );
   game.setInput('ITEM ONE');
   assert.equal(game.view().scene, 'a');
@@ -139,13 +141,13 @@ test('input that equals a prompt at the moment it opens matches at once', () => 
 });
 
 test('closing a prompt that is not open does nothing', () => {
-  const game = play('{scene a}{close p1}Lorem.{dt 0}{prompt p1 "item one" -> a}{wait}');
+  const game = play('scene a close p1 [Lorem.] prompt p1 [item one] a stop');
   assert.deepEqual(promptTexts(game), ['item one']);
 });
 
 test('clear=false keeps the input after a match', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b clear=false}Lorem.{dt 1}{wait}{scene b}Ipsum.{dt 0}{wait}',
+    'scene a prompt p1 [item one] b clear=false [Lorem.] wait 1s stop scene b [Ipsum.] stop',
   );
   game.setInput('item one');
   assert.equal(game.view().scene, 'b');
@@ -154,8 +156,8 @@ test('clear=false keeps the input after a match', () => {
 
 test('closeothers=false leaves other prompts open; the matched prompt still closes', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b closeothers=false}{prompt p2 "item two" -> c}' +
-      'Lorem.{dt 1}{wait}{scene b}Ipsum.{dt 0}{wait}{scene c}{end}',
+    'scene a prompt p1 [item one] b closeothers=false prompt p2 [item two] c ' +
+      '[Lorem.] wait 1s stop scene b [Ipsum.] stop scene c close all stop',
   );
   game.setInput('item one');
   assert.equal(game.view().scene, 'b');
@@ -164,8 +166,8 @@ test('closeothers=false leaves other prompts open; the matched prompt still clos
 
 test('closeothers=false leaves other prompts open for the destination to build on', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b closeothers=false}{prompt p2 "item two" -> c}' +
-      'Lorem.{dt 1}{wait}{scene b}{prompt p3 "item three" -> c}Ipsum.{dt 0}{wait}{scene c}{end}',
+    'scene a prompt p1 [item one] b closeothers=false prompt p2 [item two] c ' +
+      '[Lorem.] wait 1s stop scene b prompt p3 [item three] c [Ipsum.] stop scene c close all stop',
   );
   game.setInput('item one');
   assert.deepEqual(promptTexts(game), ['item two', 'item three']);
@@ -173,8 +175,8 @@ test('closeothers=false leaves other prompts open for the destination to build o
 
 test('prompts that overlap and nest open and close independently', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 1}{prompt p2 "item two" -> b}Ipsum.{dt 1}' +
-      '{close p1}Dolor.{dt 1}{close p2}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b [Lorem.] wait 1s prompt p2 [item two] b [Ipsum.] wait 1s ' +
+      'close p1 [Dolor.] wait 1s close p2 stop scene b close all stop',
   );
   game.tick(1000);
   assert.deepEqual(promptTexts(game), ['item one', 'item two']);
@@ -190,11 +192,11 @@ test('the engine never adds the input to the prose', () => {
   game.setInput('item one');
   assert.ok(!game.view().prose.includes('item'));
   game.tick(5000);
-  assert.equal(game.view().prose, 'LIpsum.');
+  assert.equal(game.view().prose, 'Ipsum.');
 });
 
 test('a prompt that just opened stays marked for 300 ms of ticks, whatever the input does', () => {
-  const game = play('{scene a}Lorem.{dt 1}{prompt p1 "item one" -> b}{wait}{scene b}{end}');
+  const game = play('scene a [Lorem.] wait 1s prompt p1 [item one] b stop scene b close all stop');
   game.tick(1000);
   assert.equal(game.view().prompts[0].justOpened, true);
   game.setInput('item');
@@ -206,7 +208,7 @@ test('a prompt that just opened stays marked for 300 ms of ticks, whatever the i
 
 test('prompts that just closed are listed as justClosed for 300 ms of ticks, whatever the input does', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 1}{close p1}Ipsum.{dt 10}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b [Lorem.] wait 1s close p1 [Ipsum.] wait 10s stop scene b close all stop',
   );
   assert.deepEqual(game.view().justClosed, []);
   game.tick(1000);
@@ -220,8 +222,8 @@ test('prompts that just closed are listed as justClosed for 300 ms of ticks, wha
 
 test('a prompt that opens again is no longer listed as justClosed', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}Lorem.{dt 1}{close p1}{prompt p1 "item one" -> b}Ipsum.{dt 10}{wait}' +
-      '{scene b}{end}',
+    'scene a prompt p1 [item one] b [Lorem.] wait 1s close p1 prompt p1 [item one] b [Ipsum.] wait 10s stop ' +
+      'scene b close all stop',
   );
   game.tick(1000);
   assert.deepEqual(game.view().justClosed, []);

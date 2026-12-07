@@ -3,30 +3,30 @@
 //
 // Internal to the engine: the public seam is game.graph() (see engine.js).
 
-import { isTimedWait } from './tags.js';
-
 // Returns { nodes, edges }. The start node, for the top of the script, has
-// scene null, and so does the `from` of an edge leaving the top.
+// scene null, and so does the `from` of an edge leaving the top. `endings`
+// holds the indices of the stops that are endings (see flow.js).
 //
-// Each scene's edges come from its tags in script order, up to the first
-// untimed wait, end or unconditional jump: the reveal cannot get past one of
-// those, and only a scene can be entered, so tags after it and before the
+// Each scene's edges come from its instructions in script order, up to the
+// first stop or unconditional jump: the reveal cannot get past one of those,
+// and only a scene can be entered, so instructions after it and before the
 // next scene are never reached from this scene. If nothing stops it, the
-// reveal flows on into the next scene, a `next` edge.
-export function sceneGraph(ops) {
+// reveal flows on into the next scene, a `next` edge. A node whose route
+// reaches a stop that is an ending is marked `ending: true`.
+export function sceneGraph(ops, endings = new Set()) {
   const nodes = [{ scene: null, title: null }];
   const edges = [];
   let from = null;
   let flowing = true;
-  for (const op of ops) {
+  ops.forEach((op, i) => {
     if (op.kind === 'scene') {
       nodes.push({ scene: op.name, title: op.title || op.name });
       if (flowing) edges.push({ from, to: op.name, kind: 'next' });
       from = op.name;
       flowing = true;
-      continue;
+      return;
     }
-    if (!flowing) continue;
+    if (!flowing) return;
     switch (op.kind) {
       case 'jump':
         edges.push({ from, to: op.target, kind: 'jump', condition: op.condition ?? null });
@@ -36,13 +36,11 @@ export function sceneGraph(ops) {
         edges.push({ from, to: op.destination, kind: 'prompt', text: op.text });
         if (op.fallback) edges.push({ from, to: op.fallback, kind: 'fallback', text: op.text });
         break;
-      case 'wait': // a timed wait goes on once its time is up
-        if (!isTimedWait(op)) flowing = false;
-        break;
-      case 'end':
+      case 'stop':
+        if (endings.has(i)) nodes[nodes.length - 1].ending = true;
         flowing = false;
         break;
     }
-  }
+  });
   return { nodes, edges };
 }

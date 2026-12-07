@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { play } from './helpers.js';
 
 const SCRIPT =
-  '{scene a "Title A"}Aaaa{dt 0}{set flag_1}{prompt p1 "item one" -> b}{wait}' +
-  '{scene b}Bbbb{scene c}Cccccc{dt 1}{end}';
+  'scene a title=[Title A] [Aaaa] set flag_1 prompt p1 [item one] b stop ' +
+  'scene b [Bbbb] wait 1s scene c rate 0.1s [Cccccc] wait 1s close all stop';
 
 test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, empty input', () => {
   const game = play(SCRIPT);
@@ -14,7 +14,7 @@ test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, em
 
   game.goTo('b');
   const view = game.view();
-  assert.equal(view.prose, 'B');
+  assert.equal(view.prose, 'Bbbb');
   assert.deepEqual(view.flags, { flag_1: false });
   assert.deepEqual(view.prompts, []);
   assert.equal(view.input, '');
@@ -22,20 +22,14 @@ test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, em
   assert.equal(view.ended, false);
 });
 
-test('goTo into a span partway prorates it by characters', () => {
-  const game = play(SCRIPT);
-  game.goTo('c');
-  // Ten characters over 1 s, six of them left: each shows at the start of
-  // its 100 ms share, and the span ends once the last share has passed.
-  assert.equal(game.view().prose, 'C');
-  game.tick(499);
-  assert.equal(game.view().prose, 'Ccccc');
-  game.tick(1);
-  assert.equal(game.view().prose, 'Cccccc');
-  game.tick(99);
-  assert.equal(game.view().ended, false);
-  game.tick(1);
-  assert.equal(game.view().ended, true);
+test('goTo starts at instant pace, whatever pace was in effect', () => {
+  const game = play('scene a rate 1s [Aa] stop scene b [Bb] late 1s [Cc] stop');
+  game.tick(1000);
+  assert.equal(game.view().prose, 'A');
+  game.goTo('b');
+  assert.equal(game.view().prose, 'BbC');
+  game.tick(1000);
+  assert.equal(game.view().prose, 'BbCc');
 });
 
 test('goTo works after the game has ended, and clears pending time', () => {
@@ -45,11 +39,13 @@ test('goTo works after the game has ended, and clears pending time', () => {
   assert.equal(game.view().ended, true);
   game.goTo('c');
   assert.equal(game.view().ended, false);
+  assert.equal(game.view().prose, '');
+  game.tick(100);
   assert.equal(game.view().prose, 'C');
 });
 
 test('goTo with no argument restarts at the top of the script, before any scene', () => {
-  const game = play('Lorem.{dt 0}{set flag_1}{wait}{scene a}Ipsum.{dt 0}{end}');
+  const game = play('[Lorem.] set flag_1 stop scene a [Ipsum.] close all stop');
   game.setFlag('flag_1', false);
   game.goTo('a');
   game.goTo();

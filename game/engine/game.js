@@ -1,15 +1,24 @@
 // The running game. Time moves only through tick(); input only through
-// setInput(). Tags act at the moment the reveal reaches them.
+// setInput(). Instructions act at the moment the reveal reaches them.
+//
+// The pace model (ADR 0005): live text is characters alternating with gaps.
+// The reveal walks the ops; a character shows once the gap before it is
+// over. That gap lasts the pace in effect when the character is reached,
+// unless a wait (which spends its own time where it stands) or a late (which
+// spends the gap at the old pace where it stands) has already used it up.
+// Every other instruction acts at once, so it acts as the character before
+// it appears. A fresh start begins as if an empty character had just
+// appeared, at instant pace; a match begins its destination the same way, but
+// keeps the pace.
 //
 // Internal to the engine: the public seam is load() in engine.js plus the
 // methods of Game listed there.
 
-import { SPAN_ENDERS } from './program.js';
 import { sceneGraph } from './graph.js';
 import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
-import { LINE_BREAK_SPACE, SCREEN_LINE_END } from './parse.js';
-import { isTimedWait } from './tags.js';
+import { LINE_BREAK } from './parse.js';
+import { INSTANT } from './instructions.js';
 
 // Slack for floating point when deciding whether a character's time is up.
 const EPSILON = 1e-6;
@@ -30,8 +39,9 @@ const MAX_CHAINED_COMMITS = 1000;
 export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
-  #offset = 0; // characters of the current text op whose share of time has passed
-  #headShown = false; // whether the character at #offset is already shown (show first, then wait)
+  #offset = 0; // characters of the current text op already shown
+  #pace = INSTANT; // ms of script time per gap: the pace register
+  #gapDue = true; // the gap before the next character has not been spent or replaced yet
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
   #prose = '';
@@ -44,9 +54,8 @@ export class Game {
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #scene = null;
-  #waiting = false;
-  #stopped = false; // the reveal ran off the end of the script
-  #ended = false;
+  #waiting = false; // the reveal is at a stop
+  #stopped = false; // the reveal ran off the end of the script, or ran away
   #runtimeWarnings = []; // { line, message }, kept until goTo
 
   constructor(program) {
@@ -57,13 +66,13 @@ export class Game {
 
   tick(ms) {
     this.#ageMarks(ms);
-    if (this.#ended) return;
+    if (this.#ended()) return;
     this.#budget += ms / this.#multiplier;
     this.#run();
   }
 
   // Scales every authored duration: 2 makes everything take twice as long, 0.5
-  // half as long. Takes effect from this moment, spans in progress included,
+  // half as long. Takes effect from this moment, gaps in progress included,
   // because the time already spent is kept in unscaled script time.
   setSpeedMultiplier(x) {
     if (typeof x !== 'number' || !Number.isFinite(x) || x <= 0) {
@@ -73,7 +82,7 @@ export class Game {
   }
 
   setInput(text) {
-    if (this.#ended) return;
+    if (this.#ended()) return;
     this.#input = text;
     const winner = this.#winner();
     if (winner) {
@@ -116,9 +125,8 @@ export class Game {
   }
 
   // Starts fresh at a scene, or at the top of the script when called with no
-  // argument (restart; the top may come before any scene tag): all flags
-  // false, prose cleared, no prompts open, empty input, no pending time. A span
-  // entered partway is prorated by characters, as with a jump.
+  // argument (restart; the top may come before any scene): all flags false,
+  // prose cleared, no prompts open, empty input, no pending time, instant pace.
   goTo(scene) {
     let index = 0;
     if (scene !== undefined) {
@@ -135,9 +143,10 @@ export class Game {
     this.#scene = null;
     this.#waiting = false;
     this.#stopped = false;
-    this.#ended = false;
     this.#runtimeWarnings = [];
     this.#budget = 0;
+    this.#pace = INSTANT;
+    this.#gapDue = true; // as if an empty character had just appeared
     this.#goToOp(index);
     this.#run();
   }
@@ -155,7 +164,7 @@ export class Game {
 
   // The script as a graph of scenes, for scene select (see engine.js).
   graph() {
-    return sceneGraph(this.#program.ops);
+    return sceneGraph(this.#program.ops, this.#program.endings);
   }
 
   view() {
@@ -180,39 +189,29 @@ export class Game {
       promptRows: this.#area.rows,
       promptMode: this.#area.mode,
       scene: this.#scene,
-      ended: this.#ended,
+      ended: this.#ended(),
       flags: Object.fromEntries(this.#flags),
       timing: this.#timing(),
       runtimeWarnings: this.#runtimeWarnings.map((w) => ({ ...w })),
     };
   }
 
-  // The span the reveal is in the middle of (or the timed wait it is at),
-  // scaled by the multiplier, or null when it is not in one. Only what is left counts, up to the tag that ends
-  // the span: time until the reveal moves past it, and characters not yet shown.
+  // The pace in effect, and the time left in the wait the reveal is at, both
+  // scaled by the multiplier, and whether the reveal is at a stop.
   #timing() {
-    if (this.#ended || this.#waiting || this.#stopped) return null;
-    const ops = this.#program.ops;
-    const first = ops[this.#pc];
-    if (!first) return null;
-    if ((first.kind === 'dt' || first.kind === 'rate') && first.pauseMs > 0) {
-      const left = Math.max(0, first.pauseMs - this.#budget);
-      return { kind: 'pause', remainingMs: left * this.#multiplier, remainingChars: 0 };
-    }
-    if (isTimedWait(first)) {
-      const left = Math.max(0, first.seconds * 1000 - this.#budget);
-      return { kind: 'wait', remainingMs: left * this.#multiplier, remainingChars: 0 };
-    }
-    let chars = 0;
-    let ms = 0;
-    for (let i = this.#pc; i < ops.length && !SPAN_ENDERS.has(ops[i].kind); i++) {
-      if (ops[i].kind !== 'text') continue;
-      const unpaid = [...ops[i].text].length - (i === this.#pc ? this.#offset : 0);
-      chars += unpaid - (i === this.#pc && this.#headShown ? 1 : 0);
-      ms += unpaid * ops[i].msPerChar;
-    }
-    if (ms === 0) return null;
-    return { kind: 'text', remainingMs: Math.max(0, ms - this.#budget) * this.#multiplier, remainingChars: chars };
+    const op = this.#program.ops[this.#pc];
+    const inWait = !this.#waiting && !this.#stopped && op?.kind === 'wait';
+    return {
+      paceMs: this.#pace * this.#multiplier,
+      waitLeftMs: inWait ? Math.max(0, op.ms - this.#budget) * this.#multiplier : null,
+      atStop: this.#waiting,
+    };
+  }
+
+  // Whether the game is over: the reveal is at a stop with no prompts open,
+  // so nothing can move it on.
+  #ended() {
+    return this.#waiting && this.#open.length === 0;
   }
 
   // Advances the reveal as far as the time budget allows.
@@ -220,7 +219,7 @@ export class Game {
     const ops = this.#program.ops;
     for (let steps = 0; ; steps++) {
       if (steps > MAX_INSTANT_STEPS) this.#stopped = true;
-      if (this.#ended || this.#waiting || this.#stopped) {
+      if (this.#waiting || this.#stopped) {
         this.#budget = 0;
         return;
       }
@@ -233,13 +232,27 @@ export class Game {
         case 'text':
           if (!this.#revealText(op)) return;
           break;
-        case 'dt':
         case 'rate':
-          if (op.pauseMs > 0) {
-            if (this.#budget + EPSILON < op.pauseMs) return;
-            this.#budget -= op.pauseMs;
-          }
+          this.#pace = op.msPerGap;
           this.#pc++;
+          break;
+        case 'late':
+          // The gap at this position is spent at the old pace first.
+          if (this.#gapDue) {
+            if (!this.#spend(this.#pace)) return;
+            this.#gapDue = false;
+          }
+          this.#pace = op.msPerGap;
+          this.#pc++;
+          break;
+        case 'wait':
+          // Nothing shows while it lasts; open prompts can still match.
+          if (!this.#spend(op.ms)) return;
+          this.#gapDue = false;
+          this.#pc++;
+          break;
+        case 'stop':
+          this.#waiting = true;
           break;
         case 'prompt':
           this.#pc++;
@@ -249,19 +262,6 @@ export class Game {
         case 'snapstop': // only a snap looks at these
           this.#pc++;
           break;
-        case 'wait':
-          if (isTimedWait(op)) {
-            // A timed wait: a match during it commits as during any wait,
-            // and once its time is up the reveal goes on past it.
-            const ms = op.seconds * 1000;
-            if (this.#budget + EPSILON < ms) return;
-            this.#budget -= ms;
-            this.#pc++;
-            break;
-          }
-          if (this.#open.length === 0) this.#warn(op.line, 'The reveal reached a wait with no prompts open');
-          this.#waiting = true;
-          break;
         case 'jump':
           if (this.#holds(op.condition)) {
             this.#goToOp(this.#program.scenes.get(op.target));
@@ -269,15 +269,19 @@ export class Game {
             this.#pc++;
           }
           break;
-        case 'end':
-          this.#ended = true;
-          this.#closePrompts(() => true);
-          break;
         default:
           if (!this.#applyInstant(op)) throw new Error(`Unhandled op kind "${op.kind}"`);
           this.#pc++;
       }
     }
+  }
+
+  // Spends ms of the budget, if the budget has that much. Returns whether it
+  // did.
+  #spend(ms) {
+    if (this.#budget + EPSILON < ms) return false;
+    this.#budget = Math.max(0, this.#budget - ms);
+    return true;
   }
 
   // Applies an op that acts at once and the same way whether the reveal or a
@@ -289,7 +293,7 @@ export class Game {
         this.#scene = op.name;
         return true;
       case 'close':
-        this.#closePrompts((p) => p.id === op.id);
+        this.#closePrompts((p) => op.all || p.id === op.id);
         return true;
       case 'clear':
         this.#prose = '';
@@ -355,6 +359,7 @@ export class Game {
     this.#rememberDistances();
     this.#waiting = false;
     this.#goToOp(this.#program.scenes.get(destination));
+    this.#gapDue = true; // the match counts as the character before the destination
     this.#commitDepth++;
     try {
       for (const op of opened) {
@@ -365,11 +370,13 @@ export class Game {
     }
   }
 
-  // Reveals forward instantly from where the reveal is, following normal flow,
-  // until the matched prompt's snap target (its close tag, or its snap-stop)
-  // or the first wait, jump or end. Timing tags are ignored; flags, clear and
-  // prompt opens and closes take effect. Opened prompts are not matched
-  // against the input here but added to `opened`, for the commit to check.
+  // Fast-forwards the clock from where the reveal is, following normal flow,
+  // to the matched prompt's stopping point: its close (or a close all), or its
+  // snapstop. It passes through gaps and waits, and pace changes take effect
+  // on the way, but a stop (an endless wait) or a jump that is taken ends it
+  // there. Flags, clear and prompt opens and closes take effect. Opened
+  // prompts are not matched against the input here but added to `opened`,
+  // for the commit to check.
   #snap(prompt, opened) {
     if (prompt.snap === 'off') return;
     const ops = this.#program.ops;
@@ -377,27 +384,36 @@ export class Game {
       const op = ops[this.#pc];
       switch (op.kind) {
         case 'text':
-          this.#show([...op.text].slice(this.#offset + (this.#headShown ? 1 : 0)));
+          this.#show([...op.text].slice(this.#offset));
           this.#offset = 0;
-          this.#headShown = false;
+          if (op.text !== '') this.#gapDue = true;
+          break;
+        case 'rate':
+          this.#pace = op.msPerGap;
+          break;
+        case 'late':
+          this.#pace = op.msPerGap;
+          this.#gapDue = false;
+          break;
+        case 'wait':
+          this.#gapDue = false;
           break;
         case 'prompt':
           if (this.#openPrompt(op)) opened.push(op);
           break;
         case 'close':
-          if (prompt.snap === 'close' && op.id === prompt.id) return;
+          if (prompt.snap === 'close' && (op.all || op.id === prompt.id)) return;
           this.#applyInstant(op);
           break;
         case 'snapstop':
           if (prompt.snap === 'marker' && op.id === prompt.id) return;
           break;
-        case 'wait':
-        case 'end':
+        case 'stop':
           return;
         case 'jump':
           if (this.#holds(op.condition)) return;
           break;
-        default: // timing tags are ignored
+        default:
           this.#applyInstant(op);
       }
     }
@@ -489,56 +505,38 @@ export class Game {
   }
 
   // Moves the reveal to an op, dropping whatever was left of the current one.
+  // The gap carries on: a jump is an instruction like any other.
   #goToOp(index) {
     this.#pc = index;
     this.#offset = 0;
-    this.#headShown = false;
   }
 
-  // Adds revealed characters to the transcript. A space that came from a
-  // script line break shows nothing at the start of a screen line (start of
-  // the transcript, after a {n}, after a clear).
+  // Adds revealed characters to the transcript.
   #show(chars) {
-    for (const c of chars) {
-      const lineStart = this.#prose === '' || this.#prose.endsWith(SCREEN_LINE_END);
-      if (c === LINE_BREAK_SPACE) {
-        if (!lineStart) this.#prose += ' ';
-        continue;
-      }
-      this.#prose += c;
-    }
+    this.#prose += chars.join('');
   }
 
-  // Reveals a text op as far as the budget pays for. Show first, then wait:
-  // each character appears as the reveal reaches it, and the reveal moves past
-  // it only once its share of time has passed. Returns true when every share
-  // has passed and the reveal can move on.
+  // Reveals a text op as far as the budget pays for: each character shows
+  // once the gap before it is over. Returns true when every character has
+  // shown and the reveal can move on.
   #revealText(op) {
     const chars = [...op.text];
-    if (op.msPerChar === 0) {
-      this.#show(chars.slice(this.#offset + (this.#headShown ? 1 : 0)));
-    } else {
-      for (; this.#offset < chars.length; this.#offset++) {
-        if (!this.#headShown) {
-          this.#show([chars[this.#offset]]);
-          this.#headShown = true;
-        }
-        if (this.#budget + EPSILON < op.msPerChar) return false;
-        this.#budget = Math.max(0, this.#budget - op.msPerChar);
-        this.#headShown = false;
-      }
+    for (; this.#offset < chars.length; this.#offset++) {
+      if (this.#gapDue && !this.#spend(this.#pace)) return false;
+      this.#show([chars[this.#offset]]);
+      this.#gapDue = true;
     }
     this.#pc++;
     this.#offset = 0;
-    this.#headShown = false;
     return true;
   }
 }
 
 // Splits the transcript into screen lines. A line is listed once it has text
-// or a {n} has ended it, so the empty line after a final {n} is left out.
+// or a line break has ended it, so the empty line after a final line break is
+// left out.
 function linesOf(prose) {
-  const lines = prose.split(SCREEN_LINE_END);
+  const lines = prose.split(LINE_BREAK);
   if (lines[lines.length - 1] === '') lines.pop();
   return lines;
 }

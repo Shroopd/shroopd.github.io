@@ -3,19 +3,20 @@
 //   load(scriptText) -> { errors, warnings, game }
 //     errors and warnings are lists of { line, message }. game is null when
 //     there are errors. The flow checks (flow.js) and neighbor checks
-//     (neighbors.js) run only when the script has no other errors, and the
-//     untimed-text check only when every tag parses, so some errors and
-//     warnings appear only after earlier errors are fixed.
+//     (neighbors.js) run only when the script has no other errors, so some
+//     errors and warnings appear only after earlier errors are fixed.
 //
 //   game.setInput(text)  the full current contents of the input box; each
 //                        call is one input event
 //   game.setSpeedMultiplier(x)  scale every duration by x (2 is twice as slow,
 //                        0.5 twice as fast), from the moment it is called
 //   game.goTo(scene)   start fresh at a scene: flags all false, prose cleared, no
-//                        prompts open, input empty; a timing span entered partway is
-//                        prorated. goTo() with no argument starts at the top of the
-//                        script, which may come before any scene tag: this is
-//                        Restart. Throws RangeError for an unknown scene.
+//                        prompts open, input empty, instant pace (as if an empty
+//                        character had just appeared, so a leading rate makes a
+//                        gap and a leading late doesn't). goTo() with no argument
+//                        starts at the top of the script, which may come before
+//                        any scene: this is Restart. Throws RangeError for an
+//                        unknown scene.
 //   game.scenes()      every scene in script order: [{ name, title }], title being
 //                        the name when the scene has none (for scene select)
 //   game.graph()       the script as a graph of scenes, for scene select, built
@@ -26,8 +27,11 @@
 //                        with from null for the top: kind 'next' when the reveal flows
 //                        on into the next scene; 'jump' with condition ({ flag,
 //                        negated } or null); 'prompt' and 'fallback' with the prompt's
-//                        text. A scene's edges stop at its first untimed wait, end
-//                        or unconditional jump, since nothing after that is reached.
+//                        text. A scene's edges stop at its first stop or
+//                        unconditional jump, since nothing after that is reached.
+//                        A scene node whose edges end at a stop that is an ending
+//                        (reached with no prompt open on every route) also has
+//                        ending: true.
 //   game.tick(ms)       advance the game clock
 //   game.transcriptGrew(lines)  the page reports that the transcript grew by
 //                        `lines` screen lines as laid out, wrapping included (the
@@ -44,8 +48,9 @@
 //   game.view()          everything the page draws, including flags: { name: boolean }
 //                        prose: the transcript as one string, screen lines joined by
 //                        newlines; lines: the same split into screen lines. A line
-//                        ends only at a {n} tag (ADR 0003), and is listed once it has
-//                        text or a {n} has ended it ([] when the transcript is empty).
+//                        ends only at a line break in a text (ADR 0003, ADR 0005), and is
+//                        listed once it has text or a line break has ended it ([] when
+//                        the transcript is empty).
 //                        prompts: open ones in opening order, each { id, text, highlighted,
 //                        justOpened, row, cell, cells, column }; justClosed: [{ id, text,
 //                        row, cell, cells, column }] of prompts that
@@ -82,17 +87,15 @@
 //                        the rows; goTo empties the area, so it has no rows.
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
-//                        timing: the span being revealed, { kind: 'text' | 'pause' |
-//                        'wait', remainingMs, remainingChars }, scaled by the speed
-//                        multiplier: time until the reveal moves past the span's end
-//                        tag (or past a timed wait), and characters not yet shown (a
-//                        character shows at the start of its share, so the last share
-//                        can have none left); null when at an untimed wait, ended, or
-//                        between spans. runtimeWarnings:
-//                        [{ line, message }] for an untimed wait reached with no prompts open and
-//                        a prompt opened while the input was within its radius but not
-//                        exact; they accumulate, without repeats, until goTo (restart
-//                        included) clears them.
+//                        timing: { paceMs, waitLeftMs, atStop }: the pace in effect, in
+//                        ms per gap, and the time left in the wait the reveal is at
+//                        (null when it is not at a wait), both scaled by the speed
+//                        multiplier; atStop is whether the reveal is at a stop.
+//                        ended: the reveal is at a stop with no prompts open, so the
+//                        game is over (input then does nothing). runtimeWarnings:
+//                        [{ line, message }] for a prompt opened while the input was
+//                        within its radius but not exact; they accumulate, without
+//                        repeats, until goTo (restart included) clears them.
 
 import { parse } from './parse.js';
 import { compile } from './program.js';
@@ -100,9 +103,7 @@ import { Game } from './game.js';
 
 export function load(scriptText) {
   const parsed = parse(scriptText.replace(/\r\n?/g, '\n'));
-  // A tag that failed to parse may have held the timing, so untimed text would
-  // only be a follow-on error until the parse errors are fixed.
-  const compiled = compile(parsed.ops, { checkUntimed: parsed.errors.length === 0 });
+  const compiled = compile(parsed.ops, { checkFlow: parsed.errors.length === 0 });
   const errors = [...parsed.errors, ...compiled.errors].sort((a, b) => a.line - b.line);
   const warnings = [...compiled.warnings].sort((a, b) => a.line - b.line);
   const game = errors.length === 0 ? new Game(compiled.program) : null;

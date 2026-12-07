@@ -2,8 +2,9 @@
 // (neighbors), and whether any of them shadow each other.
 //
 // Neighbors come from the flow analysis (see flow.js). Matching takes input,
-// and input takes time, so only points where time can pass count: before
-// timed text, a pause or a wait. Two prompts are neighbors when some source
+// and input takes time, so only points where time can pass count: before a
+// text, a wait or a stop. Every text counts, because the pace is a register
+// that the load-time checks don't follow, so any text may be revealed slowly. Two prompts are neighbors when some source
 // has both open at such a point; the pair does not depend on a condition when
 // some source has both certain there.
 //
@@ -23,7 +24,7 @@
 //
 // A prompt P with clear=false keeps the input when it matches, so the input
 // is then within P's radius of P's text (exactly P's text after a fallback).
-// A prompt Q that P's destination (or fallback) opens before an untimed wait, with
+// A prompt Q that P's destination (or fallback) opens before a stop, with
 // that input possibly within Q's radius, gets a warning on P: distance(P, Q)
 // <= radius(P) + radius(Q) after the destination, <= radius(Q) after the
 // fallback.
@@ -38,7 +39,6 @@
 // Internal to the engine: tests never look at its output.
 
 import { levenshtein, normalise, promptDistance } from './text.js';
-import { isTimedWait } from './tags.js';
 
 // Returns { errors, warnings }.
 export function checkNeighbors(ops, scenes, flow) {
@@ -71,9 +71,7 @@ function matchPoints(ops, flow) {
 }
 
 function timePasses(op) {
-  if (op.kind === 'text') return op.msPerChar > 0;
-  if (op.kind === 'dt' || op.kind === 'rate') return op.pauseMs > 0;
-  return op.kind === 'wait';
+  return op.kind === 'text' || op.kind === 'wait' || op.kind === 'stop';
 }
 
 function checkSharedId(prompt, states, errors, warnings) {
@@ -153,9 +151,9 @@ function checkKeptInput(p, ops, scenes, warnings) {
   }
 }
 
-// The prompt ops the reveal can reach from op `start` before an untimed wait
-// or end, following fall-through (past a timed wait) and jumps (both ways for
-// a conditional one).
+// The prompt ops the reveal can reach from op `start` before a stop,
+// following fall-through (past a wait) and jumps (both ways for a conditional
+// one).
 function openedBeforeWait(ops, scenes, start) {
   const seen = new Set();
   const opened = [];
@@ -165,7 +163,7 @@ function openedBeforeWait(ops, scenes, start) {
     if (i >= ops.length || seen.has(i)) continue;
     seen.add(i);
     const op = ops[i];
-    if ((op.kind === 'wait' && !isTimedWait(op)) || op.kind === 'end') continue;
+    if (op.kind === 'stop') continue;
     if (op.kind === 'prompt') opened.push(op);
     if (op.kind === 'jump') {
       work.push(scenes.get(op.target));

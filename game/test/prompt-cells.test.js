@@ -7,12 +7,12 @@ import { play } from './helpers.js';
 // A placeholder prompt text of n characters.
 const text = (n) => 'x'.repeat(n);
 
-// A script that opens the given prompts at once, each as {prompt pK "text" -> b},
+// A script that opens the given prompts at once, each as prompt pK [text] b,
 // the first letter of each text made unique so no prompt hides another.
 const opening = (texts) =>
-  '{scene a}' +
-  texts.map((t, k) => `{prompt p${k + 1} "${String.fromCharCode(97 + k)}${t.slice(1)}" -> b}`).join('') +
-  'Lorem.{dt 1}{wait}{scene b}{end}';
+  'scene a ' +
+  texts.map((t, k) => `prompt p${k + 1} [${String.fromCharCode(97 + k)}${t.slice(1)}] b `).join('') +
+  '[Lorem.] wait 1s stop scene b close all stop';
 
 // Each listed prompt as "id@row.cell/cells", open ones first. Rows count from
 // 0 at the bottom, nearest the input.
@@ -99,9 +99,9 @@ test('the cells of a row start at whole-character columns spread across the line
 
 test('a closed prompt\'s cell stays empty through its closing mark, and no other prompt moves', () => {
   const game = play(
-    '{scene a}{prompt p1 "aaaaa" -> b}{prompt p2 "bbbbb" -> b}{prompt p3 "ccccc" -> b}' +
-      'Lorem.{dt 1}{close p2}{prompt p4 "ddddd" -> b}Ipsum.{dt 1}{prompt p5 "eeeee" -> b}Dolor.{dt 10}{wait}' +
-      '{scene b}{end}',
+    'scene a prompt p1 [aaaaa] b prompt p2 [bbbbb] b prompt p3 [ccccc] b ' +
+      '[Lorem.] wait 1s close p2 prompt p4 [ddddd] b [Ipsum.] wait 1s prompt p5 [eeeee] b [Dolor.] wait 10s stop ' +
+      'scene b close all stop',
   );
   game.tick(1000);
   assert.deepEqual(places(game), { open: ['p1@0.0/5', 'p3@0.2/5', 'p4@0.3/5'], closing: ['p2@0.1/5'] });
@@ -111,8 +111,8 @@ test('a closed prompt\'s cell stays empty through its closing mark, and no other
 
 test('a row keeps its number of cells until it is fully empty, then takes the class of the next prompt into it', () => {
   const game = play(
-    `{scene a}{prompt p1 "aaaaa" -> b}{prompt p2 "${LONG}" -> b}Lorem.{dt 1}{close p1}{prompt p3 "c${text(17)}" -> b}` +
-      `Ipsum.{dt 1}{prompt p4 "d${text(17)}" -> b}Dolor.{dt 10}{wait}{scene b}{end}`,
+    `scene a prompt p1 [aaaaa] b prompt p2 [${LONG}] b [Lorem.] wait 1s close p1 prompt p3 [c${text(17)}] b ` +
+      `[Ipsum.] wait 1s prompt p4 [d${text(17)}] b [Dolor.] wait 10s stop scene b close all stop`,
   );
   game.tick(1000);
   assert.deepEqual(places(game), { open: ['p2@1.0/1', 'p3@2.0/3'], closing: ['p1@0.0/5'] });

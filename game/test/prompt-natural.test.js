@@ -24,22 +24,22 @@ const natural = (script) => {
 };
 
 test('cell mode is the default, and the view names the mode', () => {
-  const game = play('{scene a}{prompt p1 "aaaaa" -> a}Lorem.{dt 1}{wait}');
+  const game = play('scene a prompt p1 [aaaaa] a [Lorem.] wait 1s stop');
   assert.equal(game.view().promptMode, 'cell');
   game.setPromptMode('natural');
   assert.equal(game.view().promptMode, 'natural');
 });
 
 test('an unknown packing mode is refused', () => {
-  const game = play('{scene a}{prompt p1 "aaaaa" -> a}Lorem.{dt 1}{wait}');
+  const game = play('scene a prompt p1 [aaaaa] a [Lorem.] wait 1s stop');
   assert.throws(() => game.setPromptMode('other'), RangeError);
   assert.equal(game.view().promptMode, 'cell');
 });
 
 test('in natural mode each prompt takes the leftmost stretch of the bottom row that fits it 3 characters from its neighbours', () => {
   const game = natural(
-    `{scene a}{prompt p1 "${text('a', 10)}" -> b}{prompt p2 "${text('b', 20)}" -> b}{prompt p3 "${text('c', 30)}" -> b}` +
-      `{prompt p4 "d" -> b}Lorem.{dt 1}{wait}{scene b}{end}`,
+    `scene a prompt p1 [${text('a', 10)}] b prompt p2 [${text('b', 20)}] b prompt p3 [${text('c', 30)}] b ` +
+      `prompt p4 [d] b [Lorem.] wait 1s stop scene b close all stop`,
   );
   // 0-9, 13-32 and 36-65 fill the 66-character line, so the last goes up a row.
   assert.deepEqual(places(game).open, ['p1@0:0', 'p2@0:13', 'p3@0:36', 'p4@1:0']);
@@ -47,7 +47,7 @@ test('in natural mode each prompt takes the leftmost stretch of the bottom row t
 });
 
 test('in natural mode a prompt has a column but no cell', () => {
-  const game = natural('{scene a}{prompt p1 "aaaaa" -> a}Lorem.{dt 1}{wait}');
+  const game = natural('scene a prompt p1 [aaaaa] a [Lorem.] wait 1s stop');
   const [prompt] = game.view().prompts;
   assert.equal(prompt.column, 0);
   assert.equal(prompt.cell, null);
@@ -56,9 +56,9 @@ test('in natural mode a prompt has a column but no cell', () => {
 
 test('in natural mode a closed prompt\'s stretch stays empty through its closing mark, then a prompt that fits takes it', () => {
   const game = natural(
-    `{scene a}{prompt p1 "${text('a', 10)}" -> b}{prompt p2 "${text('b', 20)}" -> b}{prompt p3 "${text('c', 30)}" -> b}` +
-      `Lorem.{dt 1}{close p2}{prompt p4 "${text('d', 15)}" -> b}Ipsum.{dt 1}{prompt p5 "${text('e', 20)}" -> b}` +
-      `{prompt p6 "f" -> b}Dolor.{dt 10}{wait}{scene b}{end}`,
+    `scene a prompt p1 [${text('a', 10)}] b prompt p2 [${text('b', 20)}] b prompt p3 [${text('c', 30)}] b ` +
+      `[Lorem.] wait 1s close p2 prompt p4 [${text('d', 15)}] b [Ipsum.] wait 1s prompt p5 [${text('e', 20)}] b ` +
+      `prompt p6 [f] b [Dolor.] wait 10s stop scene b close all stop`,
   );
   game.tick(1000);
   assert.deepEqual(places(game), { open: ['p1@0:0', 'p3@0:36', 'p4@1:0'], closing: ['p2@0:13'] });
@@ -68,9 +68,9 @@ test('in natural mode a closed prompt\'s stretch stays empty through its closing
 
 test('in natural mode a stretch too short for a prompt is skipped', () => {
   const game = natural(
-    `{scene a}{prompt p1 "${text('a', 10)}" -> b}{prompt p2 "${text('b', 10)}" -> b}{prompt p3 "${text('c', 40)}" -> b}` +
-      `Lorem.{dt 1}{close p2}Ipsum.{dt 1}{prompt p4 "${text('d', 12)}" -> b}{prompt p5 "${text('e', 10)}" -> b}` +
-      `Dolor.{dt 10}{wait}{scene b}{end}`,
+    `scene a prompt p1 [${text('a', 10)}] b prompt p2 [${text('b', 10)}] b prompt p3 [${text('c', 40)}] b ` +
+      `[Lorem.] wait 1s close p2 [Ipsum.] wait 1s prompt p4 [${text('d', 12)}] b prompt p5 [${text('e', 10)}] b ` +
+      `[Dolor.] wait 10s stop scene b close all stop`,
   );
   game.tick(1000);
   game.tick(1000);
@@ -81,16 +81,16 @@ test('in natural mode a stretch too short for a prompt is skipped', () => {
 test('in natural mode a prompt longer than the line takes a row of its own', () => {
   const long = text('b', 70);
   const game = natural(
-    `{scene a}{prompt p1 "aaaaa" -> b}{prompt p2 "${long}" -> b}{prompt p3 "ccccc" -> b}{prompt p4 "${text('d', 60)}" -> b}` +
-      'Lorem.{dt 1}{wait}{scene b}{end}',
+    `scene a prompt p1 [aaaaa] b prompt p2 [${long}] b prompt p3 [ccccc] b prompt p4 [${text('d', 60)}] b ` +
+      '[Lorem.] wait 1s stop scene b close all stop',
   );
   assert.deepEqual(places(game).open, ['p1@0:0', 'p2@1:0', 'p3@0:8', 'p4@2:0']);
 });
 
 test('switching mode re-places the listed prompts in their opening order', () => {
   const game = play(
-    '{scene a}{prompt p1 "aaaaa" -> b}{prompt p2 "bbbbb" -> b}{prompt p3 "ccccc" -> b}{prompt p4 "ddddd" -> b}' +
-      '{prompt p5 "eeeee" -> b}{prompt p6 "fffff" -> b}Lorem.{dt 1}{close p2}Ipsum.{dt 10}{wait}{scene b}{end}',
+    'scene a prompt p1 [aaaaa] b prompt p2 [bbbbb] b prompt p3 [ccccc] b prompt p4 [ddddd] b ' +
+      'prompt p5 [eeeee] b prompt p6 [fffff] b [Lorem.] wait 1s close p2 [Ipsum.] wait 10s stop scene b close all stop',
   );
   game.tick(1000);
   assert.deepEqual(places(game), {
@@ -111,7 +111,7 @@ test('switching mode re-places the listed prompts in their opening order', () =>
 });
 
 test('the packing mode lasts through restart and scene select', () => {
-  const game = play('{scene a}{prompt p1 "aaaaa" -> a}Lorem.{dt 1}{wait}');
+  const game = play('scene a prompt p1 [aaaaa] a [Lorem.] wait 1s stop');
   game.setPromptMode('natural');
   game.goTo('a');
   game.goTo();

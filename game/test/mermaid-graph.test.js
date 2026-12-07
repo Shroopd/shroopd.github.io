@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { play } from './helpers.js';
 import { mermaidGraph } from '../mermaid-graph.js';
 
-test('scene select graph: one box per node, then one arrow per edge, in Mermaid flowchart syntax', () => {
+test('scene select graph: one box per node, an ending drawn rounded, then one arrow per edge, in Mermaid flowchart syntax', () => {
   const game = play(
-    '{scene a "Room A"}{prompt p1 "item one" -> b radius=1 fallback=c}Lorem.{dt 0}{wait}' +
-      '{scene b}{set flag_1}Ipsum.{dt 0}{jump c if not flag_1}{jump a}' +
-      '{scene c}Dolor.{dt 0}{end}',
+    'scene a title=[Room A] prompt p1 [item one] b radius=1 fallback=c [Lorem.] stop ' +
+      'scene b set flag_1 [Ipsum.] jump c if=!flag_1 jump a ' +
+      'scene c [Dolor.] close all stop',
   );
   const { text, nodes } = mermaidGraph(game.graph(), 'Start');
   assert.equal(
@@ -17,7 +17,7 @@ test('scene select graph: one box per node, then one arrow per edge, in Mermaid 
       'n0["Start"]',
       'n1["Room A"]',
       'n2["b"]',
-      'n3["c"]',
+      'n3(["c"])',
       'n0 --> n1',
       'n1 -->|"item one"| n2',
       'n1 -.->|"item one"| n3',
@@ -35,7 +35,7 @@ test('scene select graph: one box per node, then one arrow per edge, in Mermaid 
 
 test('scene select graph: characters special to Mermaid in titles and prompt text become entity codes', () => {
   const game = play(
-    '{scene a "Room \\"A\\" [1]"}{prompt p1 "x|y; #(z)" -> a}Lorem.{dt 0}{wait}',
+    'scene a title=[Room "A" \\[1\\]] prompt p1 [x|y; #(z)] a [Lorem.] stop',
   );
   const lines = mermaidGraph(game.graph(), '<start>').text.split('\n');
   assert.equal(lines[1], 'n0["#60;start#62;"]');

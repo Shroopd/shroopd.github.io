@@ -3,16 +3,16 @@
 // reports dead ends and leftovers.
 //
 // It is an abstract interpretation over ops. The reveal can start at the top of
-// the script, at any scene tag (scene select, or a prompt destination with
+// the script, at any scene (scene select, or a prompt destination with
 // closeothers on, both of which start with no prompts open), or at the
 // destination or fallback of a prompt with closeothers=false, which carries the
 // prompts it leaves open. Each such start is a *source*, identified by where it
 // starts and the prompts open there, so there are finitely many.
 //
-// From each source the analysis follows the flow: fall-through (past scene
-// tags too), unconditional jumps, both branches of a conditional jump and past
-// a timed wait, and it stops at an untimed wait (which goes on only through
-// prompt destinations, that is through other sources) or an end. Within one source the only branches come
+// From each source the analysis follows the flow: fall-through (past scenes
+// and waits too), unconditional jumps and both branches of a conditional
+// jump, and it stops at a stop (which goes on only through prompt
+// destinations, that is through other sources). Within one source the only branches come
 // from conditions (a conditional jump, or a prompt with a condition), so the
 // branches, and the passes of a loop, are joined into one state per point:
 //
@@ -22,7 +22,7 @@
 //   mayBeEmpty  whether some branch may have no prompt open there
 //
 // Different sources are kept apart, because which prompt the player matches (and
-// scene select) is not a condition. A scene tag's own source (nothing open) is
+// scene select) is not a condition. A scene's own source (nothing open) is
 // select-only when nothing in play starts there with nothing open: no prompt
 // with closeothers on has it as destination or fallback, no closeothers=false
 // match arrives there leaving nothing open, and it is not the top of the
@@ -36,13 +36,14 @@
 // Internal to the engine: tests never look at analysis output.
 
 import { firstVisibleLine } from './parse.js';
-import { isTimedWait } from './tags.js';
 
 // Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
 // source whose reveal can reach op `index` (index ops.length being the end of
 // the script), { open, certain, mayBeEmpty, selectOnly } with open and certain
 // as Sets of prompt ops, and selectOnly whether only scene select reaches
 // that source. `flow.reached(index)` says whether any source reaches it.
+// `flow.endings` is the Set of indices of the stops that are endings: reached
+// with no prompt open on every route.
 export function analyseFlow(ops, scenes) {
   const atPoint = Array.from({ length: ops.length + 1 }, () => []);
   const seen = new Set();
@@ -107,13 +108,18 @@ export function analyseFlow(ops, scenes) {
   if (atPoint[ops.length].length > 0) {
     errors.push({
       line: ops.length > 0 ? lastLine(ops[ops.length - 1]) : 1,
-      message: 'The reveal can run off the end of the script: end every route with {wait}, {jump} or {end}',
+      message: 'The reveal can run off the end of the script: end every route with stop or jump',
     });
   }
 
+  // A stop with no prompt open on any route is an ending. One with prompts
+  // open on some routes but maybe none on others may be stuck.
+  const endings = new Set();
   ops.forEach((op, i) => {
-    if (op.kind === 'wait' && !isTimedWait(op) && atPoint[i].some((s) => s.mayBeEmpty)) {
-      warnings.push({ line: op.line, message: 'This wait may be reached with no prompts open, and would be stuck' });
+    if (op.kind !== 'stop' || atPoint[i].length === 0) return;
+    if (atPoint[i].every((s) => s.open.size === 0)) endings.add(i);
+    else if (atPoint[i].some((s) => s.mayBeEmpty)) {
+      warnings.push({ line: op.line, message: 'This stop may be reached with no prompts open on some routes but not others, and would be stuck there' });
     }
   });
 
@@ -126,12 +132,13 @@ export function analyseFlow(ops, scenes) {
     }
     const line = firstVisibleLine(stretch);
     if (line !== null) {
-      warnings.push({ line, message: 'Unreachable text: no route reaches it (add a scene tag before it?)' });
+      warnings.push({ line, message: 'Unreachable text: no route reaches it (add a scene before it?)' });
     }
     stretch = [];
   }
 
   const flow = {
+    endings,
     reached: (i) => atPoint[i].length > 0,
     states: (i) =>
       atPoint[i].map((s) => ({
@@ -171,9 +178,7 @@ function successors(ops, scenes, i, state) {
   if (i >= ops.length) return [];
   const op = ops[i];
   switch (op.kind) {
-    case 'wait': // a timed wait goes on once its time is up
-      return isTimedWait(op) ? [[i + 1, state]] : [];
-    case 'end':
+    case 'stop':
       return [];
     case 'jump': {
       const target = [scenes.get(op.target), state];
@@ -184,8 +189,8 @@ function successors(ops, scenes, i, state) {
   }
 }
 
-// The effect of op i on which prompts are open. Only prompt and close tags
-// change it.
+// The effect of op i on which prompts are open. Only prompt and close
+// instructions change it.
 function apply(ops, i, state) {
   const op = ops[i];
   if (op.kind === 'prompt') {
@@ -197,14 +202,16 @@ function apply(ops, i, state) {
     if (!op.condition && others.length === 0) certain.add(i);
     return { open, certain, mayBeEmpty: op.condition ? state.mayBeEmpty : false };
   }
-  if (op.kind === 'close') return closeId(ops, state, op.id);
+  if (op.kind === 'close') return closeId(ops, state, op.all ? null : op.id);
   return state;
 }
 
+// Closes the prompts with this id, or every prompt when id is null.
 function closeId(ops, state, id) {
-  const open = new Set([...state.open].filter((p) => ops[p].id !== id));
+  const closes = (p) => id === null || ops[p].id === id;
+  const open = new Set([...state.open].filter((p) => !closes(p)));
   if (open.size === state.open.size) return state;
-  const certain = new Set([...state.certain].filter((p) => ops[p].id !== id));
+  const certain = new Set([...state.certain].filter((p) => !closes(p)));
   return { open, certain, mayBeEmpty: state.mayBeEmpty || certain.size === 0 };
 }
 
@@ -216,14 +223,14 @@ function keptAfterCommit(ops, i, state, prompt) {
 }
 
 // The open prompts after a snap from point i: the snap reveals forward,
-// opening and closing prompts, until the prompt's own close tag or snap-stop,
-// or a wait, end or jump that is taken.
+// opening and closing prompts, until the prompt's own close (or a close all)
+// or snapstop, or a stop or a jump that is taken.
 function snapFrom(ops, i, state, prompt) {
   const ends = [];
   for (; i < ops.length; i++) {
     const op = ops[i];
-    if (op.kind === 'wait' || op.kind === 'end') break;
-    if (op.kind === 'close' && prompt.snap === 'close' && op.id === prompt.id) break;
+    if (op.kind === 'stop') break;
+    if (op.kind === 'close' && prompt.snap === 'close' && (op.all || op.id === prompt.id)) break;
     if (op.kind === 'snapstop' && prompt.snap === 'marker' && op.id === prompt.id) break;
     if (op.kind === 'jump') {
       if (!op.condition) break;

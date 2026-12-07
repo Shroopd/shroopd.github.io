@@ -6,7 +6,7 @@ import { play as playScript } from './helpers.js';
 // mode. Most tests here are about rows, so every prompt is too long to share
 // one: "item one" in a script below stands for "item one" followed by WIDE.
 const WIDE = ' lorem ipsum dolor sit amet consectetur';
-const play = (script) => playScript(script.replace(/"item (\w+)"/g, `"item $1${WIDE}"`));
+const play = (script) => playScript(script.replace(/\[item (\w+)\]/g, `[item $1${WIDE}]`));
 
 // Each listed prompt as "id@row", open ones first. Rows count from 0 at the
 // bottom, nearest the input.
@@ -20,8 +20,8 @@ const slots = (game) => {
 
 test('a script starts with no prompt rows, and each prompt that needs one adds a row above the top', () => {
   const game = play(
-    '{scene a}Lorem.{dt 1}{prompt p1 "item one" -> b}Ipsum.{dt 1}{prompt p2 "item two" -> b}{prompt p3 "item three" -> b}' +
-      'Dolor.{dt 1}{wait}{scene b}{end}',
+    'scene a [Lorem.] wait 1s prompt p1 [item one] b [Ipsum.] wait 1s prompt p2 [item two] b prompt p3 [item three] b ' +
+      '[Dolor.] wait 1s stop scene b close all stop',
   );
   assert.equal(game.view().promptRows, 0);
   game.tick(1000);
@@ -34,8 +34,8 @@ test('a script starts with no prompt rows, and each prompt that needs one adds a
 
 test('closing a prompt leaves the others in place, and it keeps its row through its closing mark', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}{prompt p3 "item three" -> b}' +
-      'Lorem.{dt 1}{close p2}Ipsum.{dt 10}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b prompt p3 [item three] b ' +
+      '[Lorem.] wait 1s close p2 [Ipsum.] wait 10s stop scene b close all stop',
   );
   game.tick(1000);
   assert.deepEqual(slots(game), { open: ['p1@0', 'p3@2'], closing: ['p2@1'] });
@@ -46,8 +46,8 @@ test('closing a prompt leaves the others in place, and it keeps its row through 
 
 test('a later prompt fills the bottom gap left when a closing mark ends', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}{prompt p3 "item three" -> b}' +
-      'Lorem.{dt 1}{close p1}{close p2}Ipsum.{dt 1}{prompt p4 "item four" -> b}Dolor.{dt 10}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b prompt p3 [item three] b ' +
+      '[Lorem.] wait 1s close p1 close p2 [Ipsum.] wait 1s prompt p4 [item four] b [Dolor.] wait 10s stop scene b close all stop',
   );
   game.tick(1000);
   game.tick(1000);
@@ -57,8 +57,8 @@ test('a later prompt fills the bottom gap left when a closing mark ends', () => 
 
 test('a prompt that opens during another prompt\'s closing mark does not take its row', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}' +
-      'Lorem.{dt 1}{close p1}{prompt p3 "item three" -> b}Ipsum.{dt 10}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b ' +
+      '[Lorem.] wait 1s close p1 prompt p3 [item three] b [Ipsum.] wait 10s stop scene b close all stop',
   );
   game.tick(1000);
   assert.deepEqual(slots(game), { open: ['p2@1', 'p3@2'], closing: ['p1@0'] });
@@ -68,9 +68,9 @@ test('a prompt that opens during another prompt\'s closing mark does not take it
 
 test('a prompt that opens again during its own closing mark keeps its row', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}' +
-      'Lorem.{dt 1}{close p1}{prompt p3 "item three" -> b}{prompt p1 "item one" -> b}' +
-      '{prompt p4 "item four" -> b}Ipsum.{dt 10}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b ' +
+      '[Lorem.] wait 1s close p1 prompt p3 [item three] b prompt p1 [item one] b ' +
+      'prompt p4 [item four] b [Ipsum.] wait 10s stop scene b close all stop',
   );
   game.tick(1000);
   assert.deepEqual(slots(game), { open: ['p2@1', 'p3@2', 'p1@0', 'p4@3'], closing: [] });
@@ -78,8 +78,8 @@ test('a prompt that opens again during its own closing mark keeps its row', () =
 
 test('a prompt the destination opens at once gets a row of its own while the matched prompt is closing', () => {
   const game = play(
-    '{scene a}Lorem.{dt 1}{prompt p1 "item one" -> b}Ipsum.{dt 1}{wait}' +
-      '{scene b}{prompt p2 "item two" -> c}Dolor.{dt 1}{wait}{scene c}{end}',
+    'scene a [Lorem.] wait 1s prompt p1 [item one] b [Ipsum.] wait 1s stop ' +
+      'scene b prompt p2 [item two] c [Dolor.] wait 1s stop scene c close all stop',
   );
   game.tick(2000);
   game.setInput(`item one${WIDE}`);
@@ -89,8 +89,8 @@ test('a prompt the destination opens at once gets a row of its own while the mat
 
 test('starting fresh at a scene, or restarting, empties the prompt area so it has no rows', () => {
   const script =
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{wait}' +
-    '{scene b}Ipsum.{dt 1}{prompt p3 "item three" -> a}Dolor.{dt 1}{wait}';
+    'scene a prompt p1 [item one] b prompt p2 [item two] b [Lorem.] wait 1s stop ' +
+    'scene b [Ipsum.] wait 1s prompt p3 [item three] a [Dolor.] wait 1s stop';
   const game = play(script);
   assert.equal(game.view().promptRows, 2);
   game.goTo('b');
@@ -105,8 +105,8 @@ test('starting fresh at a scene, or restarting, empties the prompt area so it ha
 
 test('a clear leaves the prompt rows as they are', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p1}{close p2}' +
-      'Ipsum.{dt 1}{clear}{prompt p3 "item three" -> b}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b [Lorem.] wait 1s close p1 close p2 ' +
+      '[Ipsum.] wait 1s clear prompt p3 [item three] b stop scene b close all stop',
   );
   game.tick(1000);
   game.tick(1000);
@@ -116,8 +116,8 @@ test('a clear leaves the prompt rows as they are', () => {
 
 test('an empty top row is kept until the page reports the transcript grew, then given up', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p2}' +
-      'Ipsum.{n}{dt 1}Dolor.{dt 1}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b [Lorem.] wait 1s close p2 ' +
+      '[Ipsum.\n] wait 1s [Dolor.] wait 1s stop scene b close all stop',
   );
   game.tick(1000);
   game.tick(300);
@@ -136,8 +136,8 @@ test('an empty top row is kept until the page reports the transcript grew, then 
 
 test('empty top rows are given up by no more than the transcript grew', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}{prompt p3 "item three" -> b}' +
-      '{prompt p4 "item four" -> b}Lorem.{dt 1}{close p2}{close p3}{close p4}Ipsum.{dt 1}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b prompt p3 [item three] b ' +
+      'prompt p4 [item four] b [Lorem.] wait 1s close p2 close p3 close p4 [Ipsum.] wait 1s stop scene b close all stop',
   );
   game.tick(1000);
   game.tick(300);
@@ -153,7 +153,7 @@ test('empty top rows are given up by no more than the transcript grew', () => {
 
 test('an empty row below a listed prompt stays as a gap however the transcript grows', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p1}Ipsum.{dt 1}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b [Lorem.] wait 1s close p1 [Ipsum.] wait 1s stop scene b close all stop',
   );
   game.tick(1000);
   game.tick(300);
@@ -164,7 +164,7 @@ test('an empty row below a listed prompt stays as a gap however the transcript g
 
 test('a row whose prompt is still closing is not given up', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{close p2}Ipsum.{dt 1}{wait}{scene b}{end}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b [Lorem.] wait 1s close p2 [Ipsum.] wait 1s stop scene b close all stop',
   );
   game.tick(1000);
   game.tick(100);
@@ -175,8 +175,8 @@ test('a row whose prompt is still closing is not given up', () => {
 
 test('when every row is empty, the transcript growing gives them all up', () => {
   const game = play(
-    '{scene a}{prompt p1 "item one" -> b}{prompt p2 "item two" -> b}Lorem.{dt 1}{wait}' +
-      '{scene b}Ipsum.{dt 1}{wait}',
+    'scene a prompt p1 [item one] b prompt p2 [item two] b [Lorem.] wait 1s stop ' +
+      'scene b [Ipsum.] wait 1s stop',
   );
   game.tick(1000);
   game.setInput(`item one${WIDE}`);
@@ -187,7 +187,7 @@ test('when every row is empty, the transcript growing gives them all up', () => 
 });
 
 test('the transcript grows by a whole number of lines, 0 or more', () => {
-  const game = play('{scene a}Lorem.{dt 1}{wait}');
+  const game = play('scene a [Lorem.] wait 1s stop');
   for (const lines of [-1, 0.5, NaN, '1']) assert.throws(() => game.transcriptGrew(lines), RangeError);
 });
 
@@ -218,11 +218,11 @@ const L3 = 'lorem ipsum dolor';
 
 test('whatever the order of ticks and matches, in either mode, listed prompts never move or overlap', () => {
   const script =
-    `{scene a}{prompt p1 "a${L1}" -> b}{prompt p2 "aa" -> c closeothers=false}{prompt p3 "b${L3}" -> b}Lorem.{n}{dt 0.5}` +
-    `{close p1}{prompt p4 "bb" -> a}{prompt p5 "c${L2}" -> c}Ipsum.{n}{dt 0.5}{close p3}{prompt p6 "cc" -> b}{wait}` +
-    `{scene b}{prompt p7 "d${L3}" -> c}{prompt p8 "dd" -> a}{prompt p9 "e${L2}" -> a snap=close}Dolor.{n}{dt 0.2}` +
-    `{close p9}{prompt p10 "ee" -> c}Sit.{dt 0.2}{close p7}{wait 1}{jump a}` +
-    `{scene c}{prompt p11 "f${L1}" -> a}{prompt p12 "ff" -> b closeothers=false}{prompt p13 "g${L3}" -> b}Amet.{n}{dt 0.3}{wait}`;
+    `scene a prompt p1 [a${L1}] b prompt p2 [aa] c closeothers=false prompt p3 [b${L3}] b [Lorem.\n] wait 0.5s ` +
+    `close p1 prompt p4 [bb] a prompt p5 [c${L2}] c [Ipsum.\n] wait 0.5s close p3 prompt p6 [cc] b stop ` +
+    `scene b prompt p7 [d${L3}] c prompt p8 [dd] a prompt p9 [e${L2}] a snap=close [Dolor.\n] wait 0.2s ` +
+    `close p9 prompt p10 [ee] c [Sit.] wait 0.2s close p7 wait 1s jump a ` +
+    `scene c prompt p11 [f${L1}] a prompt p12 [ff] b closeothers=false prompt p13 [g${L3}] b [Amet.\n] wait 0.3s stop`;
   const actions = [
     ['tick 50', (g) => g.tick(50)],
     ['tick 400', (g) => g.tick(400)],
