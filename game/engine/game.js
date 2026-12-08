@@ -324,10 +324,10 @@ export class Game {
     if (this.#handOver?.to === op.id) {
       const { from } = this.#handOver;
       this.#handOver = null;
-      this.#area.handOver(from, op.id, op.text);
+      if (!this.#area.handOver(from, op.id, op.text).fits) this.#warnNoFit(op);
       this.#chained.set(op.id, { from, age: 0 });
     } else {
-      this.#area.open(op.id, op.text, this.#program.reserved.get(op));
+      if (!this.#area.open(op.id, op.text, this.#program.reserved.get(op))) this.#warnNoFit(op);
       this.#opening.set(op.id, 0);
     }
     this.#previousDistance.set(op, this.#distance(op));
@@ -450,6 +450,12 @@ export class Game {
           this.#applyInstant(op);
       }
     }
+  }
+
+  // A prompt took over a place its text does not fit; it keeps the place and
+  // overflows (the load check should have caught this).
+  #warnNoFit(op) {
+    this.#warn(op.line, `Prompt "${op.id}" does not fit the place it took over`);
   }
 
   #warn(line, message) {

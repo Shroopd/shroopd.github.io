@@ -201,3 +201,43 @@ test('a pasted match goes to the fallback, and the prompt opening in its entranc
   assert.deepEqual(game.view().justClosed, []);
   assert.deepEqual(placeOf(openPrompt(game, 'p3')), before);
 });
+
+// --- Runtime fit warning (ticket 04) ---
+
+const LONG = 'x'.repeat(60);
+const fitWarnings = (game) => game.view().runtimeWarnings.filter((w) => /does not fit/.test(w.message));
+
+for (const mode of ['cell', 'natural']) {
+  test(`in ${mode} mode a chain hand-over to a longer prompt fits the reserved place, with no warning`, () => {
+    const game = play(HAND_OVER.replace('[item_3]', `[${LONG}]`));
+    game.setPromptMode(mode);
+    const before = placeOf(openPrompt(game, 'p1'));
+    game.setInput('item_1');
+    assert.deepEqual(placeOf(openPrompt(game, 'p3')), before);
+    assert.deepEqual(fitWarnings(game), []);
+  });
+
+  test(`in ${mode} mode a same-id reopen with longer text keeps the place and warns`, () => {
+    const game = play(
+      'scene a prompt other [lorem] a prompt k1 [item_1] b radius=1 clear=false stop ' +
+        `scene b prompt k1 [${LONG}] c radius=1 stop scene c stop`,
+    );
+    game.setPromptMode(mode);
+    game.tick(10);
+    const before = placeOf(openPrompt(game, 'k1'));
+    game.setInput('item_1');
+    game.tick(10);
+    assert.deepEqual(placeOf(openPrompt(game, 'k1')), before);
+    assert.equal(fitWarnings(game).length, 1);
+    assert.match(fitWarnings(game)[0].message, /"k1"/);
+  });
+}
+
+for (const mode of ['cell', 'natural']) {
+  test(`in ${mode} mode a prompt that fits adds no warning`, () => {
+    const game = play(HAND_OVER);
+    game.setPromptMode(mode);
+    game.setInput('item_1');
+    assert.deepEqual(game.view().runtimeWarnings, []);
+  });
+}
