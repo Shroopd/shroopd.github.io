@@ -4,6 +4,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "serve": "node serve.js",
-    "qa": "node qa/browser-qa.js"
+    "qa": "node qa/browser-qa.js",
+    "check": "node check.js"
   }
 }

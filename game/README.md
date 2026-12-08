@@ -49,6 +49,16 @@ npm run qa
 
 Without `node` on PATH: `"/c/Program Files/nodejs/node.exe" qa/browser-qa.js`. It serves a placeholder script as `story.adv`, and the real `debug.adv`. Page tickets extend `qa/browser-qa.js`; see `docs/browser-qa.md` for the checks and the stories left to a manual checklist.
 
+## Gate before merging or pushing
+
+`main` is the published site, so a push to it publishes. Before merging to `main` or pushing, run from this folder:
+
+```
+npm run check
+```
+
+Without `node` on PATH: `"/c/Program Files/nodejs/node.exe" check.js`. It runs the engine tests, then browser QA (both, even if the first fails), and exits non-zero if either fails. Judge it by its exit code alone: don't pipe it through `tail`, `grep` or anything else on the way to a merge or push, since a pipe reports the last command's status, not the gate's. Run it as its own step, then merge or push.
+
 ## Adding an instruction
 
 An instruction is handled in several modules. Work through this list; the names are the engine's own functions, found by searching for `op.kind`, so search again for new branches before trusting it.

@@ -11,6 +11,8 @@ docs ("Room A", "item_1", "lorem ipsum").
 
 Engine: see `game/README.md` for the layout, how to run the tests (Node may not be on PATH), and the checklist for adding a tag.
 
+Before merging to `main` or pushing, run the gate in `game/README.md` ("Gate before merging or pushing") as its own step and go by its exit code, never by piped output.
+
 ## Agent skills
 
 ### Issue tracker
