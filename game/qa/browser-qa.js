@@ -63,6 +63,14 @@ stop
 scene scene_f title=[Scene F]
 prompt e2 [item chain two] scene_b
 stop
+
+scene scene_g title=[Scene G]
+prompt g1 [item g one] scene_h chain=g2
+stop
+
+scene scene_h title=[Scene H]
+prompt g2 [item g two is the longer link] scene_b
+stop
 `;
 
 let storyMissing = false;
@@ -276,7 +284,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(order === '["Prompts","Prompt packing","Timing","Flags","Runtime warnings","Load warnings","Scenes"]', `debug panel headings were ${order}`);
       assert(await page(`(() => { const h = [...document.querySelectorAll('h2.debug-panel-heading')].pop(); const rest = [...document.querySelectorAll('#debug-panel > *')]; return rest.indexOf(document.querySelector('.debug-panel-scene-search')) === rest.indexOf(h) + 1 && rest.indexOf(document.querySelector('.debug-panel-scenes')) === rest.length - 1; })()`), 'the scene search and list are not the last elements of the debug panel');
       const titles = () => page(`[...document.querySelectorAll('.debug-panel-scenes button')].map((b) => b.textContent)`);
-      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D","Scene E","Scene F"]', `scene list was ${JSON.stringify(await titles())}`);
+      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D","Scene E","Scene F","Scene G","Scene H"]', `scene list was ${JSON.stringify(await titles())}`);
       await page(`(() => { const s = document.querySelector('.debug-panel-scene-search'); s.value = 'scene b'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       assert(JSON.stringify(await titles()) === '["Scene B"]', `search gave ${JSON.stringify(await titles())}`);
       await page(`document.querySelector('.debug-panel-scenes button').click()`);
@@ -328,6 +336,19 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await until(() => page(`!document.querySelector('[data-qa=kept]').classList.contains('prompt-chained')`), 'the hand-over mark to end');
       const style = await page(`(() => { const li = document.querySelector('[data-qa=kept]'); li.classList.add('prompt-chained'); const s = getComputedStyle(li); const r = [s.color, s.opacity, s.transform, s.textDecorationLine, s.backgroundColor]; li.classList.remove('prompt-chained'); const t = getComputedStyle(li); return JSON.stringify(r) === JSON.stringify([t.color, t.opacity, t.transform, t.textDecorationLine, t.backgroundColor]); })()`);
       assert(style, 'prompt-chained has a visible default style');
+    });
+
+    await check('the debug panel shows a reserved size when bigger than its text', async () => {
+      await reload();
+      await openOptions();
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene G').click()`);
+      const panel = () => page(`document.getElementById('debug-panel').textContent`);
+      await until(async () => /g1: radius 0, distance \d+, reserved 29/.test(await panel()), `g1 to show its reserved size (panel: "${await panel()}")`);
+      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene F').click()`);
+      await until(async () => /e2: radius 0/.test(await panel()), 'e2 to open');
+      assert(!/e2: radius 0, distance \d+, reserved/.test(await panel()), `e2 shows a reserved size: "${await panel()}"`);
+      await page(`document.getElementById('debug-panel-toggle').click()`);
     });
 
     await check('?script=name loads name.adv', async () => {

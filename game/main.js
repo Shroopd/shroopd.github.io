@@ -286,7 +286,10 @@ function drawDebugPanel(view) {
   if (debugPanelEl.hidden) return;
   const lines = [
     ...view.prompts.map(
-      (p) => `${p.id}: radius ${p.radius}, distance ${p.distance}${p.highlighted ? ', highlighted' : ''}`,
+      (p) =>
+        `${p.id}: radius ${p.radius}, distance ${p.distance}` +
+        (p.reserved > [...p.text].length ? `, reserved ${p.reserved}` : '') +
+        (p.highlighted ? ', highlighted' : ''),
     ),
   ];
   const timing = timingReadout(view.timing);
