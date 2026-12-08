@@ -187,11 +187,10 @@ export class Game {
         radius: p.radius,
         distance: this.#distance(p),
       })),
-      justClosed: [...this.#closing.values()].map(({ prompt: { id, text } }) => ({
-        id,
-        text,
-        ...this.#area.placeOf(id),
-      })),
+      justClosed: [...this.#closing.values()].map(({ prompt: { id, text } }) => {
+        const { reserved, ...place } = this.#area.placeOf(id) ?? {};
+        return { id, text, ...place };
+      }),
       promptRows: this.#area.rows,
       promptMode: this.#area.mode,
       scene: this.#scene,
@@ -328,7 +327,7 @@ export class Game {
       this.#area.handOver(from, op.id, op.text);
       this.#chained.set(op.id, { from, age: 0 });
     } else {
-      this.#area.open(op.id, op.text);
+      this.#area.open(op.id, op.text, this.#program.reserved.get(op));
       this.#opening.set(op.id, 0);
     }
     this.#previousDistance.set(op, this.#distance(op));

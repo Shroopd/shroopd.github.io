@@ -20,6 +20,9 @@
 // stretch that holds its text GAP_CHARS from each neighbour. A prompt longer
 // than the line takes an empty row.
 //
+// A prompt that opens fresh may be given room for more than its own text (a
+// reservation, from `chain=`): its size class and its stretch use that length.
+//
 // Switching mode places the listed prompts again, in their opening order.
 //
 // A hand-over (handOver) passes a held place from one id to another, as a
@@ -35,8 +38,7 @@ const GAP_CHARS = 3;
 const MAX_CELLS = 5;
 
 // The size class of a prompt's text: how many cells its row may have at most.
-function sizeClass(text) {
-  const length = [...text].length;
+function sizeClass(length) {
   return Math.max(1, Math.min(MAX_CELLS, Math.floor((LINE_CHARS + GAP_CHARS) / (length + GAP_CHARS))));
 }
 
@@ -79,8 +81,9 @@ export class PromptArea {
   }
 
   // A prompt opens. One that opens again during its own closing mark keeps
-  // its place.
-  open(id, text) {
+  // its place. `reserved` is the length of the longest text the prompt can
+  // lead to by chaining (its own at least): the room its place is given.
+  open(id, text, reserved = [...text].length) {
     const order = this.#opened++;
     const held = this.#find(id);
     if (held) {
@@ -88,7 +91,7 @@ export class PromptArea {
       held.prompt.order = order;
       return;
     }
-    this.#place({ id, text, closing: false, order });
+    this.#place({ id, text, closing: false, order, reserved: Math.max(reserved, [...text].length) });
   }
 
   // The place `from` holds passes to the prompt `to`, opening with `text`:
@@ -136,8 +139,8 @@ export class PromptArea {
   placeOf(id) {
     const held = this.#find(id);
     if (!held) return undefined;
-    const { cell, column } = held.prompt;
-    return { row: held.row, cell, cells: this.#rows[held.row].cells, column };
+    const { cell, column, reserved } = held.prompt;
+    return { row: held.row, cell, cells: this.#rows[held.row].cells, column, reserved };
   }
 
   #find(id) {
@@ -151,12 +154,12 @@ export class PromptArea {
   // Puts a prompt in the bottom row with room for it, or a new row on top.
   #place(prompt) {
     const spotIn = this.#mode === 'cell' ? cellSpot : naturalSpot;
-    let row = this.#rows.find((r) => spotIn(r, prompt.text));
+    let row = this.#rows.find((r) => spotIn(r, prompt.reserved));
     if (!row) {
       row = { cells: null, held: [] };
       this.#rows.push(row);
     }
-    const { cells, cell, column } = spotIn(row, prompt.text);
+    const { cells, cell, column } = spotIn(row, prompt.reserved);
     Object.assign(prompt, { cell, column });
     row.cells = cells;
     row.held.push(prompt);
@@ -167,8 +170,8 @@ export class PromptArea {
 // fits, as { cells, cell, column }, or undefined. Any empty row fits, and
 // takes the prompt's size class; otherwise the row needs no more cells than
 // the class.
-function cellSpot(row, text) {
-  const size = sizeClass(text);
+function cellSpot(row, length) {
+  const size = sizeClass(length);
   const cells = row.cells ?? size;
   if (cells > size) return undefined;
   for (let cell = 0; cell < cells; cell++) {
@@ -181,9 +184,8 @@ function cellSpot(row, text) {
 // fits within the line, GAP_CHARS from each neighbour, as { cells: null,
 // cell: null, column }, or undefined. A prompt longer than the line fits only
 // an empty row.
-function naturalSpot(row, text) {
-  const length = [...text].length;
-  const spans = row.held.map((p) => [p.column, p.column + [...p.text].length]);
+function naturalSpot(row, length) {
+  const spans = row.held.map((p) => [p.column, p.column + p.reserved]);
   const starts = [0, ...spans.map(([, end]) => end + GAP_CHARS)].sort((a, b) => a - b);
   const fits = (start) =>
     (start + length <= LINE_CHARS || (start === 0 && spans.length === 0)) &&

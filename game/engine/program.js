@@ -5,11 +5,13 @@
 
 import { analyseFlow } from './flow.js';
 import { checkNeighbors } from './neighbors.js';
+import { reservations } from './reservation.js';
 
 // Returns { program, errors, warnings }. program.flow is the flow analysis
 // (see flow.js), or null when the script had other errors, because flow
 // through a broken script means little. program.endings holds the indices of
 // the stops that are endings (see flow.js), empty without a flow analysis.
+// program.reserved maps each prompt op to its reserved length (reservation.js).
 export function compile(ops, { checkFlow = true } = {}) {
   const errors = [];
   const warnings = [];
@@ -71,7 +73,8 @@ export function compile(ops, { checkFlow = true } = {}) {
   }
 
   const endings = flow ? flow.endings : new Set();
-  return { program: { ops, scenes, flags: [...flags], flow, endings }, errors, warnings };
+  const reserved = reservations(ops);
+  return { program: { ops, scenes, flags: [...flags], flow, endings, reserved }, errors, warnings };
 }
 
 // Warns once per flag, on the line of its first check or set: a flag checked
