@@ -348,6 +348,19 @@ let drawnScreenLines = 0; // screen lines the drawn transcript takes, wrapping i
 let drawnPrompts = '';
 const promptEls = new Map(); // prompt id -> its li, kept across draws
 
+// Moves the element of a prompt that handed its place over to the prompt that
+// took it, unless the element has already moved or its id is listed again.
+function carryChainedElements(view) {
+  const listed = new Set([...view.prompts, ...view.justClosed].map((p) => p.id));
+  for (const p of view.prompts) {
+    const from = p.chainedFrom;
+    if (!from || from === p.id || listed.has(from) || !promptEls.has(from)) continue;
+    promptEls.get(p.id)?.remove();
+    promptEls.set(p.id, promptEls.get(from));
+    promptEls.delete(from);
+  }
+}
+
 function draw(game) {
   let view = game.view();
   if (view.prose !== drawnProse) {
@@ -381,15 +394,23 @@ function draw(game) {
   // element sits in its row (the engine counts rows from the bottom, the grid
   // from the top), indented to the character column where it starts. So the
   // list's order in the DOM does not matter, and elements are never moved,
-  // only added and removed.
+  // only added and removed. A prompt handed a place by a chain takes over the
+  // element of the prompt it came from (chainedFrom), so the element stays put
+  // and a transition on it can run.
   const promptsKey = JSON.stringify([view.promptRows, view.prompts, view.justClosed]);
   if (promptsKey !== drawnPrompts) {
     drawnPrompts = promptsKey;
     promptListEl.style.setProperty('--prompt-rows', String(view.promptRows));
+    carryChainedElements(view);
     const items = [
       ...view.prompts.map((p) => [
         p,
-        ['prompt', p.highlighted && 'prompt-highlighted', p.justOpened && 'prompt-opening'],
+        [
+          'prompt',
+          p.highlighted && 'prompt-highlighted',
+          p.justOpened && 'prompt-opening',
+          p.justChained && 'prompt-chained',
+        ],
       ]),
       ...view.justClosed.map((p) => [p, ['prompt', 'prompt-closing']]),
     ];

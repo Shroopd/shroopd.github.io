@@ -10,9 +10,12 @@ bottom of the window over it. The page keeps the window scrolled to the newest t
 player is at the bottom; once they scroll up it stays put until they type a key into the input.
 
 Each prompt keeps one `li.prompt` element from frame to frame, keyed by its id, so the
-`prompt-opening` and `prompt-closing` classes stay on the same element for their whole
-window and can drive a CSS animation or transition. A prompt that closes keeps its element
-(now with `prompt-closing`) until the window ends.
+`prompt-opening`, `prompt-closing` and `prompt-chained` classes stay on the same element for
+their whole window and can drive a CSS animation or transition. A prompt that closes keeps its
+element (now with `prompt-closing`) until the window ends. At a hand-over (`chain=`), the prompt
+that takes over the matched prompt's place also takes over its element, with its new text and
+`prompt-chained` instead of `prompt-opening`, and no `prompt-closing` copy of the old one is
+listed.
 
 The prompt list is a grid of one-line rows that grows and shrinks with the engine's prompt
 area: `main.js` sets `--prompt-rows` on the list to the number of rows the engine keeps, which
@@ -48,6 +51,7 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | `prompt` | `li` in `.prompt-list` | One prompt's text, on one line, never wrapped, in its grid row (inline `grid-row`), indented to the character column where it starts (inline `--prompt-column`) | Every prompt listed, open or just closed |
 | `prompt-highlighted` | `li.prompt` | A prompt whose text matches the current input | While the prompt is open and highlighted |
 | `prompt-opening` | `li.prompt` | A prompt that has just opened | For 300 ms of game clock time after it opens (`MARK_MS` in `engine/game.js`, not scaled by the speed multiplier) |
+| `prompt-chained` | `li.prompt` | A prompt that has just taken over a matched prompt's place by `chain=`, on the element that prompt had. Unstyled by default | For 300 ms of game clock time after the hand-over (`MARK_MS`) |
 | `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed |
 | `input-row` | `div` in `.input-area` | The input prefix and the input, in the game column | Shown while the game has not ended; hidden after an end tag |
 | `input-prefix` | `span` in `.input-row` | Hook for text before the input; empty, so it shows nothing until text is added (in the HTML or with `::before`) | Always inside the input row |

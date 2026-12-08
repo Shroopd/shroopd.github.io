@@ -19,6 +19,7 @@ import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK } from './parse.js';
 import { INSTANT } from './instructions.js';
+import { entrance } from './program.js';
 
 // Slack for floating point when deciding whether a character's time is up.
 const EPSILON = 1e-6;
@@ -29,8 +30,8 @@ const EPSILON = 1e-6;
 const MAX_INSTANT_STEPS = 100000;
 
 // How long, in ms of tick time (clock time, not scaled by the speed
-// multiplier), a prompt stays marked as just opened or just closed, so that
-// styling can animate the change.
+// multiplier), a prompt stays marked as just opened, just closed or just
+// chained (handed a place at a match), so that styling can animate the change.
 const MARK_MS = 300;
 
 // Commits one input may chain through prompts that snaps open (see #commit).
@@ -50,6 +51,8 @@ export class Game {
   #opening = new Map(); // id of a prompt that just opened -> ms of ticks since
   #closing = new Map(); // id of a prompt that just closed -> { prompt, ms of ticks since }
   #area = new PromptArea(); // the place each listed prompt (open or closing) holds
+  #chained = new Map(); // id of a prompt just handed a place -> { from: the id it came from, ms of ticks since }
+  #handOver = null; // a matched prompt's place held for its chain=: { from, to, start, end } (op indices of the entrance)
   #commitDepth = 0; // commits chained by prompts a snap opened
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
@@ -138,6 +141,7 @@ export class Game {
     this.#prose = '';
     this.#input = '';
     this.#open = [];
+    this.#handOver = null;
     this.#area.clear();
     this.#previousDistance = new Map();
     this.#scene = null;
@@ -177,6 +181,8 @@ export class Game {
         text: p.text,
         highlighted: this.#isHighlighted(p),
         justOpened: this.#opening.has(p.id),
+        justChained: this.#chained.has(p.id),
+        chainedFrom: this.#chained.get(p.id)?.from ?? null,
         ...this.#area.placeOf(p.id),
         radius: p.radius,
         distance: this.#distance(p),
@@ -219,6 +225,8 @@ export class Game {
     const ops = this.#program.ops;
     for (let steps = 0; ; steps++) {
       if (steps > MAX_INSTANT_STEPS) this.#stopped = true;
+      const held = this.#handOver;
+      if (held && (this.#pc < held.start || this.#pc >= held.end)) this.#endHandOver();
       if (this.#waiting || this.#stopped) {
         this.#budget = 0;
         return;
@@ -309,14 +317,31 @@ export class Game {
 
   // Opens a prompt the reveal or a snap has reached, unless its condition
   // fails or a prompt with its id is already open. Returns whether it opened.
+  // The prompt a held place waits for takes that place, with the hand-over
+  // mark instead of the opening mark.
   #openPrompt(op) {
     if (!this.#holds(op.condition) || this.#open.some((p) => p.id === op.id)) return false;
     this.#open.push(op);
-    this.#area.open(op.id, op.text);
+    if (this.#handOver?.to === op.id) {
+      const { from } = this.#handOver;
+      this.#handOver = null;
+      this.#area.handOver(from, op.id, op.text);
+      this.#chained.set(op.id, { from, age: 0 });
+    } else {
+      this.#area.open(op.id, op.text);
+      this.#opening.set(op.id, 0);
+    }
     this.#previousDistance.set(op, this.#distance(op));
-    this.#opening.set(op.id, 0);
     this.#closing.delete(op.id);
     return true;
+  }
+
+  // The reveal left the entrance without opening the prompt a held place
+  // waited for: the place is free, with no closing mark.
+  #endHandOver() {
+    if (!this.#handOver) return;
+    this.#area.free(this.#handOver.from);
+    this.#handOver = null;
   }
 
   // Checks the input against a prompt that has just opened. Typing ahead:
@@ -351,6 +376,7 @@ export class Game {
       this.#stopped = true;
       return;
     }
+    this.#endHandOver();
     const opened = [];
     this.#snap(prompt, opened);
     if (prompt.clear !== false) this.#input = '';
@@ -358,7 +384,15 @@ export class Game {
     this.#closePrompts((p) => p === prompt || others);
     this.#rememberDistances();
     this.#waiting = false;
-    this.#goToOp(this.#program.scenes.get(destination));
+    const start = this.#program.scenes.get(destination);
+    if (prompt.chain !== undefined) {
+      // The matched prompt holds its place for the chained prompt, without a
+      // closing mark, until the reveal leaves the destination's entrance.
+      this.#closing.delete(prompt.id);
+      const end = start + 1 + entrance(this.#program.ops, this.#program.scenes, destination).length;
+      this.#handOver = { from: prompt.id, to: prompt.chain, start, end };
+    }
+    this.#goToOp(start);
     this.#gapDue = true; // the match counts as the character before the destination
     this.#commitDepth++;
     try {
@@ -427,6 +461,7 @@ export class Game {
 
   #clearMarks() {
     this.#opening.clear();
+    this.#chained.clear();
     this.#closing.clear();
   }
 
@@ -436,6 +471,10 @@ export class Game {
     for (const [id, age] of this.#opening) {
       if (age + ms >= MARK_MS) this.#opening.delete(id);
       else this.#opening.set(id, age + ms);
+    }
+    for (const [id, mark] of this.#chained) {
+      mark.age += ms;
+      if (mark.age >= MARK_MS) this.#chained.delete(id);
     }
     for (const [id, mark] of this.#closing) {
       mark.age += ms;
@@ -449,6 +488,7 @@ export class Game {
   #closePrompts(test) {
     for (const prompt of this.#open.filter(test)) {
       this.#opening.delete(prompt.id);
+      this.#chained.delete(prompt.id);
       this.#closing.delete(prompt.id); // listed again, as the latest to close
       this.#closing.set(prompt.id, { prompt, age: 0 });
       this.#area.close(prompt.id);

@@ -52,13 +52,23 @@
 //                        listed once it has text or a line break has ended it ([] when
 //                        the transcript is empty).
 //                        prompts: open ones in opening order, each { id, text, highlighted,
-//                        justOpened, row, cell, cells, column }; justClosed: [{ id, text,
+//                        justOpened, justChained, chainedFrom, row, cell, cells, column };
+//                        justClosed: [{ id, text,
 //                        row, cell, cells, column }] of prompts that
 //                        have closed, in closing order. A prompt is justOpened, or listed in
 //                        justClosed, for 300 ms of tick time after it opens or closes
 //                        (MARK_MS in game.js; clock ms, not scaled by the multiplier),
 //                        so styling can animate the change; a prompt that opens again
 //                        leaves justClosed, and goTo drops every mark.
+//                        Hand-over: when a prompt with chain=<id> matches, it is not
+//                        listed in justClosed; its place is held, and the prompt with
+//                        that id that opens in the destination's entrance takes it (same
+//                        row, cell and column) instead of being justOpened. It is
+//                        justChained for the same 300 ms, with chainedFrom the id it
+//                        took the place from (the page carries that prompt's element
+//                        over); chainedFrom is null otherwise. If the reveal leaves the
+//                        entrance without opening that prompt, the place is freed with
+//                        no closing mark.
 //                        promptRows: how many rows the prompt area has, empty ones
 //                        it still keeps included; promptMode: 'cell' or 'natural'.
 //                        row: the row of a listed prompt, counted from 0 at the
@@ -78,7 +88,8 @@
 //                        of the line that holds its text 3 characters from each
 //                        neighbour; one longer than the line needs an empty row.
 //                        A listed prompt never changes place, and one that opens
-//                        again during its own closing mark keeps its place. A closed
+//                        again during its own closing mark keeps its place, as does
+//                        one handed a place by a chain. A closed
 //                        prompt's place is free once its closing mark ends; a row
 //                        left empty stays as a gap, and once empty may take another
 //                        number of cells. Each screen line the page reports the

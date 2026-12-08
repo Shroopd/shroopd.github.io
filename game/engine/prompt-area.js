@@ -22,6 +22,10 @@
 //
 // Switching mode places the listed prompts again, in their opening order.
 //
+// A hand-over (handOver) passes a held place from one id to another, as a
+// chain does at a match: same row, cell and column, and the row keeps the
+// number of cells it was given.
+//
 // Prompts are keyed by id: at most one open or closing prompt has a given id.
 //
 // Internal to the engine: the view gives each listed prompt its place.
@@ -85,6 +89,18 @@ export class PromptArea {
       return;
     }
     this.#place({ id, text, closing: false, order });
+  }
+
+  // The place `from` holds passes to the prompt `to`, opening with `text`:
+  // same row, cell and column, and the row keeps its cells. A closing prompt
+  // that already holds a place under `to` gives it up first. Returns whether
+  // `from` held a place to pass on.
+  handOver(from, to, text) {
+    if (from !== to) this.free(to);
+    const held = this.#find(from);
+    if (!held) return false;
+    Object.assign(held.prompt, { id: to, text, closing: false, order: this.#opened++ });
+    return true;
   }
 
   // A prompt closes: it keeps its place for its closing mark.

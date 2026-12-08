@@ -32,13 +32,14 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 10. While `story.adv` doesn't exist, the page falls back to `debug.adv`.
 11. The debug room lists 17 prompts at `debug_start`, a prompt opens its scene, and `back` returns.
 12. The debug room's ending hides the input.
+13. A hand-over (`chain=`) keeps the matched prompt's `<li>` in the same row and column for the named prompt, with `prompt-chained` (and neither `prompt-opening` nor `prompt-closing`) while the mark lasts; the default styling of `prompt-chained` is plain.
 
 ## Stories left to this checklist (by hand or by an agent with a browser tool)
 
 - Escape closes scene select; focus returns to the input after closing.
 - The current scene's box is highlighted in the graph (`scene-graph-current`).
 - Keystrokes typed in the menu, debug panel and scene select do not reach the game input.
-- Prompt rows keep their place and column; opening and closing marks animate; the highlight shows as input nears a prompt.
+- Prompt rows keep their place and column; opening, closing and hand-over marks animate (a transition on `prompt-chained` runs on the kept element); the highlight shows as input nears a prompt.
 - Debug panel readouts: prompt radius and distance, runtime and load warnings, flag checkboxes, prompt packing mode select.
 - At an ending (a stop with no prompts open, such as `close all stop`) the input row is hidden and the menu still works.
 - An ending's scene is drawn as a rounded box in scene select.

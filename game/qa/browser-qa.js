@@ -54,6 +54,15 @@ rate 20c
 wait 5s
 [Ipsum D.]
 stop
+
+scene scene_e title=[Scene E]
+prompt e0 [item zero] scene_b
+prompt e1 [item chain one] scene_f closeothers=false chain=e2
+stop
+
+scene scene_f title=[Scene F]
+prompt e2 [item chain two] scene_b
+stop
 `;
 
 let storyMissing = false;
@@ -267,7 +276,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(order === '["Prompts","Prompt packing","Timing","Flags","Runtime warnings","Load warnings","Scenes"]', `debug panel headings were ${order}`);
       assert(await page(`(() => { const h = [...document.querySelectorAll('h2.debug-panel-heading')].pop(); const rest = [...document.querySelectorAll('#debug-panel > *')]; return rest.indexOf(document.querySelector('.debug-panel-scene-search')) === rest.indexOf(h) + 1 && rest.indexOf(document.querySelector('.debug-panel-scenes')) === rest.length - 1; })()`), 'the scene search and list are not the last elements of the debug panel');
       const titles = () => page(`[...document.querySelectorAll('.debug-panel-scenes button')].map((b) => b.textContent)`);
-      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D"]', `scene list was ${JSON.stringify(await titles())}`);
+      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D","Scene E","Scene F"]', `scene list was ${JSON.stringify(await titles())}`);
       await page(`(() => { const s = document.querySelector('.debug-panel-scene-search'); s.value = 'scene b'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       assert(JSON.stringify(await titles()) === '["Scene B"]', `search gave ${JSON.stringify(await titles())}`);
       await page(`document.querySelector('.debug-panel-scenes button').click()`);
@@ -298,6 +307,27 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene D').click()`);
       await until(async () => /^Pace 0\.050 s per gap \(20\.0 c\); wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
       await page(`document.getElementById('debug-panel-toggle').click()`);
+    });
+
+    await check('a hand-over keeps the same element in place, with prompt-chained while the mark lasts', async () => {
+      await reload();
+      await openOptions();
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene E').click()`);
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      const find = (text) => `[...document.querySelectorAll('.prompt')].find((li) => li.textContent === '${text}')`;
+      await until(() => page(`!!${find('item chain one')}`), 'the first link to open');
+      const before = await page(`(() => { const li = ${find('item chain one')}; li.dataset.qa = 'kept'; const r = li.getBoundingClientRect(); return { left: r.left, top: r.top, row: li.style.gridRow, column: li.style.getPropertyValue('--prompt-column') }; })()`);
+      await page(`document.querySelector('.input').focus()`);
+      await send('Input.insertText', { text: 'item chain one' });
+      const after = await until(() => page(`(() => { const li = document.querySelector('[data-qa=kept]'); if (!li || li.textContent !== 'item chain two') return null; const r = li.getBoundingClientRect(); return { left: r.left, top: r.top, row: li.style.gridRow, column: li.style.getPropertyValue('--prompt-column'), classes: li.className }; })()`), 'the same element to show the next link');
+      assert(JSON.stringify({ ...after, classes: undefined }) === JSON.stringify(before), `the element moved: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+      assert(after.classes.split(' ').includes('prompt-chained'), `classes were "${after.classes}"`);
+      assert(!/prompt-(opening|closing)/.test(after.classes), `classes were "${after.classes}"`);
+      assert((await page(`document.querySelectorAll('.prompt-closing').length`)) === 0, 'a closing copy of the first link is listed');
+      await until(() => page(`!document.querySelector('[data-qa=kept]').classList.contains('prompt-chained')`), 'the hand-over mark to end');
+      const style = await page(`(() => { const li = document.querySelector('[data-qa=kept]'); li.classList.add('prompt-chained'); const s = getComputedStyle(li); const r = [s.color, s.opacity, s.transform, s.textDecorationLine, s.backgroundColor]; li.classList.remove('prompt-chained'); const t = getComputedStyle(li); return JSON.stringify(r) === JSON.stringify([t.color, t.opacity, t.transform, t.textDecorationLine, t.backgroundColor]); })()`);
+      assert(style, 'prompt-chained has a visible default style');
     });
 
     await check('?script=name loads name.adv', async () => {

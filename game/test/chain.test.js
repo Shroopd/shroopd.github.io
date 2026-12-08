@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from '../engine/engine.js';
+import { play } from './helpers.js';
 
 function errorsOf(script) {
   return load(script).errors;
@@ -69,4 +70,134 @@ test('a named prompt only in the fallback entrance satisfies the check', () => {
 test('the message names the prompt and the scene of the destination', () => {
   const [e] = errorsOf('scene room_a\nprompt p1 [item_1] room_b chain=p3\nstop\nscene room_b\nstop\nscene room_c\nprompt p3 [item_3] room_a\nstop\n');
   assert.equal(e.message, 'chain=p3: "p3" does not open in the entrance of room_b');
+});
+
+// --- Hand-over at the match ---
+
+// p0 and p1 share the bottom row; p1 chains to p3, which opens at once in
+// room_b while p0 stays open (closeothers=false).
+const HAND_OVER =
+  'scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1] room_b closeothers=false chain=p3\nstop\n' +
+  'scene room_b\nprompt p3 [item_3] room_a\nstop\n';
+
+const placeOf = (p) => ({ row: p.row, cell: p.cell, cells: p.cells, column: p.column });
+const openPrompt = (game, id) => game.view().prompts.find((p) => p.id === id);
+
+for (const mode of ['cell', 'natural']) {
+  test(`in ${mode} mode the named prompt takes the matched prompt's place`, () => {
+    const game = play(HAND_OVER);
+    game.setPromptMode(mode);
+    const before = placeOf(openPrompt(game, 'p1'));
+    game.setInput('item_1');
+    assert.deepEqual(placeOf(openPrompt(game, 'p3')), before);
+  });
+}
+
+test('a hand-over shows neither the closing nor the opening mark, but its own mark for 300 ms of clock time', () => {
+  const game = play(HAND_OVER);
+  game.setInput('item_1');
+  let view = game.view();
+  assert.deepEqual(view.justClosed, []);
+  const p3 = openPrompt(game, 'p3');
+  assert.equal(p3.justOpened, false);
+  assert.equal(p3.justChained, true);
+  assert.equal(p3.chainedFrom, 'p1');
+  game.setSpeedMultiplier(4); // marks run on clock time
+  game.tick(299);
+  assert.equal(openPrompt(game, 'p3').justChained, true);
+  game.tick(1);
+  assert.equal(openPrompt(game, 'p3').justChained, false);
+  assert.equal(openPrompt(game, 'p3').chainedFrom, null);
+});
+
+test('goTo drops the hand-over mark', () => {
+  const game = play(HAND_OVER);
+  game.setInput('item_1');
+  assert.equal(openPrompt(game, 'p3').justChained, true);
+  game.goTo('room_b');
+  const p3 = openPrompt(game, 'p3');
+  assert.equal(p3.justChained, false);
+  assert.equal(p3.chainedFrom, null);
+  assert.equal(p3.justOpened, true);
+});
+
+for (const multiplier of [0.25, 1, 8]) {
+  test(`the hand-over does not depend on the clock (multiplier ${multiplier}, slow text and a wait after the entrance)`, () => {
+    const game = play(
+      'scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1] room_b closeothers=false chain=p3\nstop\n' +
+        'scene room_b\nrate 0.1s\nprompt p3 [item_3] room_a\n[lorem ipsum]\nwait 2s\nprompt p4 [item_4] room_a\nstop\n',
+    );
+    game.setSpeedMultiplier(multiplier);
+    const before = placeOf(openPrompt(game, 'p1'));
+    game.setInput('item_1');
+    game.tick(10000);
+    assert.deepEqual(placeOf(openPrompt(game, 'p3')), before);
+    assert.deepEqual(game.view().justClosed, []);
+  });
+}
+
+test('when the named prompt does not open, the place is freed at the end of the entrance with no closing mark, for the next prompt', () => {
+  const game = play(
+    'scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1] room_b closeothers=false chain=p3\nset f\nstop\n' +
+      'scene room_b\nprompt p3 [item_3] room_a if=!f\n[lorem]\nprompt p4 [item_4] room_a\nstop\n',
+  );
+  const before = placeOf(openPrompt(game, 'p1'));
+  game.setInput('item_1');
+  const view = game.view();
+  assert.deepEqual(view.justClosed, []);
+  assert.deepEqual(view.prompts.map((p) => p.id), ['p0', 'p4']);
+  assert.deepEqual(placeOf(openPrompt(game, 'p4')), before);
+  assert.equal(openPrompt(game, 'p4').justOpened, true);
+});
+
+test('the named prompt takes the place even when it was itself closing', () => {
+  const game = play(
+    'scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1] room_b chain=p0\nstop\n' +
+      'scene room_b\nprompt p0 [item_0] room_a\nstop\n',
+  );
+  const before = placeOf(openPrompt(game, 'p1'));
+  game.setInput('item_1');
+  const view = game.view();
+  assert.deepEqual(view.justClosed, []);
+  assert.deepEqual(view.prompts.map((p) => [p.id, placeOf(p)]), [['p0', before]]);
+});
+
+test('a prompt can chain to its own id', () => {
+  const game = play('scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1] room_b closeothers=false chain=p1\nstop\nscene room_b\nprompt p1 [item_1 lorem] room_a\nstop\n');
+  const before = placeOf(openPrompt(game, 'p1'));
+  game.setInput('item_1');
+  assert.deepEqual(game.view().justClosed, []);
+  assert.deepEqual(placeOf(openPrompt(game, 'p1')), before);
+  assert.equal(openPrompt(game, 'p1').justChained, true);
+});
+
+test('a prompt without chain= still closes with its mark and its successor opens elsewhere', () => {
+  const game = play(HAND_OVER.replace(' chain=p3', ''));
+  game.setInput('item_1');
+  const view = game.view();
+  assert.deepEqual(view.justClosed.map((p) => p.id), ['p1']);
+  assert.equal(openPrompt(game, 'p3').justOpened, true);
+  assert.equal(openPrompt(game, 'p3').justChained, false);
+  assert.notEqual(openPrompt(game, 'p3').cell, view.justClosed[0].cell);
+});
+
+test('closeothers still closes the other prompts with their mark; only the matched prompt hands over', () => {
+  const game = play(HAND_OVER.replace(' closeothers=false', ''));
+  const before = placeOf(openPrompt(game, 'p1'));
+  game.setInput('item_1');
+  const view = game.view();
+  assert.deepEqual(view.justClosed.map((p) => p.id), ['p0']);
+  assert.deepEqual(view.prompts.map((p) => [p.id, placeOf(p)]), [['p3', before]]);
+});
+
+test('a pasted match goes to the fallback, and the prompt opening in its entrance takes the place', () => {
+  const game = play(
+    'scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1 lorem] room_b radius=1 fallback=room_c closeothers=false chain=p3\nstop\n' +
+      'scene room_b\nstop\nscene room_c\nprompt p3 [item_3] room_a\nstop\n',
+  );
+  const before = placeOf(openPrompt(game, 'p1'));
+  game.setInput('item_1 lorem');
+  assert.equal(game.view().scene, 'room_c');
+  assert.deepEqual(game.view().justClosed, []);
+  assert.deepEqual(placeOf(openPrompt(game, 'p3')), before);
 });
