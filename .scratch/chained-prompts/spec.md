@@ -1,6 +1,6 @@
 # Spec: Chained prompts
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

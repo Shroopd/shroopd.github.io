@@ -321,12 +321,14 @@ export class Game {
   #openPrompt(op) {
     if (!this.#holds(op.condition) || this.#open.some((p) => p.id === op.id)) return false;
     this.#open.push(op);
-    if (this.#handOver?.to === op.id) {
-      const { from } = this.#handOver;
-      this.#handOver = null;
-      if (!this.#area.handOver(from, op.id, op.text).fits) this.#warnNoFit(op);
-      this.#chained.set(op.id, { from, age: 0 });
+    const handOver = this.#handOver?.to === op.id ? this.#handOver : null;
+    if (handOver) this.#handOver = null;
+    const result = handOver && this.#area.handOver(handOver.from, op.id, op.text);
+    if (result?.passed) {
+      if (!result.fits) this.#warnNoFit(op);
+      this.#chained.set(op.id, { from: handOver.from, age: 0 });
     } else {
+      // No held place to take (or none passed on): open fresh.
       if (!this.#area.open(op.id, op.text, this.#program.reserved.get(op))) this.#warnNoFit(op);
       this.#opening.set(op.id, 0);
     }
