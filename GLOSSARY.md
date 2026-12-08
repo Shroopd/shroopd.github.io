@@ -84,6 +84,14 @@ _Avoid_: Skip, flush, auto-complete
 Not a kind of prompt but a pattern: a chain of prompts with a radius that keep the input, where each one's destination opens the next. The player gets close, the text changes, and they have to edit their input toward the new text.
 _Avoid_: Changing prompt, moving target
 
+**Chain**:
+A prompt's naming of the prompt that takes over its place in the prompt list when it matches. The named prompt appears exactly where the matched one was.
+_Avoid_: Bridge, reopen, link
+
+**Entrance**:
+The instructions at the very start of a scene that take no time, up to its first text, wait, stop, jump or next scene. A chained prompt must open in the entrance of the matched prompt's destination.
+_Avoid_: Entry, leading run, scene head, opening, threshold
+
 ### State
 
 **Flag**:
