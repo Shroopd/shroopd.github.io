@@ -96,8 +96,10 @@ function browserPath() {
 function startServer() {
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (path === '/story.adv' && !storyMissing) {
-      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(PLACEHOLDER_SCRIPT);
+    if (path === '/story.adv') {
+      // Never the real story.adv: the placeholder, or 404 while it is missing.
+      if (storyMissing) res.writeHead(404).end('Not found');
+      else res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(PLACEHOLDER_SCRIPT);
       return;
     }
     if (path === '/favicon.ico') {
