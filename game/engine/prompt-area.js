@@ -79,28 +79,30 @@ export class PromptArea {
   }
 
   // A prompt opens. One that opens again during its own closing mark keeps
-  // its place.
+  // its place, even if its text no longer fits there. Returns whether the
+  // prompt fits the place it has.
   open(id, text) {
     const order = this.#opened++;
     const held = this.#find(id);
     if (held) {
-      held.prompt.closing = false;
-      held.prompt.order = order;
-      return;
+      Object.assign(held.prompt, { text, closing: false, order });
+      return this.#fits(held);
     }
     this.#place({ id, text, closing: false, order });
+    return true;
   }
 
   // The place `from` holds passes to the prompt `to`, opening with `text`:
   // same row, cell and column, and the row keeps its cells. A closing prompt
   // that already holds a place under `to` gives it up first. Returns whether
-  // `from` held a place to pass on.
+  // `from` held a place to pass on, and whether `to` fits it: the place is
+  // kept either way.
   handOver(from, to, text) {
     if (from !== to) this.free(to);
     const held = this.#find(from);
-    if (!held) return false;
+    if (!held) return { passed: false, fits: true };
     Object.assign(held.prompt, { id: to, text, closing: false, order: this.#opened++ });
-    return true;
+    return { passed: true, fits: this.#fits(held) };
   }
 
   // A prompt closes: it keeps its place for its closing mark.
@@ -148,6 +150,16 @@ export class PromptArea {
     return undefined;
   }
 
+  // Whether a held prompt's text fits its place: in cell mode its size class
+  // is at least its row's cells; in natural mode it stays within the line and
+  // GAP_CHARS from each neighbour (a prompt alone in its row may overrun the
+  // line, as a longer-than-line prompt takes an empty row).
+  #fits({ row, prompt }) {
+    const { held, cells } = this.#rows[row];
+    if (this.#mode === 'cell') return sizeClass(prompt.text) >= cells;
+    return fitsAt(prompt.column, prompt.text, held.filter((p) => p !== prompt));
+  }
+
   // Puts a prompt in the bottom row with room for it, or a new row on top.
   #place(prompt) {
     const spotIn = this.#mode === 'cell' ? cellSpot : naturalSpot;
@@ -182,12 +194,21 @@ function cellSpot(row, text) {
 // cell: null, column }, or undefined. A prompt longer than the line fits only
 // an empty row.
 function naturalSpot(row, text) {
-  const length = [...text].length;
-  const spans = row.held.map((p) => [p.column, p.column + [...p.text].length]);
-  const starts = [0, ...spans.map(([, end]) => end + GAP_CHARS)].sort((a, b) => a - b);
-  const fits = (start) =>
-    (start + length <= LINE_CHARS || (start === 0 && spans.length === 0)) &&
-    spans.every(([from, to]) => start + length + GAP_CHARS <= from || to + GAP_CHARS <= start);
-  const column = starts.find(fits);
+  const starts = [0, ...row.held.map((p) => p.column + [...p.text].length + GAP_CHARS)].sort((a, b) => a - b);
+  const column = starts.find((start) => fitsAt(start, text, row.held));
   return column === undefined ? undefined : { cells: null, cell: null, column };
+}
+
+// Natural mode: whether text starting at `start` fits the line, GAP_CHARS from
+// each of the `others` in the row. Alone in a row, any text fits at column 0.
+function fitsAt(start, text, others) {
+  const length = [...text].length;
+  return (
+    (start + length <= LINE_CHARS || (start === 0 && others.length === 0)) &&
+    others.every((p) => {
+      const from = p.column;
+      const to = p.column + [...p.text].length;
+      return start + length + GAP_CHARS <= from || to + GAP_CHARS <= start;
+    })
+  );
 }
