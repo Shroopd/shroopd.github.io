@@ -55,6 +55,8 @@ export function compile(ops, { checkFlow = true } = {}) {
     }
   }
 
+  checkChains(ops, scenes, promptIds, errors);
+
   checkFlags(ops, warnings);
 
   let flow = null;
@@ -97,4 +99,37 @@ function destinations(op) {
   if (op.kind === 'jump') return [op.target];
   if (op.kind === 'prompt') return op.fallback ? [op.destination, op.fallback] : [op.destination];
   return [];
+}
+
+// The ops of a scene's entrance: those after its `scene` op, in op order, up
+// to (not including) the first text, wait, stop, late, jump or scene. A plain
+// scan of the ops, not the flow analysis.
+const ENTRANCE_END = new Set(['text', 'wait', 'stop', 'late', 'jump', 'scene']);
+
+export function entrance(ops, scenes, name) {
+  const found = [];
+  for (let i = scenes.get(name) + 1; i < ops.length && !ENTRANCE_END.has(ops[i].kind); i++) {
+    found.push(ops[i]);
+  }
+  return found;
+}
+
+// `chain=<id>` must name a prompt id that exists, and that opens in the
+// entrance of the prompt's destination or of its fallback.
+function checkChains(ops, scenes, promptIds, errors) {
+  for (const op of ops) {
+    if (op.kind !== 'prompt' || op.chain === undefined) continue;
+    if (!promptIds.has(op.chain)) {
+      errors.push({ line: op.line, message: `chain=${op.chain}, but no prompt has the id "${op.chain}"` });
+      continue;
+    }
+    const targets = destinations(op).filter((name) => scenes.has(name));
+    const opens = targets.some((name) => entrance(ops, scenes, name).some((o) => o.kind === 'prompt' && o.id === op.chain));
+    if (!opens) {
+      errors.push({
+        line: op.line,
+        message: `chain=${op.chain}: "${op.chain}" does not open in the entrance of ${targets.join(' or ')}`,
+      });
+    }
+  }
 }

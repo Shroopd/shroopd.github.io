@@ -84,6 +84,7 @@ export const INSTRUCTIONS = {
         op.radius = Number(value);
       },
       fallback: (value) => (op.fallback = nameValue('fallback', value)),
+      chain: (value) => (op.chain = nameValue('chain', value)),
       clear: (value) => (op.clear = booleanValue('clear', value)),
       closeothers: (value) => (op.closeothers = booleanValue('closeothers', value)),
       snap: (value) => {

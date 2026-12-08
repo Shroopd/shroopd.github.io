@@ -58,9 +58,26 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 | `if=flag` / `if=!flag` | (none) | Only open the prompt when the flag is true / false. |
 | `radius=2` | `0` | Match when the input is this many edits away or closer. |
 | `fallback=name` | (none) | Where an exact paste goes instead. Needs a radius of 1 or more. |
+| `chain=id` | (none) | Name the prompt that takes over this prompt's place when it matches (see [Chains](#chains)). |
 | `clear=false` | `true` | Keep the input after matching. |
 | `closeothers=false` | `true` | Leave other open prompts open after matching. |
 | `snap=close` / `snap=marker` / `snap=off` | `close` | On a match, fast-forward to this prompt's `close` (or a `close all`) / to its `snapstop`; `off` drops the unrevealed text instead. |
+
+### Chains
+
+`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `late`, `jump` or `scene`. `rate`, `set`, `unset`, `close`, `clear`, `snapstop` and other prompts are inside the entrance. A named prompt with a condition still counts.
+
+```
+scene room_a
+prompt p1 [item_1] room_b radius=1 clear=false chain=p2
+
+scene room_b
+set f
+prompt p2 [item_2] room_a
+[lorem ipsum]
+```
+
+Loading fails, with the line of the prompt, if no prompt has the id `id`, or if none with that id opens in the entrance (the message uses the word "entrance" and names the prompt and the scene). A prompt that reopens with the same id during its own closing mark is not a chain: it keeps its place only if the reopening happens within that mark, so it depends on timing.
 
 ## The pace model
 
