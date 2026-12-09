@@ -17,11 +17,11 @@
 - [x] The view's timing readout reports the pace in characters per second instead of ms per gap. The debug panel's timing line shows it as characters per second (checked by hand; no browser QA script).
 - [x] Every test script is rewritten to the new spelling. `rate 0s` used to show text at once becomes `snap … snapstop`, or the test is changed to the timing it is really about.
 - [x] `debug.adv` is converted: `rate 0s` blocks become `snap … snapstop`, other paces become bare numbers, and the `rate`-versus-`late` labels and the units scene are updated to match. It still loads with no warnings.
-- [ ] `story.adv`'s one pace instruction has its operand changed from `25c` to `25`, and nothing else in that file is touched. (Left for the orchestrator: the file is untracked.)
+- [x] `story.adv`'s one pace instruction uses the bare-number spelling. (The author had already changed it to `rate 30`; the file is untracked, so no commit.)
 - [x] The syntax sheet and the editor grammar are updated for the bare number (the grammar no longer expects the `c`/`s` unit on `rate`/`late`).
 - [x] ADR 0005 gets a dated amendment: pace has one unit (characters per second), and `snap`/`slap` stand in for unlimited pace.
 - [x] Tests go through `load()` and the game's public methods only, with placeholder text.
 
 ## Comments
 
-- Resolved in commit 1269f81 (story.adv operand left for the orchestrator).
+- Resolved in commit 1269f81.
