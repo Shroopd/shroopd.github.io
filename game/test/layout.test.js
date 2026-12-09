@@ -33,9 +33,21 @@ test('two line breaks in a row give an empty line', () => {
   assert.deepEqual(view.lines, ['Lorem.', '', 'Ipsum.']);
 });
 
-test('the line after a line break is not listed until it has text or is ended too', () => {
-  assert.deepEqual(run('rate 1000000000 [Lorem.\n] stop').lines, ['Lorem.']);
-  assert.deepEqual(run('rate 1000000000 [Lorem.\n\n] stop').lines, ['Lorem.', '']);
+test('a line break starts its new line at once, before any text arrives on it', () => {
+  assert.deepEqual(run('rate 1000000000 [Lorem.\n] stop').lines, ['Lorem.', '']);
+  assert.deepEqual(run('rate 1000000000 [Lorem.\n\n] stop').lines, ['Lorem.', '', '']);
+});
+
+test('each line break in a row grows the transcript when it is revealed', () => {
+  const game = play('rate 1000 [Lorem.] wait 1s [\\n] wait 1s [\\n] wait 1s [B] stop');
+  game.tick(1000);
+  assert.deepEqual(game.view().lines, ['Lorem.']);
+  game.tick(1000);
+  assert.deepEqual(game.view().lines, ['Lorem.', '']);
+  game.tick(1000);
+  assert.deepEqual(game.view().lines, ['Lorem.', '', '']);
+  game.tick(1000);
+  assert.deepEqual(game.view().lines, ['Lorem.', '', 'B']);
 });
 
 test('a line break counts as one character, with a gap before it', () => {

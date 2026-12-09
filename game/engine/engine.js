@@ -50,9 +50,9 @@
 //   game.view()          everything the page draws, including flags: { name: boolean }
 //                        prose: the transcript as one string, screen lines joined by
 //                        newlines; lines: the same split into screen lines. A line
-//                        ends only at a line break in a text (ADR 0003, ADR 0005), and is
-//                        listed once it has text or a line break has ended it ([] when
-//                        the transcript is empty).
+//                        ends only at a line break in a text (ADR 0003, ADR 0005). A line
+//                        break starts its new line at once, empty until text arrives
+//                        on it ([] when the transcript is empty).
 //                        prompts: open ones in opening order, each { id, text, highlighted,
 //                        justOpened, justChained, chainedFrom, row, cell, cells, column };
 //                        justClosed: [{ id, text,

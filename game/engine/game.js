@@ -621,11 +621,9 @@ export class Game {
   }
 }
 
-// Splits the transcript into screen lines. A line is listed once it has text
-// or a line break has ended it, so the empty line after a final line break is
-// left out.
+// Splits the transcript into screen lines. A line break starts its new line at
+// once, so the transcript grows the moment the break is revealed, even before
+// any text arrives on the new line. An empty transcript has no lines.
 function linesOf(prose) {
-  const lines = prose.split(LINE_BREAK);
-  if (lines[lines.length - 1] === '') lines.pop();
-  return lines;
+  return prose === '' ? [] : prose.split(LINE_BREAK);
 }
