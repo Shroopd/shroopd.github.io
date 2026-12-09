@@ -363,14 +363,14 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await send('Page.navigate', { url: `${url}?script=debug` });
       await until(async () => (await proseText()).includes('debug start:'), 'debug.adv to load', 8000);
       const count = await page(`document.querySelectorAll('.prompt').length`);
-      assert(count === 17, `expected 17 prompts at debug_start, found ${count}`);
+      assert(count === 18, `expected 18 prompts at debug_start, found ${count}`);
       await page(`document.querySelector('.input').focus()`);
       await send('Input.insertText', { text: 'overlap' });
       await until(async () => (await proseText()).includes('overlapping prompts.'), 'the overlap scene', 8000);
       await until(async () => (await page(`[...document.querySelectorAll('.prompt')].some((p) => p.textContent.includes('back'))`)), 'the back prompt', 8000);
       await page(`document.querySelector('.input').focus()`);
       await send('Input.insertText', { text: 'back' });
-      await until(async () => (await page(`document.querySelectorAll('.prompt').length`)) === 17, 'debug_start prompts again', 8000);
+      await until(async () => (await page(`document.querySelectorAll('.prompt').length`)) === 18, 'debug_start prompts again', 8000);
     });
 
     await check('the ending in the debug room hides the input', async () => {
