@@ -6,7 +6,7 @@ const promptIds = (game) => game.view().prompts.map((p) => p.id);
 
 test('a prompt with a radius matches when the input is within that many edits', () => {
   const game = play(
-    'rate 1000000000 scene a prompt p1 [item one] b radius=2 [Lorem.] wait 1s stop scene b [Ipsum.] stop',
+    'rate 1000000000c scene a prompt p1 [item one] b radius=2 [Lorem.] wait 1s stop scene b [Ipsum.] stop',
   );
   game.setInput('item xyz');
   assert.equal(game.view().scene, 'a');
@@ -16,7 +16,7 @@ test('a prompt with a radius matches when the input is within that many edits', 
 
 test('the radius defaults to 0, so only an exact match counts', () => {
   const game = play(
-    'rate 1000000000 scene a prompt p1 [item one] b [Lorem.] wait 1s stop scene b [Ipsum.] stop',
+    'rate 1000000000c scene a prompt p1 [item one] b [Lorem.] wait 1s stop scene b [Ipsum.] stop',
   );
   game.setInput('item on');
   game.setInput('item onx');
@@ -25,7 +25,7 @@ test('the radius defaults to 0, so only an exact match counts', () => {
 
 test('distance counts insertions, deletions and substitutions, after normalising both sides', () => {
   const script =
-    'rate 1000000000 scene a prompt p1 [ Item One ] b radius=1 [Lorem.] wait 1s stop scene b [Ipsum.] stop';
+    'rate 1000000000c scene a prompt p1 [ Item One ] b radius=1 [Lorem.] wait 1s stop scene b [Ipsum.] stop';
   for (const near of ['ITEM ON', 'item ones', 'item onx', '  item one  ']) {
     const game = play(script);
     game.setInput(near);
@@ -38,7 +38,7 @@ test('distance counts insertions, deletions and substitutions, after normalising
 
 test('empty input never matches, even when it is within the radius', () => {
   const game = play(
-    'rate 1000000000 scene a prompt p1 [ab] b radius=2 [Lorem.] wait 1s stop scene b [Ipsum.] stop',
+    'rate 1000000000c scene a prompt p1 [ab] b radius=2 [Lorem.] wait 1s stop scene b [Ipsum.] stop',
   );
   game.setInput('');
   assert.equal(game.view().scene, 'a');
@@ -47,7 +47,7 @@ test('empty input never matches, even when it is within the radius', () => {
 test('an exact candidate beats a nearer-by-order candidate within its radius', () => {
   const game = play(
     // p1 closes before the wait, so p2 can be reached there: not an error.
-    'rate 1000000000 scene a prompt p1 [item one] b radius=2 prompt p2 [item ona] c ' +
+    'rate 1000000000c scene a prompt p1 [item one] b radius=2 prompt p2 [item ona] c ' +
       '[Lorem.] wait 1s close p1 [Ipsum.] wait 1s stop scene b close all stop scene c close all stop',
   );
   game.setInput('item ona');
@@ -56,7 +56,7 @@ test('an exact candidate beats a nearer-by-order candidate within its radius', (
 
 test('among near candidates the smallest distance wins', () => {
   const game = play(
-    'rate 1000000000 scene a prompt p1 [item one] b radius=3 prompt p2 [item oxx] c radius=3 ' +
+    'rate 1000000000c scene a prompt p1 [item one] b radius=3 prompt p2 [item oxx] c radius=3 ' +
       '[Lorem.] wait 1s stop scene b close all stop scene c close all stop',
   );
   game.setInput('item oxy');
@@ -65,7 +65,7 @@ test('among near candidates the smallest distance wins', () => {
 
 test('equal distances go to the prompt opened first', () => {
   const game = play(
-    'rate 1000000000 scene a prompt p2 [item oxe] c radius=3 prompt p1 [item one] b radius=3 ' +
+    'rate 1000000000c scene a prompt p2 [item oxe] c radius=3 prompt p1 [item one] b radius=3 ' +
       '[Lorem.] wait 1s stop scene b close all stop scene c close all stop',
   );
   game.setInput('item oye');
@@ -74,7 +74,7 @@ test('equal distances go to the prompt opened first', () => {
 
 test('a prompt that opens while the input is near but not exact waits for the next input change', () => {
   const game = play(
-    'rate 1000000000 scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 stop scene b [Ipsum.] stop',
+    'rate 1000000000c scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 stop scene b [Ipsum.] stop',
   );
   game.setInput('item onx');
   game.tick(1000);
@@ -85,7 +85,7 @@ test('a prompt that opens while the input is near but not exact waits for the ne
 });
 
 const FALLBACK_SCRIPT =
-  'rate 1000000000 scene a prompt p1 [item one] b radius=2 fallback=c [Lorem.] wait 1s stop ' +
+  'rate 1000000000c scene a prompt p1 [item one] b radius=2 fallback=c [Lorem.] wait 1s stop ' +
   'scene b close all stop scene c close all stop';
 
 test('pasting the exact text in one input event goes to the fallback', () => {
@@ -105,7 +105,7 @@ test('typing the text one character at a time never reaches the fallback', () =>
 
 test('input that equals a fallback prompt at the moment it opens goes to the destination', () => {
   const game = play(
-    'rate 1000000000 scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 fallback=c stop ' +
+    'rate 1000000000c scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 fallback=c stop ' +
       'scene b close all stop scene c close all stop',
   );
   game.setInput('item one');
@@ -115,7 +115,7 @@ test('input that equals a fallback prompt at the moment it opens goes to the des
 
 test('a prompt that opens with the input near but not exact counts that distance as before', () => {
   const near = play(
-    'rate 1000000000 scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 fallback=c stop ' +
+    'rate 1000000000c scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 fallback=c stop ' +
       'scene b close all stop scene c close all stop',
   );
   near.setInput('item onx');
@@ -124,7 +124,7 @@ test('a prompt that opens with the input near but not exact counts that distance
   assert.equal(near.view().scene, 'b');
 
   const far = play(
-    'rate 1000000000 scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 fallback=c stop ' +
+    'rate 1000000000c scene a [Lorem.] wait 1s prompt p1 [item one] b radius=2 fallback=c stop ' +
       'scene b close all stop scene c close all stop',
   );
   far.setInput('zzzzzzzz');
@@ -135,7 +135,7 @@ test('a prompt that opens with the input near but not exact counts that distance
 
 test('a prompt left open when another match clears the input measures from the cleared input', () => {
   const game = play(
-    'rate 1000000000 scene a prompt p1 [item one] b closeothers=false snap=off ' +
+    'rate 1000000000c scene a prompt p1 [item one] b closeothers=false snap=off ' +
       // p2 closes before the wait, so p1 can be reached there: not an error.
       'prompt p2 [item ones] d radius=2 fallback=e [Lorem.] wait 1s close p2 [Ipsum.] wait 1s stop ' +
       'scene b stop scene d close all stop scene e close all stop',
@@ -148,7 +148,7 @@ test('a prompt left open when another match clears the input measures from the c
 
 test('a placeholder shifting chain: typing toward A shifts to B with the input kept, then toward B completes', () => {
   const game = play(
-    'rate 1000000000 scene a prompt pa [item alpha] b radius=3 clear=false [Lorem.] wait 1s stop ' +
+    'rate 1000000000c scene a prompt pa [item alpha] b radius=3 clear=false [Lorem.] wait 1s stop ' +
       'scene b prompt pb [item omega] c radius=0 [Ipsum.] wait 1s stop ' +
       'scene c [Dolor.] close all stop',
   );
@@ -167,7 +167,7 @@ test('a placeholder shifting chain: typing toward A shifts to B with the input k
 
 test('a pasted exact text of the shifting prompt reaches its fallback', () => {
   const game = play(
-    'rate 1000000000 scene a prompt pa [item alpha] b radius=3 clear=false fallback=d [Lorem.] wait 1s stop ' +
+    'rate 1000000000c scene a prompt pa [item alpha] b radius=3 clear=false fallback=d [Lorem.] wait 1s stop ' +
       'scene b prompt pb [item omega] c [Ipsum.] wait 1s stop ' +
       'scene c close all stop scene d [Dolor.] close all stop',
   );
@@ -177,7 +177,7 @@ test('a pasted exact text of the shifting prompt reaches its fallback', () => {
 });
 
 test('a prompt that keeps matching the kept input forever stops instead of hanging', () => {
-  const game = play('rate 1000000000 scene a prompt p1 [item one] a radius=1 clear=false stop');
+  const game = play('rate 1000000000c scene a prompt p1 [item one] a radius=1 clear=false stop');
   game.setInput('item onx');
   game.setInput('item one');
   assert.equal(game.view().input, 'item one');

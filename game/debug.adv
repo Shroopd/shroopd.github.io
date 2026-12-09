@@ -6,7 +6,7 @@
 # This script triggers no load warnings.
 # The opening pace is 20 characters per second: the script must choose a pace before it shows anything.
 
-rate 20
+rate 20c
 
 scene debug_start title=[Debug start]
 snap l1 [debug start: type a prompt below to open one test scene. Every scene has a back prompt to here.\n] snapstop l1
@@ -23,6 +23,7 @@ prompt d_snapclose [closesnap] t_snap_close
 prompt d_snapmark [markersnap] t_snap_marker
 prompt d_snapstop [haltsnap] t_snap_stop
 prompt d_snapcmd [snaps] t_snap_command
+prompt d_texts [texts] t_texts
 prompt d_overlap [overlap] t_overlap
 prompt d_flags [flags] t_flags
 prompt d_clear [clear] t_clear
@@ -32,19 +33,19 @@ stop
 
 scene t_rate title=[rate vs late]
 snap l2 [rate vs late. Times count from when each row's label line appears.\n] snapstop l2
-snap l3 [row 1, rate 1 then snap: dots at +1 s, +2 s and +3 s, then three marks together at +3 s\n] snapstop l3
-rate 1 [...] snap l4 [!!!\n] snapstop l4
-snap l5 [row 2, late 1 then slap: dots at +0 s, +1 s and +2 s, then three marks together at +3 s\n] snapstop l5
-late 1 [...] slap l6 [!!!\n] snapstop l6
+snap l3 [row 1, rate 1c then snap: dots at +1 s, +2 s and +3 s, then three marks together at +3 s\n] snapstop l3
+rate 1c [...] snap l4 [!!!\n] snapstop l4
+snap l5 [row 2, late 1c then slap: dots at +0 s, +1 s and +2 s, then three marks together at +3 s\n] snapstop l5
+late 1c [...] slap l6 [!!!\n] snapstop l6
 prompt back [back] debug_start
 stop
 
 scene t_units title=[pace values and snap]
 snap l7 [pace values and snap. Times count from when each row's label line appears.\n] snapstop l7
-snap l8 [row 1, rate 2, rate 10, slap: A at +0.5 s, +1 s and +1.5 s; B at +1.6 s, +1.7 s and +1.8 s; C at +1.9 s\n] snapstop l8
-rate 2 [AAA] rate 10 [BBB] slap l9 [CCC\n] snapstop l9
-snap l10 [row 2, rate 0.5: three dots at +2 s, +4 s and +6 s\n] snapstop l10
-rate 0.5 [...] snap l11 [\n] snapstop l11
+snap l8 [row 1, rate 2c, rate 10c, slap: A at +0.5 s, +1 s and +1.5 s; B at +1.6 s, +1.7 s and +1.8 s; C at +1.9 s\n] snapstop l8
+rate 2c [AAA] rate 10c [BBB] slap l9 [CCC\n] snapstop l9
+snap l10 [row 2, rate 0.5c: three dots at +2 s, +4 s and +6 s\n] snapstop l10
+rate 0.5c [...] snap l11 [\n] snapstop l11
 snap l12 [row 3, snap: three marks all together at +0 s\n] snapstop l12
 snap l13 [!!!\n] snapstop l13
 prompt back [back] debug_start
@@ -52,12 +53,12 @@ stop
 
 scene t_waits title=[waits]
 snap l14 [waits. Times count from when each row's label line appears.\n] snapstop l14
-snap l15 [row 1, rate 1, A, wait 2s, B: A at +1 s, B at +3 s\n] snapstop l15
-rate 1 [A] wait 2s [B] snap l16 [\n] snapstop l16
-snap l17 [row 2, rate 1, A, wait 1s, wait 2s, B: A at +1 s, B at +4 s (the two waits add up)\n] snapstop l17
-rate 1 [A] wait 1s wait 2s [B] snap l18 [\n] snapstop l18
-snap l19 [row 3, rate 1, A, wait 2s, late 1, B: A at +1 s, B at +3 s (the late adds no time after a wait)\n] snapstop l19
-rate 1 [A] wait 2s late 1 [B] snap l20 [\n] snapstop l20
+snap l15 [row 1, rate 1c, A, wait 2s, B: A at +1 s, B at +3 s\n] snapstop l15
+rate 1c [A] wait 2s [B] snap l16 [\n] snapstop l16
+snap l17 [row 2, rate 1c, A, wait 1s, wait 2s, B: A at +1 s, B at +4 s (the two waits add up)\n] snapstop l17
+rate 1c [A] wait 1s wait 2s [B] snap l18 [\n] snapstop l18
+snap l19 [row 3, rate 1c, A, wait 2s, late 1c, B: A at +1 s, B at +3 s (the late adds no time after a wait)\n] snapstop l19
+rate 1c [A] wait 2s late 1c [B] snap l20 [\n] snapstop l20
 snap l21 [row 4, item_1 opens now and stays listed during a 3 s wait, then closes at +3 s and back opens\n] snapstop l21
 prompt w1 [item_1] t_hit
 wait 3s
@@ -75,8 +76,8 @@ prompt back [back] debug_start
 stop
 
 scene t_inherit title=[pace across a jump]
-snap l23 [pace across a jump. Row 1 sets rate 1, shows AAA, jumps to t_inherit_b, which shows BBB with no new rate: the pace in effect is still 1 character per second. Marks at +1 s, +2 s and +3 s (AAA), then +4 s, +5 s and +6 s (BBB). Times count from when this label line appears. Started from scene select, t_inherit_b shows BBB at the opening pace (20 characters per second).\n] snapstop l23
-rate 1 [AAA]
+snap l23 [pace across a jump. Row 1 sets rate 1c, shows AAA, jumps to t_inherit_b, which shows BBB with no new rate: the pace in effect is still 1 character per second. Marks at +1 s, +2 s and +3 s (AAA), then +4 s, +5 s and +6 s (BBB). Times count from when this label line appears. Started from scene select, t_inherit_b shows BBB at the opening pace (20 characters per second).\n] snapstop l23
+rate 1c [AAA]
 jump t_inherit_b
 
 scene t_inherit_b title=[pace after the jump]
@@ -134,7 +135,7 @@ stop
 scene t_snap_close title=[snap to close]
 snap l34 [snap to close, the default. Type item_1 at any time before the close. The marks up to the close appear at once, passing the wait and the pace change, then t_hit follows. If left alone, the marks come at +1 s, +2 s and +3 s (AAA), the wait takes 2 s, then BBB at +5 s, +5.5 s and +6 s, then item_1 closes at +6 s and back opens.\n] snapstop l34
 prompt sc [item_1] t_hit
-rate 1 [AAA] rate 2 wait 2s [BBB] snap l35 [\n] snapstop l35
+rate 1c [AAA] rate 2c wait 2s [BBB] snap l35 [\n] snapstop l35
 close sc
 prompt back [back] debug_start
 stop
@@ -142,7 +143,7 @@ stop
 scene t_snap_marker title=[snap to a marker]
 snap l36 [snap to a marker, snap=marker. Type item_1 at any time before the marker. AAA and BBB appear at once, CCC never appears, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 2 s, BBB comes at +5 s, +6 s and +7 s, then CCC follows at +7 s, item_1 closes there and back opens.\n] snapstop l36
 prompt sm [item_1] t_hit snap=marker
-rate 1 [AAA] wait 2s [BBB] snap l37 [\n] snapstop l37
+rate 1c [AAA] wait 2s [BBB] snap l37 [\n] snapstop l37
 snapstop sm
 [CCC\n]
 close sm
@@ -152,25 +153,38 @@ stop
 scene t_snap_stop title=[snap halted at a stop]
 snap l38 [snap halted at a stop. Type item_1 at any time before the stop. AAA and BBB appear at once, passing the wait, but the snap halts at the stop, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 10 s, BBB comes at +13 s, +14 s and +15 s, then back opens and the reveal halts at a stop.\n] snapstop l38
 prompt ss [item_1] t_hit
-rate 1 [AAA] wait 10s [BBB] snap l39 [\n] snapstop l39
+rate 1c [AAA] wait 10s [BBB] snap l39 [\n] snapstop l39
 prompt back [back] debug_start
 stop
 
 scene t_snap_command title=[snap and slap]
 snap l40 [snap and slap. Times count from when each row's label line appears.
 ] snapstop l40
-snap l41 [row 1, rate 1, A, snap, B, snapstop, C: A and B together at +1 s, C at +2 s
+snap l41 [row 1, rate 1c, A, snap, B, snapstop, C: A and B together at +1 s, C at +2 s
 ] snapstop l41
-rate 1 [A] snap x1 [B] snapstop x1 [C] snap l42 [
+rate 1c [A] snap x1 [B] snapstop x1 [C] snap l42 [
 ] snapstop l42
-snap l43 [row 2, rate 1, A, slap, B, snapstop, C: A at +1 s, B at +2 s, C at +3 s
+snap l43 [row 2, rate 1c, A, slap, B, snapstop, C: A at +1 s, B at +2 s, C at +3 s
 ] snapstop l43
-rate 1 [A] slap x2 [B] snapstop x2 [C] snap l44 [
+rate 1c [A] slap x2 [B] snapstop x2 [C] snap l44 [
 ] snapstop l44
-snap l45 [row 3, rate 1, A, snap, B, wait 5s, C, snapstop, D, E: A, B and C together at +1 s (the wait is passed), D at +2 s, E at +3 s (the pace is still 1 character per second)
+snap l45 [row 3, rate 1c, A, snap, B, wait 5s, C, snapstop, D, E: A, B and C together at +1 s (the wait is passed), D at +2 s, E at +3 s (the pace is still 1 character per second)
 ] snapstop l45
-rate 1 [A] snap x3 [B] wait 5s [C] snapstop x3 [D] [E] snap l46 [
+rate 1c [A] snap x3 [B] wait 5s [C] snapstop x3 [D] [E] snap l46 [
 ] snapstop l46
+prompt back [back] debug_start
+stop
+
+scene t_texts title=[texts as steps]
+snap l55 [texts as steps. Times count from when each row's label line appears.\n] snapstop l55
+snap l56 [row 1, rate 1t, A, B, C: A at +1 s, B at +2 s, C at +3 s, each whole\n] snapstop l56
+rate 1t [A] [B] [C] snap l57 [\n] snapstop l57
+snap l58 [row 2, rate 1t, A, an empty text, B: A at +1 s, B at +3 s (the empty text is a step)\n] snapstop l58
+rate 1t [A] [] [B] snap l59 [\n] snapstop l59
+snap l60 [row 3, rate 1t, A then a line break, B: A and its new empty line at +1 s, B at +2 s\n] snapstop l60
+rate 1t [A\n] [B] snap l61 [\n] snapstop l61
+snap l62 [row 4, rate 1t, A, late 2t, B, C: A at +1 s, B at +2 s, C at +2.5 s\n] snapstop l62
+rate 1t [A] late 2t [B] [C] snap l63 [\n] snapstop l63
 prompt back [back] debug_start
 stop
 

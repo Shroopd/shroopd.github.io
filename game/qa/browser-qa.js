@@ -29,7 +29,7 @@ const WRAPPED_TEXT = Array.from({ length: 60 }, () => 'lorem ipsum dolor').join(
 // The script chooses an opening pace, as every script must; this one is fast enough
 // to show text at once, so the checks below need not wait for it.
 const PLACEHOLDER_SCRIPT = `
-rate 1000000000
+rate 1000000000c
 scene scene_a title=[Scene A]
 [Lorem A.]
 prompt go_b [item one] scene_b
@@ -52,7 +52,7 @@ stop
 
 scene scene_d title=[Scene D]
 prompt d1 [item one] scene_b
-rate 20
+rate 20c
 [Lorem D.]
 wait 5s
 [Ipsum D.]

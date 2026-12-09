@@ -12,7 +12,7 @@ import { INSTANT } from './instructions.js';
 // (see flow.js), or null when the script had other errors, because flow
 // through a broken script means little. program.endings holds the indices of
 // the stops that are endings (see flow.js), empty without a flow analysis.
-// program.openingPace is the pace (ms per gap) the script chooses before it
+// program.openingPace is the pace ({ msPerGap, step }) the script chooses before it
 // reveals anything (see openingPaceOf), INSTANT when the script has errors.
 // program.reserved maps each prompt op to its reserved length (reservation.js).
 export function compile(ops, { checkFlow = true } = {}) {
@@ -79,11 +79,11 @@ export function compile(ops, { checkFlow = true } = {}) {
     warnings.push(...neighbors.warnings);
   }
 
-  let openingPace = INSTANT;
+  let openingPace = { msPerGap: INSTANT, step: 'c' };
   if (checkFlow && errors.length === 0) {
     const opening = openingPaceOf(ops, scenes);
     if (opening.error) errors.push(opening.error);
-    else openingPace = opening.msPerGap;
+    else openingPace = opening;
   }
 
   const endings = flow ? flow.endings : new Set();
@@ -153,7 +153,7 @@ function checkChains(ops, scenes, promptIds, errors) {
 
 // Follows the ops from the top of the script, as the game start does, with
 // every flag unset (set and unset take effect on the way), so each
-// conditional jump is decided. Returns { msPerGap } for the first rate or
+// conditional jump is decided. Returns { msPerGap, step } for the first rate or
 // late, or { error } for the first text, wait, snap, slap, stop, end of the
 // script or op already visited (a jump loop) that comes before one: the game
 // would reveal something with no pace chosen. A stop counts because a match
@@ -172,7 +172,7 @@ function openingPaceOf(ops, scenes) {
     switch (op.kind) {
       case 'rate':
       case 'late':
-        return { msPerGap: op.msPerGap };
+        return { msPerGap: op.msPerGap, step: op.step };
       case 'text':
       case 'wait':
       case 'snap':

@@ -124,28 +124,30 @@ class Reader {
     return { value: Number(match[1]), unit: match[2], line: next.line };
   }
 
-  // A pace operand: a bare number of characters per second, like 20 or 2.5.
-  // The old units (20c, 0.5s) are read only to say what to write instead.
-  // Returns { value, line } with value above zero.
+  // A pace operand: a speed with a unit, like 20c (characters per second) or
+  // 2t (texts per second). A bare number and the old seconds (0.5s) are read
+  // only to say what to write instead. Returns { value, unit, line } with
+  // value above zero.
   pace(what) {
     const next = this.#operand(`pace for ${what}`);
-    const match = /^(\d+(?:\.\d+)?|\.\d+)([cs]?)$/.exec(next.value);
-    if (!match) {
-      throw new ScriptError(`Bad pace "${next.value}" for ${what}: write a number of characters per second, like ${what} 20`, next.line);
-    }
+    const bad = () =>
+      new ScriptError(`Bad pace "${next.value}" for ${what}: write a speed and a unit, like ${what} 20c (characters per second) or ${what} 2t (texts per second)`, next.line);
+    const match = /^(\d+(?:\.\d+)?|\.\d+)([A-Za-z]*)$/.exec(next.value);
+    if (!match) throw bad();
     const number = Number(match[1]);
     const unit = match[2];
-    if (unit === 's' && number === 0) {
-      throw new ScriptError(`${what} 0s is gone: use snap and snapstop to show text at once`, next.line);
+    if (number === 0 && (unit === '' || unit === 's' || PACE_UNITS.includes(unit))) {
+      throw new ScriptError(`${what} ${next.value} would never reveal the next step: write stop for an endless wait`, next.line);
     }
-    if (number === 0) {
-      throw new ScriptError(`${what} ${next.value} would never reveal the next character: write stop for an endless wait`, next.line);
+    if (unit === '') {
+      throw new ScriptError(`${what} ${next.value} needs a unit: write ${what} ${shortNumber(number)}c for characters per second`, next.line);
     }
-    if (unit === 'c') throw new ScriptError(`The unit c is gone: write ${what} ${shortNumber(number)}`, next.line);
     if (unit === 's') {
-      throw new ScriptError(`The unit s is gone, and ${next.value} per gap is ${shortNumber(1 / number)} characters per second: write ${what} ${shortNumber(1 / number)}`, next.line);
+      const c = shortNumber(1 / number);
+      throw new ScriptError(`Seconds per gap is gone: write ${what} ${c}c for the same speed in characters per second, or use the t unit, like ${what} ${c}t for texts per second`, next.line);
     }
-    return { value: number, line: next.line };
+    if (!PACE_UNITS.includes(unit)) throw bad();
+    return { value: number, unit, line: next.line };
   }
 
   // The next word as an operand, or a "missing" error naming it.
@@ -192,6 +194,9 @@ class Reader {
     }
   }
 }
+
+// The units a pace can have: c (characters) and t (whole texts) per second.
+const PACE_UNITS = ['c', 't'];
 
 // A number written with at most 3 significant digits and no trailing zeros.
 function shortNumber(n) {

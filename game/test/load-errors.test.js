@@ -17,7 +17,7 @@ function assertErrors(script, expected) {
 }
 
 test('a script without errors loads with empty diagnostics and a game', () => {
-  const { errors, warnings, game } = load('rate 1000000000 scene a title=[Room A] [Lorem.] stop');
+  const { errors, warnings, game } = load('rate 1000000000c scene a title=[Room A] [Lorem.] stop');
   assert.deepEqual(errors, []);
   assert.deepEqual(warnings, []);
   assert.ok(game);
@@ -25,34 +25,34 @@ test('a script without errors loads with empty diagnostics and a game', () => {
 });
 
 test('instructions and texts are separated by any whitespace, and need none between a text and an instruction', () => {
-  const game = play('rate 1000000000 scene\ta\n\n  [Lorem]stop');
+  const game = play('rate 1000000000c scene\ta\n\n  [Lorem]stop');
   assert.equal(game.view().prose, 'Lorem');
 });
 
 test('a text keeps its contents exactly, line breaks and spaces included', () => {
-  const game = play('rate 1000000000 [  Lorem\n  ipsum  ] stop');
+  const game = play('rate 1000000000c [  Lorem\n  ipsum  ] stop');
   assert.equal(game.view().prose, '  Lorem\n  ipsum  ');
   assert.deepEqual(game.view().lines, ['  Lorem', '  ipsum  ']);
 });
 
 test('the escapes in a text are \\n, \\[, \\] and \\\\', () => {
-  const game = play('rate 1000000000 [a\\nb \\[c\\] d\\\\e] stop');
+  const game = play('rate 1000000000c [a\\nb \\[c\\] d\\\\e] stop');
   assert.equal(game.view().prose, 'a\nb [c] d\\e');
 });
 
 test('a Windows line ending counts as one line break, in a text and for error lines', () => {
-  const game = play('rate 1000000000 [Lorem\r\nipsum]\r\nstop');
+  const game = play('rate 1000000000c [Lorem\r\nipsum]\r\nstop');
   assert.equal(game.view().prose, 'Lorem\nipsum');
-  assertErrors('rate 1000000000 [Lorem\r\nipsum]\r\nlorem stop', [[3, /unknown instruction "lorem"/i]]);
+  assertErrors('rate 1000000000c [Lorem\r\nipsum]\r\nlorem stop', [[3, /unknown instruction "lorem"/i]]);
 });
 
 test('two texts next to each other join with nothing between them', () => {
-  const game = play('rate 1000000000 [Lorem] [ipsum]\n[dolor] stop');
+  const game = play('rate 1000000000c [Lorem] [ipsum]\n[dolor] stop');
   assert.equal(game.view().prose, 'Loremipsumdolor');
 });
 
 test('a comment runs from # to the end of the line, outside a text; inside a text # is a character', () => {
-  const game = play('rate 1000000000 # lorem [ipsum]\n[Lorem # ipsum] # stop [dolor]\nstop');
+  const game = play('rate 1000000000c # lorem [ipsum]\n[Lorem # ipsum] # stop [dolor]\nstop');
   assert.equal(game.view().prose, 'Lorem # ipsum');
 });
 
@@ -101,8 +101,8 @@ test('a bad setting is an error on its line', () => {
   );
 });
 
-test('a pace is a bare number of characters per second, and wait takes seconds', () => {
-  for (const [pace, ms] of [['20', 50], ['2.5', 400], ['.5', 2000]]) {
+test('a pace is a speed with a unit, c or t, and wait takes seconds', () => {
+  for (const [pace, ms] of [['20c', 50], ['2.5c', 400], ['.5c', 2000], ['0.5t', 2000]]) {
     for (const word of ['rate', 'late']) {
       const game = play(`${word} ${pace} [AB] stop`);
       game.tick(ms * 3);
@@ -110,35 +110,60 @@ test('a pace is a bare number of characters per second, and wait takes seconds',
     }
   }
   assertErrors(['rate fast', 'late -1', 'rate 1e3', 'wait 2', 'wait 2c', 'rate', 'stop'].join('\n'), [
-    [1, /bad pace.*(rate|late) 20/i],
-    [2, /bad pace.*(rate|late) 20/i],
-    [3, /bad pace.*(rate|late) 20/i],
+    [1, /bad pace.*(rate|late) 20c/i],
+    [2, /bad pace.*(rate|late) 20c/i],
+    [3, /bad pace.*(rate|late) 20c/i],
     [4, /needs a unit/i],
     [5, /wait takes seconds/i],
     [6, /missing/i],
   ]);
 });
 
-test('pace operands with the old units are errors that say what to write', () => {
+test('a bare pace number is an error that says to write c', () => {
   for (const word of ['rate', 'late']) {
-    assertErrors([`${word} 20c`, `${word} 0.5s`, `${word} 0.3s`, `${word} 4s`, `${word} 0.0001s`, 'stop'].join('\n'), [
-      [1, new RegExp(`write ${word} 20$`)],
-      [2, new RegExp(`write ${word} 2$`)],
-      [3, new RegExp(`write ${word} 3\.33$`)],
-      [4, new RegExp(`write ${word} 0\.25$`)],
-      [5, new RegExp(`write ${word} 10000$`)],
+    assertErrors([`${word} 20`, `${word} 2.5`, 'stop'].join('\n'), [
+      [1, new RegExp(`write ${word} 20c`)],
+      [2, new RegExp(`write ${word} 2.5c`)],
     ]);
   }
 });
 
-test('pace 0 is an error that points to stop, and 0s to snap', () => {
+test('a pace in seconds is an error that suggests the c value or the t unit', () => {
   for (const word of ['rate', 'late']) {
-    assertErrors([`${word} 0`, `${word} 0c`, `${word} 0s`, 'stop'].join('\n'), [
-      [1, /stop/],
-      [2, /stop/],
-      [3, /snap.*snapstop/],
+    assertErrors([`${word} 0.5s`, `${word} 0.3s`, `${word} 4s`, `${word} 0.0001s`, 'stop'].join('\n'), [
+      [1, new RegExp(`seconds per gap is gone.*${word} 2c.*${word} 2t`, 'i')],
+      [2, new RegExp(`${word} 3\.33c`)],
+      [3, new RegExp(`${word} 0\.25c`)],
+      [4, new RegExp(`${word} 10000c`)],
     ]);
   }
+});
+
+test('any other pace suffix is a bad-pace error with an example', () => {
+  for (const word of ['rate', 'late']) {
+    assertErrors([`${word} 20x`, `${word} 20cc`, 'stop'].join('\n'), [
+      [1, new RegExp(`bad pace.*${word} 20c`, 'i')],
+      [2, new RegExp(`bad pace.*${word} 20c`, 'i')],
+    ]);
+  }
+});
+
+test('pace 0 with any unit is an error that points to stop', () => {
+  for (const word of ['rate', 'late']) {
+    assertErrors([`${word} 0`, `${word} 0c`, `${word} 0t`, `${word} 0s`, 'stop'].join('\n'), [
+      [1, /stop/],
+      [2, /stop/],
+      [3, /stop/],
+      [4, /stop/],
+    ]);
+  }
+});
+
+test("a pace error is on the operand's line", () => {
+  assertErrors('rate\n20\nlate\n0.5s\nstop', [
+    [2, /write rate 20c/],
+    [4, /seconds per gap is gone/i],
+  ]);
 });
 
 test('an unclosed [ is an error on the line where the text starts', () => {
@@ -147,11 +172,11 @@ test('an unclosed [ is an error on the line where the text starts', () => {
 });
 
 test('a ] outside a text is an error on its line', () => {
-  assertErrors('rate 1000000000 [Lorem]\n] stop', [[2, /\] without a \[/]]);
+  assertErrors('rate 1000000000c [Lorem]\n] stop', [[2, /\] without a \[/]]);
 });
 
 test('a bad escape is an error on its line', () => {
-  assertErrors('rate 1000000000 [Lorem\nipsum \\q] stop', [[2, /bad escape "\\q"/i]]);
+  assertErrors('rate 1000000000c [Lorem\nipsum \\q] stop', [[2, /bad escape "\\q"/i]]);
 });
 
 test('a reserved word used as a name is an error on its line', () => {
@@ -173,7 +198,7 @@ test('a line break inside a prompt text is an error on the line of the break', (
 });
 
 test('a prompt text may hold brackets and quotes, escaped where needed', () => {
-  const game = play('rate 1000000000 scene a prompt p1 [item \\[1\\] "x" #2] a stop');
+  const game = play('rate 1000000000c scene a prompt p1 [item \\[1\\] "x" #2] a stop');
   assert.deepEqual(game.view().prompts.map((p) => p.text), ['item [1] "x" #2']);
 });
 
@@ -189,20 +214,20 @@ test('a duplicate scene name is an error on the line of the repeat', () => {
 });
 
 test('errors after an earlier error are still reported', () => {
-  assertErrors('scene a\nrate 20c\nlorem\nstop', [
+  assertErrors('scene a\nrate 20\nlorem\nstop', [
     [2, /unit/i],
     [3, /unknown instruction/i],
   ]);
 });
 
 test('a close whose id no prompt uses is an error on its line; close all needs no prompt', () => {
-  assertErrors('rate 1000000000 scene a prompt p1 [item_1] a\n[Lorem.]\nclose p2 stop', [[3, /p2/]]);
-  assert.deepEqual(load('rate 1000000000 scene a [Lorem.] close all stop').errors, []);
+  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a\n[Lorem.]\nclose p2 stop', [[3, /p2/]]);
+  assert.deepEqual(load('rate 1000000000c scene a [Lorem.] close all stop').errors, []);
 });
 
 test('clear and closeothers take true or false', () => {
-  assertErrors('rate 1000000000 scene a prompt p1 [item_1] a clear=maybe stop', [[1, /clear/]]);
-  assertErrors('rate 1000000000 scene a prompt p1 [item_1] a closeothers= stop', [[1, /closeothers/]]);
+  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a clear=maybe stop', [[1, /clear/]]);
+  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a closeothers= stop', [[1, /closeothers/]]);
 });
 
 test('a fallback on a prompt with radius 0 or no radius is an error on its line', () => {
@@ -240,9 +265,9 @@ test('a fallback that is not a scene name is an error on its line', () => {
 });
 
 test('snap takes close, marker or off', () => {
-  assertErrors('rate 1000000000 scene a prompt p1 [item_1] a snap= stop', [[1, /snap/]]);
+  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a snap= stop', [[1, /snap/]]);
   assertErrors('\nscene a\nprompt p1 [item_1] a snap=lorem stop', [[3, /close, marker or off/]]);
-  assert.deepEqual(load('rate 1000000000 scene a prompt p1 [item_1] a snap=off stop').errors, []);
+  assert.deepEqual(load('rate 1000000000c scene a prompt p1 [item_1] a snap=off stop').errors, []);
 });
 
 test('a snap-to-marker prompt with no snapstop for its id is an error on the prompt line', () => {
@@ -252,16 +277,16 @@ test('a snap-to-marker prompt with no snapstop for its id is an error on the pro
 });
 
 test('a snapstop whose id no prompt uses is an error on its line', () => {
-  assertErrors('rate 1000000000 scene a prompt p1 [item_1] a\nsnapstop p2 stop', [[2, /snapstop p2/i]]);
+  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a\nsnapstop p2 stop', [[2, /snapstop p2/i]]);
 });
 
 test('snap=close and snap=marker with their instructions load without errors', () => {
-  const ok = 'rate 1000000000 scene a prompt p1 [item_1] a snap=marker snapstop p1 prompt p2 [item_2] a snap=close close p2 stop';
+  const ok = 'rate 1000000000c scene a prompt p1 [item_1] a snap=marker snapstop p1 prompt p2 [item_2] a snap=close close p2 stop';
   assert.deepEqual(load(ok).errors, []);
 });
 
 test('a setting with no instruction before it to take it is an error on its line', () => {
-  assertErrors('rate 1000000000 [Lorem]\nradius=1 stop', [[2, /bad setting/i]]);
+  assertErrors('rate 1000000000c [Lorem]\nradius=1 stop', [[2, /bad setting/i]]);
 });
 
 test('snap and slap each take exactly one name, and need a snapstop with it somewhere', () => {

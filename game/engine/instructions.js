@@ -16,7 +16,7 @@ export class ScriptError extends Error {
   }
 }
 
-// A pace of 0 ms per gap: every character at once.
+// A pace of 0 ms per gap: every step at once.
 export const INSTANT = 0;
 
 export const INSTRUCTIONS = {
@@ -27,14 +27,14 @@ export const INSTRUCTIONS = {
     return op;
   },
 
-  // rate 20 / rate 2.5: the gap at this position takes the new pace.
+  // rate 20c / rate 2t: the gap at this position takes the new pace.
   rate(r) {
-    return { kind: 'rate', msPerGap: pace(r, 'rate') };
+    return { kind: 'rate', ...pace(r, 'rate') };
   },
 
-  // late 20 / late 2.5: the gap at this position keeps the old pace.
+  // late 20c / late 2t: the gap at this position keeps the old pace.
   late(r) {
-    return { kind: 'late', msPerGap: pace(r, 'late') };
+    return { kind: 'late', ...pace(r, 'late') };
   },
 
   // wait 2s: replaces the gap it sits in. Waits in one gap add up.
@@ -137,9 +137,11 @@ export function isName(word) {
   return NAME.test(word) && !RESERVED.includes(word);
 }
 
-// The pace operand in characters per second, as ms of script time per gap.
+// The pace operand as the op's fields: the ms of script time per gap, and
+// the step kind (c: a character, t: a whole text).
 function pace(r, what) {
-  return 1000 / r.pace(what).value;
+  const { value, unit } = r.pace(what);
+  return { msPerGap: 1000 / value, step: unit };
 }
 
 // if=flag / if=!flag

@@ -8,7 +8,7 @@ import { load } from '../engine/engine.js';
 // lead back to it. See ticket 08.
 const FEATURE_SCENES = [
   't_rate', 't_units', 't_waits', 't_stop', 't_inherit', 't_radius', 't_fallback', 't_keep',
-  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_overlap', 't_flags',
+  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_texts', 't_overlap', 't_flags',
   't_clear', 't_escapes', 't_ending',
 ];
 const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b'];
@@ -57,4 +57,19 @@ test('the ending scene is an ending, and no other scene is', async () => {
   const { game } = await loadRoom();
   const ending = game.graph().nodes.filter((n) => n.ending).map((n) => n.scene);
   assert.deepEqual(ending, [ENDING]);
+});
+
+test('the texts scene shows its first row at the times its label gives', async () => {
+  const { game } = await loadRoom();
+  game.goTo('t_texts');
+  // Row 1: A at +1 s, B at +2 s, C at +3 s, each whole.
+  const shown = () => game.view().lines.at(-1);
+  game.tick(999);
+  assert.equal(shown(), '');
+  game.tick(1);
+  assert.equal(shown(), 'A');
+  game.tick(1000);
+  assert.equal(shown(), 'AB');
+  game.tick(1000);
+  assert.equal(game.view().lines.at(-3), 'ABC');
 });

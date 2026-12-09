@@ -42,7 +42,8 @@ export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
   #offset = 0; // characters of the current text op already shown
-  #pace = INSTANT; // ms of script time per gap: the pace register
+  #pace = INSTANT; // ms of script time per gap: the pace register's speed
+  #step = 'c'; // what a step is at this pace: c (a character) or t (a whole text)
   #gapDue = true; // the gap before the next character has not been spent or replaced yet
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
@@ -153,7 +154,9 @@ export class Game {
     this.#budget = 0;
     // No pace at a restart (the script's first rate or late comes before
     // anything is revealed); a go-to into a scene starts at the opening pace.
-    this.#pace = scene === undefined ? INSTANT : this.#program.openingPace;
+    const opening = scene === undefined ? { msPerGap: INSTANT, step: 'c' } : this.#program.openingPace;
+    this.#pace = opening.msPerGap;
+    this.#step = opening.step;
     this.#gapDue = true; // as if an empty character had just appeared
     this.#goToOp(index);
     this.#run();
@@ -211,7 +214,8 @@ export class Game {
     const op = this.#program.ops[this.#pc];
     const inWait = !this.#waiting && !this.#stopped && op?.kind === 'wait';
     return {
-      paceCps: this.#pace === 0 ? null : 1000 / (this.#pace * this.#multiplier),
+      speed: this.#pace === 0 ? null : 1000 / (this.#pace * this.#multiplier),
+      unit: this.#pace === 0 ? null : this.#step,
       waitLeftMs: inWait ? Math.max(0, op.ms - this.#budget) * this.#multiplier : null,
       atStop: this.#waiting,
     };
@@ -244,7 +248,7 @@ export class Game {
           if (!this.#revealText(op)) return;
           break;
         case 'rate':
-          this.#pace = op.msPerGap;
+          this.#setPace(op);
           this.#pc++;
           break;
         case 'late':
@@ -253,7 +257,7 @@ export class Game {
             if (!this.#spend(this.#pace)) return;
             this.#gapDue = false;
           }
-          this.#pace = op.msPerGap;
+          this.#setPace(op);
           this.#pc++;
           break;
         case 'wait':
@@ -298,6 +302,12 @@ export class Game {
           this.#pc++;
       }
     }
+  }
+
+  // Takes the speed and the step kind of a rate or late op.
+  #setPace(op) {
+    this.#pace = op.msPerGap;
+    this.#step = op.step;
   }
 
   // Spends ms of the budget, if the budget has that much. Returns whether it
@@ -466,13 +476,13 @@ export class Game {
         case 'text':
           this.#show([...op.text].slice(this.#offset));
           this.#offset = 0;
-          if (op.text !== '') this.#gapDue = true;
+          if (op.text !== '' || this.#step === 't') this.#gapDue = true;
           break;
         case 'rate':
-          this.#pace = op.msPerGap;
+          this.#setPace(op);
           break;
         case 'late':
-          this.#pace = op.msPerGap;
+          this.#setPace(op);
           this.#gapDue = false;
           break;
         case 'wait':
@@ -610,6 +620,15 @@ export class Game {
   // shown and the reveal can move on.
   #revealText(op) {
     const chars = [...op.text];
+    if (this.#step === 't') {
+      // A whole text is one step, an empty one too.
+      if (this.#gapDue && !this.#spend(this.#pace)) return false;
+      this.#show(chars.slice(this.#offset));
+      this.#gapDue = true;
+      this.#pc++;
+      this.#offset = 0;
+      return true;
+    }
     for (; this.#offset < chars.length; this.#offset++) {
       if (this.#gapDue && !this.#spend(this.#pace)) return false;
       this.#show([chars[this.#offset]]);

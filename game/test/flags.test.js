@@ -4,7 +4,7 @@ import { load } from '../engine/engine.js';
 import { play } from './helpers.js';
 
 test('all flags start false, and set turns its flag on when the reveal reaches it', () => {
-  const game = play('rate 1000000000 scene a [Lorem.] wait 1s set flag_1 unset flag_2 [Ipsum.] close all stop');
+  const game = play('rate 1000000000c scene a [Lorem.] wait 1s set flag_1 unset flag_2 [Ipsum.] close all stop');
   assert.deepEqual(game.view().flags, { flag_1: false, flag_2: false });
   game.tick(1000);
   assert.deepEqual(game.view().flags, { flag_1: true, flag_2: false });
@@ -12,14 +12,14 @@ test('all flags start false, and set turns its flag on when the reveal reaches i
 
 test('a conditional jump goes when its condition holds and is passed over when it does not', () => {
   const taken = play(
-    'rate 1000000000 scene a [Lorem.] set flag_1 jump b if=flag_1 [Ipsum.] close all stop ' +
+    'rate 1000000000c scene a [Lorem.] set flag_1 jump b if=flag_1 [Ipsum.] close all stop ' +
       'scene b [Dolor.] close all stop',
   );
   assert.equal(taken.view().prose, 'Lorem.Dolor.');
   assert.equal(taken.view().scene, 'b');
 
   const passed = play(
-    'rate 1000000000 scene a [Lorem.] jump b if=flag_1 [Ipsum.] close all stop ' +
+    'rate 1000000000c scene a [Lorem.] jump b if=flag_1 [Ipsum.] close all stop ' +
       'scene b [Dolor.] close all stop',
   );
   assert.equal(passed.view().prose, 'Lorem.Ipsum.');
@@ -28,13 +28,13 @@ test('a conditional jump goes when its condition holds and is passed over when i
 
 test('a jump if not goes when the flag is false and is passed over when it is true', () => {
   const taken = play(
-    'rate 1000000000 scene a [Lorem.] jump b if=!flag_1 [Ipsum.] close all stop ' +
+    'rate 1000000000c scene a [Lorem.] jump b if=!flag_1 [Ipsum.] close all stop ' +
       'scene b [Dolor.] close all stop',
   );
   assert.equal(taken.view().prose, 'Lorem.Dolor.');
 
   const passed = play(
-    'rate 1000000000 scene a [Lorem.] set flag_1 jump b if=!flag_1 [Ipsum.] close all stop ' +
+    'rate 1000000000c scene a [Lorem.] set flag_1 jump b if=!flag_1 [Ipsum.] close all stop ' +
       'scene b [Dolor.] close all stop',
   );
   assert.equal(passed.view().prose, 'Lorem.Ipsum.');
@@ -42,13 +42,13 @@ test('a jump if not goes when the flag is false and is passed over when it is tr
 
 test('a prompt opens only when its condition holds, and a skipped prompt is not listed', () => {
   const game = play(
-    'rate 1000000000 scene a set flag_1 prompt p1 [item one] b if=flag_1 ' +
+    'rate 1000000000c scene a set flag_1 prompt p1 [item one] b if=flag_1 ' +
       'prompt p2 [item two] b if=!flag_1 [Lorem.] wait 1s stop scene b close all stop',
   );
   assert.deepEqual(game.view().prompts.map((p) => p.id), ['p1']);
 
   const other = play(
-    'rate 1000000000 scene a prompt p1 [item one] b if=flag_1 ' +
+    'rate 1000000000c scene a prompt p1 [item one] b if=flag_1 ' +
       'prompt p2 [item two] b if=!flag_1 [Lorem.] wait 1s stop scene b close all stop',
   );
   assert.deepEqual(other.view().prompts.map((p) => p.id), ['p2']);
@@ -56,7 +56,7 @@ test('a prompt opens only when its condition holds, and a skipped prompt is not 
 
 test('setFlag sets a flag directly, and the next check sees it', () => {
   const game = play(
-    'rate 1000000000 scene a [Lorem.] wait 1s jump b if=flag_1 [Ipsum.] close all stop scene b [Dolor.] close all stop',
+    'rate 1000000000c scene a [Lorem.] wait 1s jump b if=flag_1 [Ipsum.] close all stop scene b [Dolor.] close all stop',
   );
   game.setFlag('flag_1', true);
   assert.equal(game.view().flags.flag_1, true);
