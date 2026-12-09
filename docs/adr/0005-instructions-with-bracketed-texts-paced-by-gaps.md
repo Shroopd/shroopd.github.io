@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted; its pace model and both amendments are superseded by ADR 0008
 supersedes: the inline-tag syntax of ADR 0002 and the line-break rules of ADR 0003
 ---
 
@@ -16,6 +16,8 @@ ADR 0002's core stays: the instruction set is closed, flags are the only state, 
 - **Range markup with end tags** (`{cps=20}…{/cps}`, like HTML, Ren'Py or Yarn). It was rejected because pairing isn't a concept the engine uses. A prompt may stay open indefinitely, and a change of pace is a switch at one point, not a block.
 
 ## The pace model
+
+_Superseded by ADR 0008, together with both amendments below._
 
 Live text is characters alternating with gaps. A **pace** is a register: it stays in effect across scenes, jumps and matches, and a fresh start (the game's start or scene select) begins at instant pace. `rate` and `late` both set the pace, in characters per second (`20c`) or seconds per gap (`0.05s`). They differ only in which side of the gap at their own position they sit:
 

@@ -61,19 +61,35 @@ _Avoid_: Shortcut, easter egg, secret exit
 ### Time
 
 **Live text**:
-Prose revealed over time, character by character, whose instructions act at the moment the reveal reaches them. Running out of time is not a special event: when a prompt's availability ends, the reveal simply carries on to whatever the author wrote next.
+Prose revealed over time, step by step, whose instructions act at the moment the reveal reaches them. Running out of time is not a special event: when a prompt's availability ends, the reveal simply carries on to whatever the author wrote next.
 _Avoid_: Typewriter text, timed sequence, animated text, timer, QTE
 
 **Step**:
-A piece of live text revealed all at once: a single character, a whole line, or a whole text, depending on the pace in effect. A line step starts at a line break and runs to just before the next one, so a new line appears together with its text. Like a snap, a line step carries on through any instructions it meets on the way.
-_Avoid_: Chunk, unit, token
+The live text from one gap to the next, revealed all at once. Like a snap, it carries on through any instructions it meets on the way. Instructions between two steps act before the gap there: the gap is measured only when the next step is about to appear, at its position in the script and with the pace in effect at that moment.
+_Avoid_: Chunk, token
 
 **Gap**:
-The time between one revealed step and the next. Live text is steps alternating with gaps, and every gap lasts as long as the pace in effect there says, unless a wait sits in it.
+The time between one revealed step and the next. Live text is steps alternating with gaps, and every gap lasts as long as the pace in effect there says, unless a wait sits in it. Where several units ask for a gap at the same point, the longest one is used.
 _Avoid_: Delay, interval, tick
 
+**Unit**:
+A named pattern the author declares, which says where gaps can fall: before each of its hits, after each one, and where two of them meet. Its name is the suffix on every pace setting for it.
+_Avoid_: Step kind, rate type
+
+**Hit**:
+One place where a unit's pattern is found in the text. The pattern reads all the texts of the script in order as one stream, so a hit can run across instructions and scenes.
+_Avoid_: Match (that is the player's input reaching a prompt), capture, occurrence
+
+**Meet**:
+A point where one hit of a unit ends and the next hit of the same unit begins. A hit with no width never meets another.
+_Avoid_: Join, seam, boundary
+
+**Run**:
+A chain of a unit's hits in which each one meets the next; a lone hit is a run of one. A unit's pace sets three gaps of its own: at the start of each run, at each meet inside one, and at the end of each run.
+_Avoid_: Territory, span, group
+
 **Pace**:
-How fast live text is revealed, in steps per second, and which kind of step: characters, lines or texts. The gaps last as long as that speed makes them. A pace of zero would never reveal anything (that is a stop), and an unlimited pace reveals everything at once (that is a fast-forward). It stays in effect until the script changes it, across scenes, jumps and matches. Where the pace changes between two steps, the change itself says whether the gap there takes the new pace or the old one. The script must choose a pace before the start of the game reveals anything, and a start from any other scene begins at that opening pace.
+How long the gaps are: for every unit, its three gaps (run start, meet, run end), each given as so many per second or as unlimited, which makes no gap at all. Each unit declares where its three start, and unlimited is the default. A speed of zero would never reveal anything (that is a stop). The pace stays in effect until the script changes it, across scenes, jumps and matches. A change written where a gap falls already applies to that gap. A start from any other scene begins at the opening pace: the one in effect where the start of the game first reveals anything.
 _Avoid_: Rate, speed, tempo
 
 **Wait**:
