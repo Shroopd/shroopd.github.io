@@ -19,7 +19,11 @@
       {
         "language": "adv",
         "scopeName": "source.adv",
-        "path": "./syntaxes/adv.tmLanguage.json"
+        "path": "./syntaxes/adv.tmLanguage.json",
+        "tokenTypes": {
+          "constant.character.escape.adv": "string",
+          "invalid.illegal.escape.adv": "string"
+        }
       }
     ]
   }
