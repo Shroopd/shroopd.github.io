@@ -207,7 +207,7 @@ export class Game {
     const op = this.#program.ops[this.#pc];
     const inWait = !this.#waiting && !this.#stopped && op?.kind === 'wait';
     return {
-      paceMs: this.#pace * this.#multiplier,
+      paceCps: this.#pace === 0 ? null : 1000 / (this.#pace * this.#multiplier),
       waitLeftMs: inWait ? Math.max(0, op.ms - this.#budget) * this.#multiplier : null,
       atStop: this.#waiting,
     };

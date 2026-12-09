@@ -4,7 +4,7 @@ import { play } from './helpers.js';
 import { load } from '../engine/engine.js';
 
 test('rate in characters per second gives each gap its share of a second', () => {
-  const game = play('scene a rate 4c [Lorem ipsum.] stop');
+  const game = play('scene a rate 4 [Lorem ipsum.] stop');
   game.tick(999);
   assert.equal(game.view().prose, 'Lor');
   game.tick(1);
@@ -14,7 +14,7 @@ test('rate in characters per second gives each gap its share of a second', () =>
 });
 
 test('the reveal flows past a scene and the pace carries on', () => {
-  const game = play('scene a rate 0.1s [Lorem ] scene b [ipsum.] stop');
+  const game = play('scene a rate 10 [Lorem ] scene b [ipsum.] stop');
   game.tick(599);
   assert.equal(game.view().prose, 'Lorem');
   assert.equal(game.view().scene, 'a');
@@ -32,7 +32,7 @@ test('the game starts at the top of the script, before any scene', () => {
 });
 
 test('a stop with no prompts open ends the game and the reveal', () => {
-  const game = play('scene a rate 0.1s [Lorem.] stop [Ipsum.] stop');
+  const game = play('scene a rate 10 [Lorem.] stop [Ipsum.] stop');
   game.tick(500);
   assert.equal(game.view().ended, false);
   game.tick(100);

@@ -39,7 +39,7 @@ test('the line after a line break is not listed until it has text or is ended to
 });
 
 test('a line break counts as one character, with a gap before it', () => {
-  const game = play('rate 0.1s [AB\nC] stop');
+  const game = play('rate 10 [AB\nC] stop');
   game.tick(299);
   assert.equal(game.view().prose, 'AB');
   game.tick(1);
@@ -49,7 +49,7 @@ test('a line break counts as one character, with a gap before it', () => {
 });
 
 test('an escape counts as one character', () => {
-  const game = play('rate 0.1s [\\[\\]ab] stop');
+  const game = play('rate 10 [\\[\\]ab] stop');
   game.tick(200);
   assert.equal(game.view().prose, '[]');
   game.tick(100);
@@ -69,7 +69,7 @@ test('text after a jump continues on the same screen line unless a line break is
 });
 
 test('instructions and comments take no space and no time between texts', () => {
-  const game = play('rate 0.1s [Lo] scene a # lorem\n set f [rem.] stop');
+  const game = play('rate 10 [Lo] scene a # lorem\n set f [rem.] stop');
   game.tick(200);
   assert.equal(game.view().prose, 'Lo');
   game.tick(100);
@@ -82,7 +82,7 @@ test('prose accumulates across scenes and jumps', () => {
 });
 
 test('clear wipes the revealed prose as the character before it appears', () => {
-  const game = play('rate 0.1s [A.] clear [B.] stop');
+  const game = play('rate 10 [A.] clear [B.] stop');
   game.tick(200);
   assert.equal(game.view().prose, '');
   assert.deepEqual(game.view().lines, []);

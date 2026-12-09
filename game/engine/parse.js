@@ -111,13 +111,9 @@ class Reader {
     return true;
   }
 
-  // A time operand with its unit: 20c or 0.05s. Returns { value, unit, line }.
+  // A time operand in seconds: 2s or 0.05s. Returns { value, unit, line }.
   time(what) {
-    const next = this.tokens[this.at];
-    if (!next || next.type !== 'word' || Object.hasOwn(INSTRUCTIONS, next.value)) {
-      throw this.#missing(`time for ${what}`);
-    }
-    this.at++;
+    const next = this.#operand(`time for ${what}`);
     const match = /^(\d+(?:\.\d+)?|\.\d+)([cs]?)$/.exec(next.value);
     if (!match) {
       throw new ScriptError(`Bad time "${next.value}" for ${what}: write a number zero or more with a unit, like 20c or 0.05s`, next.line);
@@ -126,6 +122,40 @@ class Reader {
       throw new ScriptError(`The time "${next.value}" for ${what} needs a unit: c (characters per second) or s (seconds)`, next.line);
     }
     return { value: Number(match[1]), unit: match[2], line: next.line };
+  }
+
+  // A pace operand: a bare number of characters per second, like 20 or 2.5.
+  // The old units (20c, 0.5s) are read only to say what to write instead.
+  // Returns { value, line } with value above zero.
+  pace(what) {
+    const next = this.#operand(`pace for ${what}`);
+    const match = /^(\d+(?:\.\d+)?|\.\d+)([cs]?)$/.exec(next.value);
+    if (!match) {
+      throw new ScriptError(`Bad pace "${next.value}" for ${what}: write a number of characters per second, like ${what} 20`, next.line);
+    }
+    const number = Number(match[1]);
+    const unit = match[2];
+    if (unit === 's' && number === 0) {
+      throw new ScriptError(`${what} 0s is gone: use snap and snapstop to show text at once`, next.line);
+    }
+    if (number === 0) {
+      throw new ScriptError(`${what} ${next.value} would never reveal the next character: write stop for an endless wait`, next.line);
+    }
+    if (unit === 'c') throw new ScriptError(`The unit c is gone: write ${what} ${shortNumber(number)}`, next.line);
+    if (unit === 's') {
+      throw new ScriptError(`The unit s is gone, and ${next.value} per gap is ${shortNumber(1 / number)} characters per second: write ${what} ${shortNumber(1 / number)}`, next.line);
+    }
+    return { value: number, line: next.line };
+  }
+
+  // The next word as an operand, or a "missing" error naming it.
+  #operand(what) {
+    const next = this.tokens[this.at];
+    if (!next || next.type !== 'word' || Object.hasOwn(INSTRUCTIONS, next.value)) {
+      throw this.#missing(what);
+    }
+    this.at++;
+    return next;
   }
 
   // A text operand in brackets. Returns { value, breakLine } where breakLine
@@ -161,6 +191,11 @@ class Reader {
       }
     }
   }
+}
+
+// A number written with at most 3 significant digits and no trailing zeros.
+function shortNumber(n) {
+  return String(Number(n.toPrecision(3)));
 }
 
 // Splits the source into tokens, each with its line:

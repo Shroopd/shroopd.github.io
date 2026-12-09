@@ -49,7 +49,7 @@ stop
 
 scene scene_d title=[Scene D]
 prompt d1 [item one] scene_b
-rate 20c
+rate 20
 [Lorem D.]
 wait 5s
 [Ipsum D.]
@@ -313,9 +313,9 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
       const readout = () => page(`document.querySelector('.debug-panel-timing').textContent`);
-      await until(async () => (await readout()) === 'Pace instant; at a stop', `the stop readout (was "${await readout()}")`);
+      await until(async () => (await readout()) === 'Pace none; at a stop', `the stop readout (was "${await readout()}")`);
       await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene D').click()`);
-      await until(async () => /^Pace 0\.050 s per gap \(20\.0 c\); wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
+      await until(async () => /^Pace 20 characters per second; wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
       await page(`document.getElementById('debug-panel-toggle').click()`);
     });
 

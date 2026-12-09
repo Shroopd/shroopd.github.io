@@ -325,8 +325,8 @@ function drawDebugPanel(view) {
 
 // The debug panel's timing line: the pace in effect, then the time left in a
 // wait, or that the reveal is at a stop.
-function timingReadout({ paceMs, waitLeftMs, atStop }) {
-  const pace = paceMs === 0 ? 'instant' : `${(paceMs / 1000).toFixed(3)} s per gap (${(1000 / paceMs).toFixed(1)} c)`;
+function timingReadout({ paceCps, waitLeftMs, atStop }) {
+  const pace = paceCps === null ? 'none' : `${Number(paceCps.toPrecision(3))} characters per second`;
   if (atStop) return `Pace ${pace}; at a stop`;
   if (waitLeftMs !== null) return `Pace ${pace}; wait, ${(waitLeftMs / 1000).toFixed(1)} s left`;
   return `Pace ${pace}`;

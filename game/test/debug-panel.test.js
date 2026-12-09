@@ -22,21 +22,21 @@ test('each open prompt reports its live distance to the normalised input', () =>
 });
 
 test('timing reports the pace in effect, scaled by the multiplier', () => {
-  const game = play('scene a prompt p1 [x] a [A] rate 20c [B] rate 0.5s [C] stop');
-  assert.deepEqual(game.view().timing, { paceMs: 50, waitLeftMs: null, atStop: false });
+  const game = play('scene a prompt p1 [x] a [A] rate 20 [B] rate 2 [C] stop');
+  assert.deepEqual(game.view().timing, { paceCps: 20, waitLeftMs: null, atStop: false });
   game.tick(50);
-  assert.equal(game.view().timing.paceMs, 500);
+  assert.equal(game.view().timing.paceCps, 2);
   game.setSpeedMultiplier(2);
-  assert.equal(game.view().timing.paceMs, 1000);
+  assert.equal(game.view().timing.paceCps, 1);
 });
 
 test('timing reports the time left in a wait, and when the reveal is at a stop', () => {
   const game = play('scene a prompt p1 [x] a wait 2s [A] stop');
-  assert.deepEqual(game.view().timing, { paceMs: 0, waitLeftMs: 2000, atStop: false });
+  assert.deepEqual(game.view().timing, { paceCps: null, waitLeftMs: 2000, atStop: false });
   game.tick(500);
   assert.equal(game.view().timing.waitLeftMs, 1500);
   game.tick(1500);
-  assert.deepEqual(game.view().timing, { paceMs: 0, waitLeftMs: null, atStop: true });
+  assert.deepEqual(game.view().timing, { paceCps: null, waitLeftMs: null, atStop: true });
 });
 
 test('a stop reached with no prompts open is an ending, not a runtime warning', () => {

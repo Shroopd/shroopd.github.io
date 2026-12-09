@@ -58,7 +58,8 @@ test('every grammar pattern is a valid regular expression', () => {
 test('the time, setting and comment rules match their cases', () => {
   const { repository } = json('syntaxes/adv.tmLanguage.json');
   const time = new RegExp(repository.time.match);
-  assert.ok(time.test('20c') && time.test('0.5s') && !time.test('20') && !time.test('x20c'));
+  for (const yes of ['20', '2.5', '.5', '2s', '0.5s']) assert.ok(time.test(yes), yes);
+  for (const no of ['x20', 'item_20', 'p1']) assert.ok(!time.test(no), no);
   const setting = new RegExp(repository.setting.match);
   assert.deepEqual(setting.exec('if=!flag_1').slice(1), ['if', '=', '!', 'flag_1']);
   assert.deepEqual(setting.exec('radius=2').slice(1), ['radius', '=', '', '2']);

@@ -101,23 +101,44 @@ test('a bad setting is an error on its line', () => {
   );
 });
 
-test('a time without a unit, or that is not a number, is an error on its line', () => {
-  assertErrors(['rate 20', 'late 0.5', 'wait 2', 'rate fast', 'rate -1s', 'wait 2c', 'stop'].join('\n'), [
-    [1, /needs a unit/i],
-    [2, /needs a unit/i],
-    [3, /needs a unit/i],
-    [4, /bad time/i],
-    [5, /bad time/i],
-    [6, /wait takes seconds/i],
+test('a pace is a bare number of characters per second, and wait takes seconds', () => {
+  for (const [pace, ms] of [['20', 50], ['2.5', 400], ['.5', 2000]]) {
+    for (const word of ['rate', 'late']) {
+      const game = play(`${word} ${pace} [AB] stop`);
+      game.tick(ms * 3);
+      assert.equal(game.view().prose, 'AB', `${word} ${pace}`);
+    }
+  }
+  assertErrors(['rate fast', 'late -1', 'rate 1e3', 'wait 2', 'wait 2c', 'rate', 'stop'].join('\n'), [
+    [1, /bad pace.*(rate|late) 20/i],
+    [2, /bad pace.*(rate|late) 20/i],
+    [3, /bad pace.*(rate|late) 20/i],
+    [4, /needs a unit/i],
+    [5, /wait takes seconds/i],
+    [6, /missing/i],
   ]);
 });
 
-test('rate 0c and late 0c are errors that point to stop; rate 0s is instant pace', () => {
-  assertErrors('rate 0c\nlate 0c\nstop', [
-    [1, /stop/],
-    [2, /stop/],
-  ]);
-  assert.equal(play('rate 0s [Lorem.] late 0s stop').view().prose, 'Lorem.');
+test('pace operands with the old units are errors that say what to write', () => {
+  for (const word of ['rate', 'late']) {
+    assertErrors([`${word} 20c`, `${word} 0.5s`, `${word} 0.3s`, `${word} 4s`, `${word} 0.0001s`, 'stop'].join('\n'), [
+      [1, new RegExp(`write ${word} 20$`)],
+      [2, new RegExp(`write ${word} 2$`)],
+      [3, new RegExp(`write ${word} 3\.33$`)],
+      [4, new RegExp(`write ${word} 0\.25$`)],
+      [5, new RegExp(`write ${word} 10000$`)],
+    ]);
+  }
+});
+
+test('pace 0 is an error that points to stop, and 0s to snap', () => {
+  for (const word of ['rate', 'late']) {
+    assertErrors([`${word} 0`, `${word} 0c`, `${word} 0s`, 'stop'].join('\n'), [
+      [1, /stop/],
+      [2, /stop/],
+      [3, /snap.*snapstop/],
+    ]);
+  }
 });
 
 test('an unclosed [ is an error on the line where the text starts', () => {
@@ -168,7 +189,7 @@ test('a duplicate scene name is an error on the line of the repeat', () => {
 });
 
 test('errors after an earlier error are still reported', () => {
-  assertErrors('scene a\nrate 20\nlorem\nstop', [
+  assertErrors('scene a\nrate 20c\nlorem\nstop', [
     [2, /unit/i],
     [3, /unknown instruction/i],
   ]);

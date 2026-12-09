@@ -27,12 +27,12 @@ export const INSTRUCTIONS = {
     return op;
   },
 
-  // rate 20c / rate 0.05s: the gap at this position takes the new pace.
+  // rate 20 / rate 2.5: the gap at this position takes the new pace.
   rate(r) {
     return { kind: 'rate', msPerGap: pace(r, 'rate') };
   },
 
-  // late 20c / late 0.05s: the gap at this position keeps the old pace.
+  // late 20 / late 2.5: the gap at this position keeps the old pace.
   late(r) {
     return { kind: 'late', msPerGap: pace(r, 'late') };
   },
@@ -137,12 +137,9 @@ export function isName(word) {
   return NAME.test(word) && !RESERVED.includes(word);
 }
 
+// The pace operand in characters per second, as ms of script time per gap.
 function pace(r, what) {
-  const time = r.time(what);
-  if (time.value === 0 && time.unit === 'c') {
-    throw new ScriptError(`${what} 0c would never reveal the next character: write stop for an endless wait`, time.line);
-  }
-  return time.unit === 's' ? time.value * 1000 : 1000 / time.value;
+  return 1000 / r.pace(what).value;
 }
 
 // if=flag / if=!flag

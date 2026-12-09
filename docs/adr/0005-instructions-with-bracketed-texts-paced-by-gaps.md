@@ -5,7 +5,7 @@ supersedes: the inline-tag syntax of ADR 0002 and the line-break rules of ADR 00
 
 # The script is instructions with bracketed texts, paced by gaps
 
-The script is now a sequence of instructions separated by whitespace, like assembly, with the texts to reveal written in square brackets: `scene a rate 20c [lorem ipsum] prompt p1 [item_1] b stop`. It used to be prose with `{tags}` inline. We switched because, once the language had grown, it read as commands with some text inside rather than text with some commands inside. Quotes can't serve as the text delimiter because dialogue uses them, and brackets are one keystroke and rare in prose.
+The script is now a sequence of instructions separated by whitespace, like assembly, with the texts to reveal written in square brackets: `scene a rate 20 [lorem ipsum] prompt p1 [item_1] b stop`. It used to be prose with `{tags}` inline. We switched because, once the language had grown, it read as commands with some text inside rather than text with some commands inside. Quotes can't serve as the text delimiter because dialogue uses them, and brackets are one keystroke and rare in prose.
 
 ADR 0002's core stays: the instruction set is closed, flags are the only state, and conditions are a single flag or its negation. What changes is only how the script is written.
 
@@ -24,10 +24,14 @@ Live text is characters alternating with gaps. A **pace** is a register: it stay
 
 Every other instruction acts as the character before it appears, so the gap follows the instruction. `wait 2s` replaces the gap it sits in, and several waits in one gap add up. `stop` is an endless wait, and a snap fast-forwards the clock, so it can never pass a stop. That is the only reason snaps halt there; no special case is needed.
 
-Totals ("this stretch takes 3 s") were dropped. They needed the engine to look ahead to the end of the stretch, and they made the boundary gaps ambiguous. `rate 0c` is a load error, so `stop` is the only way to write an endless gap. `end` was dropped too, because `close all stop` does the same job.
+Totals ("this stretch takes 3 s") were dropped. They needed the engine to look ahead to the end of the stretch, and they made the boundary gaps ambiguous. `rate 0` is a load error, so `stop` is the only way to write an endless gap. `end` was dropped too, because `close all stop` does the same job.
 
 ## Consequences
 
 - Script files use the `.adv` extension. The repo carries its own VS Code highlighter, because no existing highlighter knows the language.
 - Line breaks inside a text are kept verbatim, and line breaks outside a text are layout only. The transcript is still a stream of lines with explicit breaks (ADR 0003), but `{n}` is gone. A break is now a real line break inside a text, or `\n`.
 - Text with no pace set is no longer a load error, because there is always a pace. A scene that relies on the pace it inherits runs at instant pace when started from scene select.
+
+## Amendment, 2026-12-08: pace has one unit
+
+Pace is a speed with one unit, characters per second: `rate 20`, `late 2.5`. The seconds-per-gap unit (`0.05s`) and the `c` suffix are gone, and the old spellings are load errors that say what to write. `wait` keeps seconds. Instant pace is gone too: `snap` and `slap` (with `snapstop`) stand in for an unlimited pace, so a stretch shown at once no longer needs a second `rate` to restore the pace afterwards. A pace of zero is still `stop`. The engine still stores the pace as ms per gap internally; the debug panel shows it in characters per second.

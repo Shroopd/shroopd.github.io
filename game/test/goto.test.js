@@ -4,7 +4,7 @@ import { play } from './helpers.js';
 
 const SCRIPT =
   'scene a title=[Title A] [Aaaa] set flag_1 prompt p1 [item one] b stop ' +
-  'scene b [Bbbb] wait 1s scene c rate 0.1s [Cccccc] wait 1s close all stop';
+  'scene b [Bbbb] wait 1s scene c rate 10 [Cccccc] wait 1s close all stop';
 
 test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, empty input', () => {
   const game = play(SCRIPT);
@@ -23,7 +23,7 @@ test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, em
 });
 
 test('goTo starts at instant pace, whatever pace was in effect', () => {
-  const game = play('scene a rate 1s [Aa] stop scene b [Bb] late 1s [Cc] stop');
+  const game = play('scene a rate 1 [Aa] stop scene b [Bb] late 1 [Cc] stop');
   game.tick(1000);
   assert.equal(game.view().prose, 'A');
   game.goTo('b');

@@ -98,8 +98,8 @@
 //                        the rows; goTo empties the area, so it has no rows.
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
-//                        timing: { paceMs, waitLeftMs, atStop }: the pace in effect, in
-//                        ms per gap, and the time left in the wait the reveal is at
+//                        timing: { paceCps, waitLeftMs, atStop }: the pace in effect, in
+//                        characters per second (null before any pace is set), and the time left in the wait the reveal is at
 //                        (null when it is not at a wait), both scaled by the speed
 //                        multiplier; atStop is whether the reveal is at a stop.
 //                        ended: the reveal is at a stop with no prompts open, so the

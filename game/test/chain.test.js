@@ -35,7 +35,7 @@ test('chain naming an id no prompt has is a load error on its line', () => {
   assertErrors('scene a\nprompt p1 [item_1] a chain=nope\nstop', [[2, /nope/]]);
 });
 
-for (const body of ['[lorem]', 'wait 1s', 'stop', 'late 1s', 'snap s9', 'slap s9', 'jump room_c', 'scene room_c']) {
+for (const body of ['[lorem]', 'wait 1s', 'stop', 'late 1', 'snap s9', 'slap s9', 'jump room_c', 'scene room_c']) {
   test(`a named prompt after ${body.split(' ')[0]} is outside the entrance`, () => {
     assertErrors(withBody(body + '\n', body === 'scene room_c' ? '' : 'scene room_c\nstop\n' + (/^s[nl]ap/.test(body) ? 'snapstop s9\n' : '')), [[2, /"p3" does not open in the entrance of room_b/]]);
   });
@@ -48,7 +48,7 @@ test('a named prompt in the next scene only is outside the entrance', () => {
   );
 });
 
-for (const body of ['rate 1s', 'set f', 'unset f', 'close p9', 'clear', 'snapstop p9', 'prompt p9 [item_9] room_a']) {
+for (const body of ['rate 1', 'set f', 'unset f', 'close p9', 'clear', 'snapstop p9', 'prompt p9 [item_9] room_a']) {
   test(`a named prompt after ${body.split(' ')[0]} is in the entrance`, () => {
     const { errors } = load(withBody(body + '\n', 'scene room_c\nprompt p9 [item_9] room_a\nstop\n'));
     assert.deepEqual(errors.filter((e) => /entrance/.test(e.message)), []);
@@ -125,7 +125,7 @@ for (const multiplier of [0.25, 1, 8]) {
   test(`the hand-over does not depend on the clock (multiplier ${multiplier}, slow text and a wait after the entrance)`, () => {
     const game = play(
       'scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1] room_b closeothers=false chain=p3\nstop\n' +
-        'scene room_b\nrate 0.1s\nprompt p3 [item_3] room_a\n[lorem ipsum]\nwait 2s\nprompt p4 [item_4] room_a\nstop\n',
+        'scene room_b\nrate 10\nprompt p3 [item_3] room_a\n[lorem ipsum]\nwait 2s\nprompt p4 [item_4] room_a\nstop\n',
     );
     game.setSpeedMultiplier(multiplier);
     const before = placeOf(openPrompt(game, 'p1'));

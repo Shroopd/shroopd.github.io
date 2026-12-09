@@ -4,7 +4,7 @@ A script (`.adv`) is a sequence of **instructions** and **texts**, separated by 
 
 ```
 scene room_a title=[Room A]
-rate 20c
+rate 20
 [Lorem ipsum.]
 prompt p1 [item_1] room_b
 stop
@@ -25,15 +25,15 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 - **Comments** are `# …` to the end of the line, anywhere outside a text. Inside a text, `#` is an ordinary character.
 - **Names** (scenes, prompt ids, flags) use letters, digits and underscores. The instruction names and `all` are reserved and can't be used as names.
 - **Settings** are optional and written `key=value` with no spaces. A text value is written in brackets (`title=[Room A]`). A condition is `if=flag` (the flag is true) or `if=!flag` (the flag is false).
-- **Times** always carry a unit: `20c` is characters per second, `0.05s` is seconds.
+- **Waits** carry a unit: `2s` is seconds. A pace is a bare number of characters per second (`rate 20`).
 
 ## Instructions
 
 | Instruction | Meaning |
 |---|---|
 | `scene a` / `scene a title=[Room A]` | A label that jumps, prompts and scene select can go to. The reveal flows past it. Without a title, scene select shows the name. |
-| `rate 20c` / `rate 0.05s` | Sets the pace. The gap at this position takes the new pace. |
-| `late 20c` / `late 0.05s` | Sets the pace. The gap at this position keeps the old pace. |
+| `rate 20` / `rate 2.5` | Sets the pace, in characters per second (a bare number, no unit). The gap at this position takes the new pace. |
+| `late 20` / `late 2.5` | Sets the pace, in characters per second. The gap at this position keeps the old pace. |
 | `wait 2s` | Replaces the gap it sits in with 2 s. Waits in one gap add up. Open prompts stay open during it. |
 | `stop` | An endless wait: only a matching prompt moves the reveal on. |
 | `jump a` / `jump a if=f` / `jump a if=!f` | Continue from scene `a` (only when the condition holds). |
@@ -86,9 +86,9 @@ Loading fails, with the line of the prompt, if no prompt has the id `id`, or if 
 Live text is characters alternating with gaps. Every gap lasts as long as the pace in effect says, unless a wait sits in it.
 
 - The pace stays in effect across scenes, jumps and matches.
-- A fresh start (the top of the game, Restart or scene select) begins at instant pace, as if an empty character came first. So a `rate` as the first instruction makes a leading gap, and a `late` doesn't. A scene that relies on the pace it inherits runs at instant pace when started from scene select.
+- A fresh start (the top of the game, Restart or scene select) begins at instant pace for now, as if an empty character came first. So a `rate` as the first instruction makes a leading gap, and a `late` doesn't. A scene that relies on the pace it inherits runs at instant pace when started from scene select.
 - Every instruction except `late` acts as the character before it appears, so the gap comes after it. `late` comes after the gap at its position.
-- `rate 0s` is instant pace. `rate 0c` and `late 0c` are load errors: write `stop` for an endless wait.
+- The pace is a speed in characters per second, and nothing else: `rate 20`, `late 2.5`, `rate .5`. The old units are load errors that say what to write (`20c` and `0.5s` become `rate 20` and `rate 2`; a value that doesn't convert exactly is rounded to at most 3 significant digits, so `0.3s` becomes `rate 3.33`). `rate 0` and `late 0` are load errors too: write `stop` for an endless wait. Instant pace is gone: write `snap` and `snapstop` for text shown at once. `wait` still takes seconds, like `2s`.
 - A match counts as the character before its destination, so the destination's first character comes one gap (at the pace in effect) after the match.
 - The speed multiplier scales every gap and wait.
 
@@ -96,11 +96,11 @@ Timelines, from a fresh start:
 
 | Script | What shows when |
 |---|---|
-| `rate 1s [...] rate 0s [!!!]` | the dots at 1, 2 and 3 s, `!!!` at 3 s |
-| `late 1s [...] late 0s [!!!]` | the dots at 0, 1 and 2 s, `!!!` at 3 s |
-| `rate 0.5s [AAA] rate 10c [BBB] late 0s [CCC]` | A at 0.5, 1 and 1.5 s; B at 1.6, 1.7 and 1.8 s; C at 1.9 s |
-| `rate 1s [A] wait 2s [B]` | A at 1 s, B at 3 s (with `wait 1s wait 2s`, at 4 s) |
-| `rate 1s [A] close p1 [B]` | `p1` closes at 1 s as A appears, B at 2 s |
+| `rate 1 [...] snap s1 [!!!] snapstop s1` | the dots at 1, 2 and 3 s, `!!!` at 3 s |
+| `late 1 [...] slap s1 [!!!] snapstop s1` | the dots at 0, 1 and 2 s, `!!!` at 3 s |
+| `rate 2 [AAA] rate 10 [BBB] slap s1 [CCC] snapstop s1` | A at 0.5, 1 and 1.5 s; B at 1.6, 1.7 and 1.8 s; C at 1.9 s |
+| `rate 1 [A] wait 2s [B]` | A at 1 s, B at 3 s (with `wait 1s wait 2s`, at 4 s) |
+| `rate 1 [A] close p1 [B]` | `p1` closes at 1 s as A appears, B at 2 s |
 | `[A] wait 2s close p1 stop` | `p1` stays open for 2 s, then the reveal halts with any other prompts still open |
 
 A `late` after a wait in the same gap adds no time, because the wait already replaced the gap. A wait after a `late` adds its time after the gap.
@@ -118,7 +118,7 @@ A `stop` with prompts open on some routes but maybe none on others gets a warnin
 ## Snaps
 
 ```
-rate 2c
+rate 2
 [item_1] snap s1 [item_2] snapstop s1 [item_3]
 ```
 
@@ -137,7 +137,7 @@ An excerpt: scenes `room_c`, `room_d` and `room_e` are left out.
 
 ```
 scene room_a title=[Room A]
-rate 40c
+rate 40
 [Lorem ipsum dolor sit amet.
 ]
 prompt p1 [item_1] room_b
