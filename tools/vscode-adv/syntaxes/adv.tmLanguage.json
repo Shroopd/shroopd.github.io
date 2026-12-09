@@ -54,7 +54,7 @@
       }
     },
     "instruction-with-name": {
-      "match": "\\b(scene|jump|prompt|close|snapstop|snap|slap)\\s+([A-Za-z0-9_]+)",
+      "match": "\\b(scene|jump|prompt|close|land|skip|slip|snap|slap)\\s+([A-Za-z0-9_]+)",
       "captures": {
         "1": { "name": "keyword.control.adv" },
         "2": { "name": "entity.name.function.adv" }
@@ -82,7 +82,7 @@
     },
     "instruction": {
       "name": "keyword.control.adv",
-      "match": "\\b(?:all|clear|jump|late|prompt|rate|scene|set|slap|snap|snapstop|stop|unset|wait|close)\\b"
+      "match": "\\b(?:all|clear|jump|late|prompt|rate|scene|set|skip|slip|slap|snap|snapstop|land|stop|unset|wait|close)\\b"
     }
   }
 }

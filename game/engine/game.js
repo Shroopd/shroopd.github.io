@@ -55,6 +55,7 @@ export class Game {
   #area = new PromptArea(); // the place each listed prompt (open or closing) holds
   #chained = new Map(); // id of a prompt just handed a place -> { from: the id it came from, ms of ticks since }
   #handOver = null; // a matched prompt's place held for its chain=: { from, to, start, end } (op indices of the entrance)
+  #snapping = null; // the id a snap in progress runs to, while it waits out a wait
   #commitDepth = 0; // commits chained by prompts a snap opened
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
@@ -238,6 +239,10 @@ export class Game {
         this.#budget = 0;
         return;
       }
+      if (this.#snapping !== null) {
+        if (!this.#snapOn()) return;
+        continue;
+      }
       const op = ops[this.#pc];
       if (!op) {
         this.#stopped = true;
@@ -274,13 +279,15 @@ export class Game {
           // A match here goes on from the destination with the time left.
           if (this.#openPrompt(op)) this.#matchOnOpen(op);
           break;
-        case 'snapstop': // only a snap looks at these
+        case 'land': // only a fast-forward looks at these
           this.#pc++;
           break;
+        case 'skip':
         case 'snap':
           this.#pc++;
-          this.#commandSnap(op);
+          this.#commandFastForward(op);
           break;
+        case 'slip':
         case 'slap':
           // The gap at this position is spent at the pace first.
           if (this.#gapDue) {
@@ -288,7 +295,7 @@ export class Game {
             this.#gapDue = false;
           }
           this.#pc++;
-          this.#commandSnap(op);
+          this.#commandFastForward(op);
           break;
         case 'jump':
           if (this.#holds(op.condition)) {
@@ -406,7 +413,7 @@ export class Game {
     }
     this.#endHandOver();
     const opened = [];
-    this.#snap(prompt, opened);
+    this.#skipOnMatch(prompt, opened);
     if (prompt.clear !== false) this.#input = '';
     const others = prompt.closeothers !== false;
     this.#closePrompts((p) => p === prompt || others);
@@ -432,16 +439,16 @@ export class Game {
     }
   }
 
-  // The snap a matched prompt asks for: a fast-forward to its close (or a
-  // close all) or its snapstop, as its `snap` setting says (see #fastForward).
+  // The skip a matched prompt asks for: a fast-forward to its close (or a
+  // close all) or its land, as its `skip` setting says (see #fastForward).
   // Opened prompts are not matched against the input here but added to
   // `opened`, for the commit to check.
-  #snap(prompt, opened) {
-    if (prompt.snap === 'off') return;
+  #skipOnMatch(prompt, opened) {
+    if (prompt.skip === 'off') return;
     this.#fastForward(
       (op) =>
-        (prompt.snap === 'close' && op.kind === 'close' && (op.all || op.id === prompt.id)) ||
-        (prompt.snap === 'marker' && op.kind === 'snapstop' && op.id === prompt.id),
+        (prompt.skip === 'close' && op.kind === 'close' && (op.all || op.id === prompt.id)) ||
+        (prompt.skip === 'land' && op.kind === 'land' && op.id === prompt.id),
       (op) => {
         if (this.#openPrompt(op)) opened.push(op);
         return false;
@@ -449,15 +456,41 @@ export class Game {
     );
   }
 
-  // The snap a `snap` or `slap` instruction asks for, from just after it: a
-  // fast-forward to the snapstop with its id. Prompts it opens are handled as
-  // in the normal reveal, so one that the kept input matches ends the snap
-  // there, as the commit has moved the reveal on.
-  #commandSnap(op) {
+  // The fast-forward a skip, slip, snap or slap instruction asks for, from
+  // just after it: to the land with its id. A skip passes waits; a snap
+  // spends each wait it meets (see #snapOn). Prompts it opens are handled as
+  // in the normal reveal, so one that the kept input matches ends it there,
+  // as the commit has moved the reveal on.
+  #commandFastForward(op) {
+    if (op.kind === 'snap' || op.kind === 'slap') {
+      this.#snapping = op.id;
+      return;
+    }
     this.#fastForward(
-      (other) => other.kind === 'snapstop' && other.id === op.id,
+      (other) => other.kind === 'land' && other.id === op.id,
       (prompt) => this.#openPrompt(prompt) && this.#matchOnOpen(prompt),
+      false,
     );
+  }
+
+  // Carries a snap on: fast-forwards to its land or the next wait, spends the
+  // wait on the clock (open prompts can match during it) and goes on.
+  // Returns false when the budget runs out inside a wait.
+  #snapOn() {
+    const id = this.#snapping;
+    const atWait = this.#fastForward(
+      (other) => other.kind === 'land' && other.id === id,
+      (prompt) => this.#openPrompt(prompt) && this.#matchOnOpen(prompt),
+      true,
+    );
+    if (!atWait) {
+      this.#snapping = null;
+      return true;
+    }
+    if (!this.#spend(this.#program.ops[this.#pc].ms)) return false;
+    this.#gapDue = false;
+    this.#pc++;
+    return true;
   }
 
   // Fast-forwards the clock from where the reveal is, following normal flow,
@@ -466,8 +499,10 @@ export class Game {
   // but a stop (an endless wait) or a jump that is taken ends it there. Flags,
   // clear and prompt closes take effect. `onPrompt` takes each prompt op the
   // walk reaches, and returns true if the walk must end because the reveal
-  // was moved (a match). A snap or slap met on the way has no effect.
-  #fastForward(isStop, onPrompt) {
+  // was moved (a match). A skip, slip, snap or slap met on the way has no
+  // effect. With `spendWaits`, a wait ends the walk at the wait (returning
+  // true) for the caller to spend; otherwise waits are passed.
+  #fastForward(isStop, onPrompt, spendWaits) {
     const ops = this.#program.ops;
     for (; this.#pc < ops.length; this.#pc++) {
       const op = ops[this.#pc];
@@ -486,6 +521,7 @@ export class Game {
           this.#gapDue = false;
           break;
         case 'wait':
+          if (spendWaits) return true;
           this.#gapDue = false;
           break;
         case 'prompt':
@@ -496,9 +532,11 @@ export class Game {
         case 'jump':
           if (this.#holds(op.condition)) return;
           break;
+        case 'skip':
+        case 'slip':
         case 'snap':
         case 'slap':
-        case 'snapstop':
+        case 'land':
           break;
         default:
           this.#applyInstant(op);
@@ -608,6 +646,7 @@ export class Game {
   #goToOp(index) {
     this.#pc = index;
     this.#offset = 0;
+    this.#snapping = null;
   }
 
   // Adds revealed characters to the transcript.

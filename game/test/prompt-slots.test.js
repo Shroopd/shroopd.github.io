@@ -220,7 +220,7 @@ test('whatever the order of ticks and matches, in either mode, listed prompts ne
   const script =
     `rate 1000000000c scene a prompt p1 [a${L1}] b prompt p2 [aa] c closeothers=false prompt p3 [b${L3}] b [Lorem.\n] wait 0.5s ` +
     `close p1 prompt p4 [bb] a prompt p5 [c${L2}] c [Ipsum.\n] wait 0.5s close p3 prompt p6 [cc] b stop ` +
-    `scene b prompt p7 [d${L3}] c prompt p8 [dd] a prompt p9 [e${L2}] a snap=close [Dolor.\n] wait 0.2s ` +
+    `scene b prompt p7 [d${L3}] c prompt p8 [dd] a prompt p9 [e${L2}] a skip=close [Dolor.\n] wait 0.2s ` +
     `close p9 prompt p10 [ee] c [Sit.] wait 0.2s close p7 wait 1s jump a ` +
     `scene c prompt p11 [f${L1}] a prompt p12 [ff] b closeothers=false prompt p13 [g${L3}] b [Amet.\n] wait 0.3s stop`;
   const actions = [

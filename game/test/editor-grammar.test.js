@@ -30,9 +30,9 @@ test('the grammar lists exactly the engine\'s instruction names and all', () => 
 test('the grammar names the instructions that take a name', () => {
   const rule = json('syntaxes/adv.tmLanguage.json').repository['instruction-with-name'].match;
   const listed = /\(([a-z|]+)\)/.exec(rule)[1].split('|');
-  assert.deepEqual(listed.sort(), ['close', 'jump', 'prompt', 'scene', 'slap', 'snap', 'snapstop']);
+  assert.deepEqual(listed.sort(), ['close', 'jump', 'land', 'prompt', 'scene', 'skip', 'slap', 'slip', 'snap']);
   assert.ok(listed.every((name) => INSTRUCTION_NAMES.includes(name)));
-  assert.deepEqual(new RegExp(rule).exec('snapstop s1').slice(1), ['snapstop', 's1']);
+  assert.deepEqual(new RegExp(rule).exec('land s1').slice(1), ['land', 's1']);
 });
 
 test('the grammar names the flag after set and unset like a flag in a setting', () => {
@@ -81,7 +81,7 @@ test('a prompt\'s text is a string and its destination a name; other texts are p
   const { repository } = json('syntaxes/adv.tmLanguage.json');
   const { prompt, text } = repository;
   assert.deepEqual(new RegExp(prompt.begin).exec('prompt p1 [item_1] room_a').slice(1), ['prompt', 'p1', '[']);
-  assert.deepEqual(new RegExp(prompt.end).exec('] room_a snap=off').slice(1), [']', 'room_a']);
+  assert.deepEqual(new RegExp(prompt.end).exec('] room_a skip=off').slice(1), [']', 'room_a']);
   assert.ok(prompt.contentName.startsWith('string.'));
   assert.ok(!text.name && !text.contentName.startsWith('string.'));
   // Brackets that open and close a text are not string tokens, so the editor

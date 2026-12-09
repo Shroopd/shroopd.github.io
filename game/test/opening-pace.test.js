@@ -14,16 +14,16 @@ test('text before any pace is a load error on the text line', () => {
   assert.equal(paceErrors('set flag_1\n\n[lorem]\nrate 10c stop')[0].line, 3);
 });
 
-test('a wait, a stop, a snap and a slap before any pace are load errors', () => {
+test('a wait, a stop, a skip and a slip before any pace are load errors', () => {
   assert.equal(paceErrors('wait 1s\nrate 10c [lorem] stop')[0].line, 1);
   assert.equal(paceErrors('stop')[0].line, 1);
-  assert.equal(paceErrors('snap s1\n[a]\nsnapstop s1 stop')[0].line, 1);
-  assert.equal(paceErrors('slap s1\n[a]\nsnapstop s1 stop')[0].line, 1);
+  assert.equal(paceErrors('skip s1\n[a]\nland s1 stop')[0].line, 1);
+  assert.equal(paceErrors('slip s1\n[a]\nland s1 stop')[0].line, 1);
 });
 
-test('prompts, flags, close, clear and snapstop before the first rate are allowed', () => {
+test('prompts, flags, close, clear and land before the first rate are allowed', () => {
   const script =
-    'scene a\nset flag_1\nprompt p1 [item_1] b\nclose p1\nclear\nsnapstop p1\nrate 10c\n[lorem] stop\n' +
+    'scene a\nset flag_1\nprompt p1 [item_1] b\nclose p1\nclear\nland p1\nrate 10c\n[lorem] stop\n' +
     'scene b\nrate 10c [ipsum] stop';
   assert.deepEqual(paceErrors(script), []);
 });

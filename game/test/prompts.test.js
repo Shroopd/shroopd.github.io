@@ -37,7 +37,7 @@ test('input that is not exactly a prompt text does nothing', () => {
 
 test('a match clears the input, closes all prompts, drops unrevealed text and continues from the destination', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b snap=off prompt p2 [item two] c snap=off rate 10c [Lorem ipsum.] stop ' +
+    'rate 1000000000c scene a prompt p1 [item one] b skip=off prompt p2 [item two] c skip=off rate 10c [Lorem ipsum.] stop ' +
       'scene b [Dolor.] prompt p3 [item three] c stop ' +
       'scene c close all stop',
   );
@@ -86,7 +86,7 @@ test('after an end, input does nothing', () => {
 });
 
 const SIMPLE =
-  'rate 1000000000c scene a prompt p1 [item one] b snap=off prompt p2 [item two] c snap=off rate 5c [Lorem.] stop ' +
+  'rate 1000000000c scene a prompt p1 [item one] b skip=off prompt p2 [item two] c skip=off rate 5c [Lorem.] stop ' +
   'scene b [Ipsum.] stop scene c [Dolor.] stop';
 const highlighted = (game) => game.view().prompts.filter((p) => p.highlighted).map((p) => p.id);
 

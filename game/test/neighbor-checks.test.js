@@ -75,11 +75,11 @@ test('a prompt left open by a closeothers=false match is a neighbor of the promp
   );
 });
 
-test('a prompt opened during a snap and left open is a neighbor of the prompts the destination opens, but not of the snapping prompt', () => {
+test('a prompt opened during a skip and left open is a neighbor of the prompts the destination opens, but not of the snapping prompt', () => {
   assertErrors(
     [
-      'rate 1000000000c scene a prompt r [item one] b radius=3 closeothers=false snap=marker [Lorem.] close r',
-      'prompt q [item onx] a radius=3 snapstop r [Ipsum.] stop',
+      'rate 1000000000c scene a prompt r [item one] b radius=3 closeothers=false skip=land [Lorem.] close r',
+      'prompt q [item onx] a radius=3 land r [Ipsum.] stop',
       'scene b',
       'prompt s [item one] a radius=1',
       '[Dolor.] stop',
@@ -209,7 +209,7 @@ test('after a fallback the kept input is the exact text, so only the next prompt
   );
 });
 
-test('the neighbor check treats a prompt with no snap setting as snap=close, and snap=off as not snapping', () => {
+test('the neighbor check treats a prompt with no skip setting as skip=close, and skip=off as not snapping', () => {
   const script = (setting) =>
     [
       `rate 1000000000c scene a prompt r [item one] b radius=3 closeothers=false${setting} [Lorem.]`,
@@ -221,6 +221,6 @@ test('the neighbor check treats a prompt with no snap setting as snap=close, and
   const found = (setting) => load(script(setting)).errors.map((e) => `${e.line}: ${e.message}`);
   assert.equal(found('').length, 1);
   assert.match(found('')[0], /^4: .*s.*unreachable.*q/i);
-  assert.deepEqual(found(' snap=close'), found(''));
-  assert.deepEqual(found(' snap=off'), []);
+  assert.deepEqual(found(' skip=close'), found(''));
+  assert.deepEqual(found(' skip=off'), []);
 });

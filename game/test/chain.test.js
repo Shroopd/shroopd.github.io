@@ -35,9 +35,9 @@ test('chain naming an id no prompt has is a load error on its line', () => {
   assertErrors('scene a\nprompt p1 [item_1] a chain=nope\nstop', [[2, /nope/]]);
 });
 
-for (const body of ['[lorem]', 'wait 1s', 'stop', 'late 1c', 'snap s9', 'slap s9', 'jump room_c', 'scene room_c']) {
+for (const body of ['[lorem]', 'wait 1s', 'stop', 'late 1c', 'skip s9', 'slip s9', 'snap s9', 'slap s9', 'jump room_c', 'scene room_c']) {
   test(`a named prompt after ${body.split(' ')[0]} is outside the entrance`, () => {
-    assertErrors(withBody(body + '\n', body === 'scene room_c' ? '' : 'scene room_c\nstop\n' + (/^s[nl]ap/.test(body) ? 'snapstop s9\n' : '')), [[2, /"p3" does not open in the entrance of room_b/]]);
+    assertErrors(withBody(body + '\n', body === 'scene room_c' ? '' : 'scene room_c\nstop\n' + (/^s(kip|lip|nap|lap)/.test(body) ? 'land s9\n' : '')), [[2, /"p3" does not open in the entrance of room_b/]]);
   });
 }
 
@@ -48,7 +48,7 @@ test('a named prompt in the next scene only is outside the entrance', () => {
   );
 });
 
-for (const body of ['rate 1c', 'set f', 'unset f', 'close p9', 'clear', 'snapstop p9', 'prompt p9 [item_9] room_a']) {
+for (const body of ['rate 1c', 'set f', 'unset f', 'close p9', 'clear', 'land p9', 'prompt p9 [item_9] room_a']) {
   test(`a named prompt after ${body.split(' ')[0]} is in the entrance`, () => {
     const { errors } = load(withBody(body + '\n', 'scene room_c\nprompt p9 [item_9] room_a\nstop\n'));
     assert.deepEqual(errors.filter((e) => /entrance/.test(e.message)), []);

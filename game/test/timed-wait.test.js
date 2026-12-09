@@ -15,7 +15,7 @@ test('a wait lets the reveal carry on once its time runs out, with prompts and i
 });
 
 test('a match during a wait goes to the destination', () => {
-  const game = play('rate 1000000000c scene a prompt p1 [item one] b snap=off [Aaaa] wait 5s [Bbbb] close all stop scene b [Cccc] wait 1s close all stop');
+  const game = play('rate 1000000000c scene a prompt p1 [item one] b skip=off [Aaaa] wait 5s [Bbbb] close all stop scene b [Cccc] wait 1s close all stop');
   game.tick(2000);
   game.setInput('item one');
   assert.equal(game.view().prose, 'AaaaCccc');

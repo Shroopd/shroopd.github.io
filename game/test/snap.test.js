@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { load } from '../engine/engine.js';
 import { play } from './helpers.js';
 
-test('snap=close reveals the rest of the text up to its close, then continues from the destination', () => {
+test('skip=close reveals the rest of the text up to its close, then continues from the destination', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b snap=close [Lorem.] wait 10s [Ipsum.] wait 10s close p1 [Dolor.] wait 10s stop ' +
+    'rate 1000000000c scene a prompt p1 [item one] b skip=close [Lorem.] wait 10s [Ipsum.] wait 10s close p1 [Dolor.] wait 10s stop ' +
       'scene b [Sit.] close all stop',
   );
   game.tick(1000);
@@ -17,9 +17,9 @@ test('snap=close reveals the rest of the text up to its close, then continues fr
 
 const promptIds = (game) => game.view().prompts.map((p) => p.id);
 
-test('snap=marker reveals the rest of the text up to the prompt\'s snap-stop', () => {
+test('skip=land reveals the rest of the text up to the prompt\'s skip-stop', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b snap=marker [Lorem.] wait 10s snapstop p1 [Ipsum.] wait 10s stop ' +
+    'rate 1000000000c scene a prompt p1 [item one] b skip=land [Lorem.] wait 10s land p1 [Ipsum.] wait 10s stop ' +
       'scene b [Sit.] close all stop',
   );
   game.setInput('item one');
@@ -27,9 +27,9 @@ test('snap=marker reveals the rest of the text up to the prompt\'s snap-stop', (
   assert.ok(game.view().prose.endsWith('Sit.'));
 });
 
-test('a snapstop takes no time and does not change normal flow', () => {
+test('a land takes no time and does not change normal flow', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b snap=marker rate 4c [Lorem.] snapstop p1 [Ipsum.] stop ' +
+    'rate 1000000000c scene a prompt p1 [item one] b skip=land rate 4c [Lorem.] land p1 [Ipsum.] stop ' +
       'scene b close all stop',
   );
   game.tick(750);
@@ -38,18 +38,18 @@ test('a snapstop takes no time and does not change normal flow', () => {
   assert.equal(game.view().prose, 'Lorem.Ipsum.');
 });
 
-test('snap=close ignores snap-stops', () => {
+test('skip=close ignores skip-stops', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b snap=close [Lorem.] wait 10s snapstop p1 [Ipsum.] wait 10s close p1 [Dolor.] wait 10s stop ' +
+    'rate 1000000000c scene a prompt p1 [item one] b skip=close [Lorem.] wait 10s land p1 [Ipsum.] wait 10s close p1 [Dolor.] wait 10s stop ' +
       'scene b close all stop',
   );
   game.setInput('item one');
   assert.equal(game.view().prose, 'Lorem.Ipsum.');
 });
 
-test('a snap reveals from partway through a text', () => {
+test('a skip reveals from partway through a text', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b snap=close rate 1c [Lorem ipsum.] close p1 stop scene b close all stop',
+    'rate 1000000000c scene a prompt p1 [item one] b skip=close rate 1c [Lorem ipsum.] close p1 stop scene b close all stop',
   );
   game.tick(5000);
   assert.equal(game.view().prose, 'Lorem');
@@ -57,9 +57,9 @@ test('a snap reveals from partway through a text', () => {
   assert.equal(game.view().prose, 'Lorem ipsum.');
 });
 
-test('a snap passes scenes, waits and pace changes, which take effect along the way, but halts at a stop', () => {
+test('a skip passes scenes, waits and pace changes, which take effect along the way, but halts at a stop', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] z snap=close rate 1c [Lorem.] scene b [Ipsum.] rate 10c wait 5s [Dolor.] late 0.5c wait 10s ' +
+    'rate 1000000000c scene a prompt p1 [item one] z skip=close rate 1c [Lorem.] scene b [Ipsum.] rate 10c wait 5s [Dolor.] late 0.5c wait 10s ' +
       'stop [Sit.] close p1 scene z [Z] stop',
   );
   game.setInput('item one');
@@ -72,9 +72,9 @@ test('a snap passes scenes, waits and pace changes, which take effect along the 
   assert.equal(game.view().prose, 'Lorem.Ipsum.Dolor.Z');
 });
 
-test('a snap stops at an unconditional jump, a close all, and a jump whose condition holds', () => {
+test('a skip stops at an unconditional jump, a close all, and a jump whose condition holds', () => {
   const jumpScript = (instruction) =>
-    `rate 1000000000c scene a set f prompt p1 [item one] z snap=close [Lorem.] wait 10s ${instruction} [Ipsum.] wait 10s close p1 stop ` +
+    `rate 1000000000c scene a set f prompt p1 [item one] z skip=close [Lorem.] wait 10s ${instruction} [Ipsum.] wait 10s close p1 stop ` +
     'scene b [Never.] close all stop scene z [Sit.] close all stop';
   for (const instruction of ['jump b', 'jump b if=f', 'close all stop']) {
     const game = play(jumpScript(instruction));
@@ -83,18 +83,18 @@ test('a snap stops at an unconditional jump, a close all, and a jump whose condi
   }
 });
 
-test('a snap follows a jump whose condition does not hold', () => {
+test('a skip follows a jump whose condition does not hold', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] z snap=close [Lorem.] wait 10s jump b if=f [Ipsum.] wait 10s close p1 stop ' +
+    'rate 1000000000c scene a prompt p1 [item one] z skip=close [Lorem.] wait 10s jump b if=f [Ipsum.] wait 10s close p1 stop ' +
       'scene b close all stop scene z [Sit.] close all stop',
   );
   game.setInput('item one');
   assert.equal(game.view().prose, 'Lorem.Ipsum.Sit.');
 });
 
-test('a snap stops at the end of the script', () => {
+test('a skip stops at the end of the script', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] z snap=close [Lorem.] wait 10s jump b scene b close all stop scene z [Sit.] close all stop',
+    'rate 1000000000c scene a prompt p1 [item one] z skip=close [Lorem.] wait 10s jump b scene b close all stop scene z [Sit.] close all stop',
   );
   game.setInput('item one');
   assert.ok(!game.view().prose.includes('Ipsum'));
@@ -103,7 +103,7 @@ test('a snap stops at the end of the script', () => {
 
 test('set, unset and clear fire inside a snapped stretch', () => {
   const game = play(
-    'rate 1000000000c scene a set f prompt p1 [item one] z snap=close [Lorem.] wait 10s unset f set g clear [Ipsum.] wait 10s close p1 stop ' +
+    'rate 1000000000c scene a set f prompt p1 [item one] z skip=close [Lorem.] wait 10s unset f set g clear [Ipsum.] wait 10s close p1 stop ' +
       'scene z [Sit.] close all stop jump z if=h',
   );
   assert.deepEqual(game.view().flags, { f: true, g: false, h: false });
@@ -112,10 +112,10 @@ test('set, unset and clear fire inside a snapped stretch', () => {
   assert.equal(game.view().prose, 'Ipsum.Sit.');
 });
 
-test('other prompts open and close inside a snapped stretch; their snap-stops are ignored', () => {
+test('other prompts open and close inside a snapped stretch; their skip-stops are ignored', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] z snap=close closeothers=false prompt p2 [item two] z [Lorem.] wait 10s ' +
-      'prompt p3 [item three] z snap=marker prompt p4 [item four] z close p2 snapstop p3 [Ipsum.] wait 10s close p4 ' +
+    'rate 1000000000c scene a prompt p1 [item one] z skip=close closeothers=false prompt p2 [item two] z [Lorem.] wait 10s ' +
+      'prompt p3 [item three] z skip=land prompt p4 [item four] z close p2 land p3 [Ipsum.] wait 10s close p4 ' +
       '[Dolor.] wait 10s close p1 stop scene z [Sit.] stop',
   );
   assert.deepEqual(promptIds(game), ['p1', 'p2']);
@@ -126,7 +126,7 @@ test('other prompts open and close inside a snapped stretch; their snap-stops ar
 
 test('prompts opened in the snapped stretch are closed by closeothers, and kept without it', () => {
   const script = (setting) =>
-    `rate 1000000000c scene a prompt p1 [item one] z snap=close ${setting} [Lorem.] wait 10s prompt p2 [item two] z ` +
+    `rate 1000000000c scene a prompt p1 [item one] z skip=close ${setting} [Lorem.] wait 10s prompt p2 [item two] z ` +
     '[Ipsum.] wait 10s close p1 stop scene z [Sit.] stop';
   const closing = play(script('closeothers=true'));
   closing.setInput('item one');
@@ -136,9 +136,9 @@ test('prompts opened in the snapped stretch are closed by closeothers, and kept 
   assert.deepEqual(promptIds(keeping), ['p2']);
 });
 
-test('the snap runs before the input is cleared: clear=false keeps the input, clear=true empties it', () => {
+test('the skip runs before the input is cleared: clear=false keeps the input, clear=true empties it', () => {
   const script = (setting) =>
-    `rate 1000000000c scene a prompt p1 [item one] z snap=close ${setting} [Lorem.] wait 10s close p1 stop scene z stop`;
+    `rate 1000000000c scene a prompt p1 [item one] z skip=close ${setting} [Lorem.] wait 10s close p1 stop scene z stop`;
   const keeping = play(script('clear=false'));
   keeping.setInput('item one');
   assert.equal(keeping.view().input, 'item one');
@@ -147,10 +147,10 @@ test('the snap runs before the input is cleared: clear=false keeps the input, cl
   assert.equal(clearing.view().input, '');
 });
 
-test('a prompt opened in the snapped stretch matches the kept input once the commit is done, not during the snap', () => {
+test('a prompt opened in the snapped stretch matches the kept input once the commit is done, not during the skip', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] z snap=close clear=false closeothers=false [Lorem.] wait 10s ' +
-      'prompt p2 [item one] y snap=off [Ipsum.] wait 10s close p1 stop scene y [Dolor.] stop scene z [Sit.] stop',
+    'rate 1000000000c scene a prompt p1 [item one] z skip=close clear=false closeothers=false [Lorem.] wait 10s ' +
+      'prompt p2 [item one] y skip=off [Ipsum.] wait 10s close p1 stop scene y [Dolor.] stop scene z [Sit.] stop',
   );
   game.setInput('item one');
   assert.equal(game.view().prose, 'Lorem.Ipsum.Dolor.');
@@ -160,8 +160,8 @@ test('a prompt opened in the snapped stretch matches the kept input once the com
 
 test('a prompt opened in the snapped stretch that exactly equals a near kept input matches', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p [aax] b radius=1 clear=false closeothers=false snap=marker [Lorem.] wait 10s ' +
-      'prompt q [aa] c snap=off snapstop p close p [Ipsum.] wait 10s stop ' +
+    'rate 1000000000c scene a prompt p [aax] b radius=1 clear=false closeothers=false skip=land [Lorem.] wait 10s ' +
+      'prompt q [aa] c skip=off land p close p [Ipsum.] wait 10s stop ' +
       'scene b [Dolor.] wait 10s stop scene c [Sit.] close all stop',
   );
   game.setInput('aa');
@@ -173,8 +173,8 @@ test('a prompt opened in the snapped stretch that exactly equals a near kept inp
 
 test('a prompt opened in the snapped stretch does not match input that the commit clears', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p [aax] b radius=1 closeothers=false snap=marker [Lorem.] wait 10s ' +
-      'prompt q [aa] c snapstop p close p [Ipsum.] wait 10s stop ' +
+    'rate 1000000000c scene a prompt p [aax] b radius=1 closeothers=false skip=land [Lorem.] wait 10s ' +
+      'prompt q [aa] c land p close p [Ipsum.] wait 10s stop ' +
       'scene b [Dolor.] wait 10s stop scene c [Sit.] close all stop',
   );
   game.setInput('aa');
@@ -184,8 +184,8 @@ test('a prompt opened in the snapped stretch does not match input that the commi
 
 test('a prompt opened in the snapped stretch within the radius of the kept input but not exact gets a runtime warning', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p [aax] b radius=1 clear=false closeothers=false snap=marker [Lorem.] wait 10s ' +
-      'prompt q [ab] c radius=1 snapstop p close p [Ipsum.] wait 10s stop ' +
+    'rate 1000000000c scene a prompt p [aax] b radius=1 clear=false closeothers=false skip=land [Lorem.] wait 10s ' +
+      'prompt q [ab] c radius=1 land p close p [Ipsum.] wait 10s stop ' +
       'scene b [Dolor.] wait 10s stop scene c [Sit.] close all stop',
   );
   game.setInput('aa');
@@ -197,16 +197,16 @@ test('a prompt opened in the snapped stretch within the radius of the kept input
 
 test('snapped prompts that keep opening each other on the kept input are stopped by the runaway guard', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p [aa] a clear=false closeothers=false snap=marker [Lorem.] wait 1s ' +
-      'prompt q [aa] a radius=1 clear=false closeothers=false snap=marker snapstop p snapstop q close p close q stop',
+    'rate 1000000000c scene a prompt p [aa] a clear=false closeothers=false skip=land [Lorem.] wait 1s ' +
+      'prompt q [aa] a radius=1 clear=false closeothers=false skip=land land p land q close p close q stop',
   );
   game.setInput('aa');
   assert.ok(game.view().prose.length > 0);
 });
 
-test('a snap works on a match made by typing ahead as a prompt opens', () => {
+test('a skip works on a match made by typing ahead as a prompt opens', () => {
   const game = play(
-    'rate 1000000000c scene a [Lorem.] wait 1s prompt p1 [item one] z snap=close [Ipsum.] wait 10s close p1 [Dolor.] wait 10s stop ' +
+    'rate 1000000000c scene a [Lorem.] wait 1s prompt p1 [item one] z skip=close [Ipsum.] wait 10s close p1 [Dolor.] wait 10s stop ' +
       'scene z [Sit.] stop',
   );
   game.setInput('item one');
@@ -215,9 +215,9 @@ test('a snap works on a match made by typing ahead as a prompt opens', () => {
   assert.equal(game.view().input, '');
 });
 
-test('a snap with a fallback: an exact paste snaps too', () => {
+test('a skip with a fallback: an exact paste snaps too', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] y radius=1 fallback=z snap=close [Lorem.] wait 10s close p1 stop ' +
+    'rate 1000000000c scene a prompt p1 [item one] y radius=1 fallback=z skip=close [Lorem.] wait 10s close p1 stop ' +
       'scene y [Y.] stop scene z [Z.] stop',
   );
   game.setInput('item one');
@@ -226,8 +226,8 @@ test('a snap with a fallback: an exact paste snaps too', () => {
 
 test('snapped prompts that keep matching the kept input are stopped by the runaway guard', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b clear=false closeothers=false snap=close [Lorem.] close p1 stop ' +
-      'scene b prompt p1 [item one] b clear=false closeothers=false snap=close [Ipsum.] close p1 stop',
+    'rate 1000000000c scene a prompt p1 [item one] b clear=false closeothers=false skip=close [Lorem.] close p1 stop ' +
+      'scene b prompt p1 [item one] b clear=false closeothers=false skip=close [Ipsum.] close p1 stop',
   );
   game.setInput('item one');
   assert.ok(game.view().prose.length > 0);
@@ -235,7 +235,7 @@ test('snapped prompts that keep matching the kept input are stopped by the runaw
 
 const NO_CLOSE = 'rate 1000000000c scene a prompt p1 [item one] b [Lorem.] wait 10s [Ipsum.] wait 10s stop scene b [Sit.] close all stop';
 
-test('a prompt with no snap setting snaps to its close, as snap=close does', () => {
+test('a prompt with no skip setting snaps to its close, as skip=close does', () => {
   const run = (setting) => {
     const game = play(
       `rate 1000000000c scene a prompt p1 [item one] b ${setting} [Lorem.] wait 10s [Ipsum.] wait 10s close p1 [Dolor.] wait 10s stop scene b [Sit.] close all stop`,
@@ -245,10 +245,10 @@ test('a prompt with no snap setting snaps to its close, as snap=close does', () 
     return game.view();
   };
   assert.equal(run('').prose, 'Lorem.Ipsum.Sit.');
-  assert.deepEqual(run(''), run(' snap=close'));
+  assert.deepEqual(run(''), run(' skip=close'));
 });
 
-test('a prompt with no snap setting and no close snaps through waits up to the next stop', () => {
+test('a prompt with no skip setting and no close snaps through waits up to the next stop', () => {
   const game = play(NO_CLOSE);
   game.tick(1000);
   game.setInput('item one');
@@ -256,31 +256,31 @@ test('a prompt with no snap setting and no close snaps through waits up to the n
   assert.equal(game.view().scene, 'b');
 });
 
-test('snap=off drops the unrevealed text on a match', () => {
-  const game = play(NO_CLOSE.replace('[item one] b', '[item one] b snap=off'));
+test('skip=off drops the unrevealed text on a match', () => {
+  const game = play(NO_CLOSE.replace('[item one] b', '[item one] b skip=off'));
   game.tick(1000);
   game.setInput('item one');
   assert.ok(!game.view().prose.includes('Ipsum'));
   assert.ok(game.view().prose.endsWith('Sit.'));
 });
 
-// Command snaps: `snap id` and `slap id`, stopping at `snapstop id`.
+// Command snaps: `skip id` and `slip id`, stopping at `land id`.
 
 const at = (game, ms) => {
   game.tick(ms);
   return game.view().prose;
 };
 
-test('snap shows the stretch up to its snapstop with the text before it, and the next text one gap later', () => {
-  const game = play('scene a rate 1c [A] snap s1 [B] snapstop s1 [C] stop');
+test('skip shows the stretch up to its land with the text before it, and the next text one gap later', () => {
+  const game = play('scene a rate 1c [A] skip s1 [B] land s1 [C] stop');
   assert.equal(at(game, 999), '');
   assert.equal(at(game, 1), 'AB');
   assert.equal(at(game, 999), 'AB');
   assert.equal(at(game, 1), 'ABC');
 });
 
-test('slap spends the gap where it sits first, then shows the stretch at once', () => {
-  const game = play('scene a rate 1c [A] slap s1 [B] snapstop s1 [C] stop');
+test('slip spends the gap where it sits first, then shows the stretch at once', () => {
+  const game = play('scene a rate 1c [A] slip s1 [B] land s1 [C] stop');
   assert.equal(at(game, 1000), 'A');
   assert.equal(at(game, 999), 'A');
   assert.equal(at(game, 1), 'AB');
@@ -288,71 +288,133 @@ test('slap spends the gap where it sits first, then shows the stretch at once', 
   assert.equal(at(game, 1), 'ABC');
 });
 
-test('a snap leaves the pace as it was, and a rate or late it passes takes effect', () => {
-  const kept = play('scene a rate 1c [A] snap s1 [B] snapstop s1 [C] stop');
+test('a skip leaves the pace as it was, and a rate or late it passes takes effect', () => {
+  const kept = play('scene a rate 1c [A] skip s1 [B] land s1 [C] stop');
   at(kept, 1000);
   assert.equal(kept.view().timing.speed, 1);
-  const changed = play('scene a rate 1c [A] snap s1 [B] rate 2c [C] snapstop s1 [D] stop');
+  const changed = play('scene a rate 1c [A] skip s1 [B] rate 2c [C] land s1 [D] stop');
   at(changed, 1000);
   assert.equal(changed.view().prose, 'ABC');
   assert.equal(changed.view().timing.speed, 2);
   assert.equal(at(changed, 500), 'ABCD');
 });
 
-test('a snap passes waits without spending them, and passes snapstops with other names', () => {
-  const game = play('scene a rate 1c snap s1 [A] wait 10s snapstop s2 [B] snapstop s1 [C] snap s2 snapstop s2 stop');
+test('a skip passes waits without spending them, and passes lands with other names', () => {
+  const game = play('scene a rate 1c skip s1 [A] wait 10s land s2 [B] land s1 [C] skip s2 land s2 stop');
   assert.equal(game.view().prose, 'AB');
   assert.equal(at(game, 999), 'AB');
   assert.equal(at(game, 1), 'ABC');
 });
 
-test('a snap applies flags and clear, and ends at a stop', () => {
-  const game = play('scene a rate 1c snap s1 [A] set f clear [B] stop [C] snapstop s1 stop');
+test('a skip applies flags and clear, and ends at a stop', () => {
+  const game = play('scene a rate 1c skip s1 [A] set f clear [B] stop [C] land s1 stop');
   assert.equal(game.view().prose, 'B');
   assert.equal(game.view().flags.f, true);
   assert.equal(game.view().ended, true);
 });
 
-test('a snap ends at a jump that is taken, and passes one that is not', () => {
-  const taken = play('scene a rate 1c snap s1 [A] jump b [B] snapstop s1 stop scene b [Z] stop');
+test('a skip ends at a jump that is taken, and passes one that is not', () => {
+  const taken = play('scene a rate 1c skip s1 [A] jump b [B] land s1 stop scene b [Z] stop');
   assert.equal(taken.view().prose, 'A');
   assert.equal(at(taken, 1000), 'AZ');
-  const passed = play('scene a rate 1c snap s1 [A] jump b if=f [B] snapstop s1 [C] stop scene b [Z] stop');
+  const passed = play('scene a rate 1c skip s1 [A] jump b if=f [B] land s1 [C] stop scene b [Z] stop');
   assert.equal(passed.view().prose, 'AB');
   assert.equal(at(passed, 1000), 'ABC');
 });
 
-test('a snap or slap met during a fast-forward has no effect', () => {
+test('a skip or slip met during a fast-forward has no effect', () => {
   const match = play(
-    'rate 1000000000c scene a prompt p1 [item one] b rate 1c [A] snap s1 [B] snapstop s1 [C] wait 10s close p1 [D] stop scene b close all stop',
+    'rate 1000000000c scene a prompt p1 [item one] b rate 1c [A] skip s1 [B] land s1 [C] wait 10s close p1 [D] stop scene b close all stop',
   );
   match.setInput('item one');
   assert.equal(match.view().prose, 'ABC');
-  const nested = play('scene a rate 1c snap s1 [A] slap s2 [B] snapstop s2 [C] snapstop s1 [D] stop');
+  const nested = play('scene a rate 1c skip s1 [A] slip s2 [B] land s2 [C] land s1 [D] stop');
   assert.equal(nested.view().prose, 'ABC');
   assert.equal(at(nested, 1000), 'ABCD');
 });
 
-test('a prompt opened during a snap is open after it', () => {
-  const game = play('scene a rate 1c snap s1 prompt p1 [item one] b [A] snapstop s1 stop scene b [Z] stop');
+test('a prompt opened during a skip is open after it', () => {
+  const game = play('scene a rate 1c skip s1 prompt p1 [item one] b [A] land s1 stop scene b [Z] stop');
   assert.equal(game.view().prose, 'A');
   assert.deepEqual(game.view().prompts.map((p) => p.id), ['p1']);
 });
 
-test('input kept from before matches a prompt a snap opens, as in the normal reveal', () => {
+test('input kept from before matches a prompt a skip opens, as in the normal reveal', () => {
   const game = play(
-    'rate 1000000000c scene a prompt p1 [item one] b clear=false closeothers=false snap=off stop ' +
-      'scene b rate 1c snap s1 prompt p2 [item one] c [A] snapstop s1 stop scene c [Z] stop',
+    'rate 1000000000c scene a prompt p1 [item one] b clear=false closeothers=false skip=off stop ' +
+      'scene b rate 1c skip s1 prompt p2 [item one] c [A] land s1 stop scene c [Z] stop',
   );
   game.setInput('item one');
   assert.equal(game.view().scene, 'c');
 });
 
-test('snapstop loads for a snap or slap name with no prompt, and one name serves a marker prompt and a snap', () => {
-  const { errors } = load('scene a rate 1c slap s1 [A] snapstop s1 stop');
+test('land loads for a skip or slip name with no prompt, and one name serves a marker prompt and a skip', () => {
+  const { errors } = load('scene a rate 1c slip s1 [A] land s1 stop');
   assert.deepEqual(errors, []);
   const both = play(
-    'scene a prompt s1 [item one] b snap=marker rate 1c snap s1 [A] snapstop s1 [B] stop scene b close all stop',
+    'scene a prompt s1 [item one] b skip=land rate 1c skip s1 [A] land s1 [B] stop scene b close all stop',
   );
   assert.equal(both.view().prose, 'A');
+});
+
+test('a snap spends each wait it meets: the text before shows at once, the wait runs, then it carries on to the land', () => {
+  const game = play('scene a rate 1c snap s1 [A] wait 2s [B] wait 1s [C] land s1 [D] stop');
+  assert.equal(game.view().prose, 'A');
+  assert.equal(at(game, 1999), 'A');
+  assert.equal(at(game, 1), 'AB');
+  assert.equal(at(game, 999), 'AB');
+  assert.equal(at(game, 1), 'ABC');
+  assert.equal(game.view().timing.waitLeftMs, null);
+  assert.equal(at(game, 999), 'ABC');
+  assert.equal(at(game, 1), 'ABCD');
+});
+
+test('a slap spends the gap where it sits first, then snaps', () => {
+  const game = play('scene a rate 1c slap s1 [A] wait 2s [B] land s1 [C] stop');
+  assert.equal(game.view().prose, '');
+  assert.equal(at(game, 1000), 'A');
+  assert.equal(at(game, 2000), 'AB');
+  assert.equal(at(game, 1000), 'ABC');
+});
+
+test('a snap with no wait behaves as a skip', () => {
+  const game = play('scene a rate 1c snap s1 [A] rate 2c [B] land s1 [C] stop');
+  assert.equal(game.view().prose, 'AB');
+  assert.equal(at(game, 500), 'ABC');
+});
+
+test('a prompt can match during the wait of a snap, and the snap ends there', () => {
+  const game = play(
+    'rate 1000000000c scene a prompt p1 [item one] b skip=off snap s1 [A] wait 5s [B] land s1 [C] stop scene b [Z] stop',
+  );
+  assert.equal(game.view().prose, 'A');
+  game.tick(1000);
+  game.setInput('item one');
+  assert.equal(game.view().prose, 'AZ');
+  game.tick(10000);
+  assert.equal(game.view().prose, 'AZ');
+});
+
+test('a snap stops at a stop and at a taken jump, as a skip does', () => {
+  const stop = play('scene a rate 1c snap s1 [A] wait 1s [B] stop [C] land s1 stop');
+  at(stop, 1000);
+  assert.equal(stop.view().prose, 'AB');
+  assert.equal(stop.view().ended, true);
+  const jump = play('scene a rate 1c snap s1 [A] wait 1s jump b [B] land s1 stop scene b [Z] stop');
+  assert.equal(at(jump, 1000), 'AZ');
+});
+
+test('a match skip during a snap passes the waits left (prompt matches are skips)', () => {
+  const game = play(
+    'rate 1000000000c scene a prompt p1 [item one] b snap s1 [A] wait 5s [B] land s1 close p1 stop scene b [Z] close all stop',
+  );
+  game.tick(1000);
+  game.setInput('item one');
+  assert.equal(game.view().prose, 'ABZ');
+});
+
+test('the debug panel timing shows the time left in the wait of a snap', () => {
+  const game = play('scene a rate 1c snap s1 [A] wait 4s [B] land s1 stop');
+  at(game, 1000);
+  assert.equal(game.view().timing.waitLeftMs, 3000);
 });

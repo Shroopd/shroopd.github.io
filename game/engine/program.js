@@ -50,17 +50,17 @@ export function compile(ops, { checkFlow = true } = {}) {
     }
   }
 
-  const snapstopIds = new Set(ops.filter((op) => op.kind === 'snapstop').map((op) => op.id));
-  const snapIds = new Set(ops.filter((op) => op.kind === 'snap' || op.kind === 'slap').map((op) => op.id));
+  const landIds = new Set(ops.filter((op) => op.kind === 'land').map((op) => op.id));
+  const fastIds = new Set(ops.filter((op) => FAST_FORWARDS.has(op.kind)).map((op) => op.id));
   for (const op of ops) {
-    if (op.kind === 'snapstop' && !promptIds.has(op.id) && !snapIds.has(op.id)) {
-      errors.push({ line: op.line, message: `snapstop ${op.id}, but no prompt, snap or slap has the id "${op.id}"` });
+    if (op.kind === 'land' && !promptIds.has(op.id) && !fastIds.has(op.id)) {
+      errors.push({ line: op.line, message: `land ${op.id}, but no prompt, skip, slip, snap or slap has the id "${op.id}"` });
     }
-    if ((op.kind === 'snap' || op.kind === 'slap') && !snapstopIds.has(op.id)) {
-      errors.push({ line: op.line, message: `${op.kind} ${op.id}, but there is no snapstop ${op.id}` });
+    if (FAST_FORWARDS.has(op.kind) && !landIds.has(op.id)) {
+      errors.push({ line: op.line, message: `${op.kind} ${op.id}, but there is no land ${op.id}` });
     }
-    if (op.kind === 'prompt' && op.snap === 'marker' && !snapstopIds.has(op.id)) {
-      errors.push({ line: op.line, message: `Prompt "${op.id}" snaps to a marker but there is no snapstop ${op.id}` });
+    if (op.kind === 'prompt' && op.skip === 'land' && !landIds.has(op.id)) {
+      errors.push({ line: op.line, message: `Prompt "${op.id}" skips to a landing but there is no land ${op.id}` });
     }
   }
 
@@ -121,7 +121,10 @@ function destinations(op) {
 // The ops of a scene's entrance: those after its `scene` op, in op order, up
 // to (not including) the first text, wait, stop, late, snap, slap, jump or scene. A plain
 // scan of the ops, not the flow analysis.
-const ENTRANCE_END = new Set(['text', 'wait', 'stop', 'late', 'snap', 'slap', 'jump', 'scene']);
+const ENTRANCE_END = new Set(['text', 'wait', 'stop', 'late', 'skip', 'slip', 'snap', 'slap', 'jump', 'scene']);
+
+// The fast-forward instructions: each runs to the land with its id.
+const FAST_FORWARDS = new Set(['skip', 'slip', 'snap', 'slap']);
 
 export function entrance(ops, scenes, name) {
   const found = [];
@@ -175,6 +178,8 @@ function openingPaceOf(ops, scenes) {
         return { msPerGap: op.msPerGap, step: op.step };
       case 'text':
       case 'wait':
+      case 'skip':
+      case 'slip':
       case 'snap':
       case 'slap':
       case 'stop':

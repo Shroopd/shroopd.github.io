@@ -13,7 +13,7 @@ function proseAt(game, times) {
 }
 
 test('rate sits before the gap at its position: a leading rate makes a leading gap', () => {
-  const game = play('rate 1c [...] snap s1 [!!!] snapstop s1 stop');
+  const game = play('rate 1c [...] skip s1 [!!!] land s1 stop');
   assert.deepEqual(proseAt(game, [0, 999, 1000, 1999, 2000, 2999, 3000]), [
     '',
     '',
@@ -26,7 +26,7 @@ test('rate sits before the gap at its position: a leading rate makes a leading g
 });
 
 test('late sits after the gap at its position: the gap keeps the old pace', () => {
-  const game = play('late 1c [...] slap s1 [!!!] snapstop s1 stop');
+  const game = play('late 1c [...] slip s1 [!!!] land s1 stop');
   assert.deepEqual(proseAt(game, [0, 999, 1000, 1999, 2000, 2999, 3000]), [
     '.',
     '.',
@@ -39,7 +39,7 @@ test('late sits after the gap at its position: the gap keeps the old pace', () =
 });
 
 test('both units, and rate and late together', () => {
-  const game = play('rate 2c [AAA] rate 10c [BBB] slap s1 [CCC] snapstop s1 stop');
+  const game = play('rate 2c [AAA] rate 10c [BBB] slip s1 [CCC] land s1 stop');
   assert.deepEqual(proseAt(game, [499, 500, 1000, 1500, 1599, 1600, 1700, 1800, 1899, 1900]), [
     '',
     'A',
@@ -219,7 +219,7 @@ test('many small ticks add up like one large tick', () => {
 });
 
 test('typing works at any time during a reveal', () => {
-  const game = play('scene a prompt p1 [item_1] b snap=off rate 10c [Lorem ipsum.] stop scene b snap s1 [Dolor.] snapstop s1 stop');
+  const game = play('scene a prompt p1 [item_1] b skip=off rate 10c [Lorem ipsum.] stop scene b skip s1 [Dolor.] land s1 stop');
   game.tick(650);
   assert.equal(game.view().prose, 'Lorem ');
   game.setInput('item');
@@ -238,7 +238,7 @@ test('time left in a tick carries on into the destination of a prompt that match
 });
 
 test('a match by input starts the destination with no time left over from earlier ticks', () => {
-  const game = play('scene a prompt p [x] b snap=off rate 10c [Lorem.] stop scene b [12345] stop');
+  const game = play('scene a prompt p [x] b skip=off rate 10c [Lorem.] stop scene b [12345] stop');
   game.tick(150);
   game.setInput('x');
   assert.equal(game.view().prose, 'L');

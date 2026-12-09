@@ -216,22 +216,22 @@ function closeId(ops, state, id) {
 }
 
 // The prompts still open when a prompt with closeothers=false commits at
-// point i: its snap (if any) runs first, then it closes.
+// point i: its skip (if any) runs first, then it closes.
 function keptAfterCommit(ops, i, state, prompt) {
-  const snapped = prompt.snap !== 'off' ? snapFrom(ops, i, state, prompt) : state;
+  const snapped = prompt.skip !== 'off' ? skipFrom(ops, i, state, prompt) : state;
   return closeId(ops, snapped, prompt.id);
 }
 
 // The open prompts after a snap from point i: the snap reveals forward,
 // opening and closing prompts, until the prompt's own close (or a close all)
-// or snapstop, or a stop or a jump that is taken.
-function snapFrom(ops, i, state, prompt) {
+// or land, or a stop or a jump that is taken.
+function skipFrom(ops, i, state, prompt) {
   const ends = [];
   for (; i < ops.length; i++) {
     const op = ops[i];
     if (op.kind === 'stop') break;
-    if (op.kind === 'close' && prompt.snap === 'close' && (op.all || op.id === prompt.id)) break;
-    if (op.kind === 'snapstop' && prompt.snap === 'marker' && op.id === prompt.id) break;
+    if (op.kind === 'close' && prompt.skip === 'close' && (op.all || op.id === prompt.id)) break;
+    if (op.kind === 'land' && prompt.skip === 'land' && op.id === prompt.id) break;
     if (op.kind === 'jump') {
       if (!op.condition) break;
       ends.push(state);

@@ -70,7 +70,7 @@ export const INSTRUCTIONS = {
 
   // prompt id [text] destination setting...
   prompt(r) {
-    const op = { kind: 'prompt', id: r.name('prompt id'), radius: 0, snap: 'close' };
+    const op = { kind: 'prompt', id: r.name('prompt id'), radius: 0, skip: 'close' };
     const text = r.text('prompt text');
     if (text.value.includes('\n')) {
       throw new ScriptError('A prompt text cannot hold a line break', text.breakLine);
@@ -87,9 +87,12 @@ export const INSTRUCTIONS = {
       chain: (value) => (op.chain = nameValue('chain', value)),
       clear: (value) => (op.clear = booleanValue('clear', value)),
       closeothers: (value) => (op.closeothers = booleanValue('closeothers', value)),
+      skip: (value) => {
+        if (!SKIP_VALUES.includes(value)) throw bad('skip must be close, land or off');
+        op.skip = value;
+      },
       snap: (value) => {
-        if (!SNAP_VALUES.includes(value)) throw bad('snap must be close, marker or off');
-        op.snap = value;
+        throw bad(`snap= is now skip=: write skip=${value === 'marker' ? 'land' : value}`);
       },
     });
     if (op.fallback !== undefined && op.radius === 0) {
@@ -104,13 +107,28 @@ export const INSTRUCTIONS = {
     return { kind: 'close', id: r.name('prompt id or all') };
   },
 
-  // snapstop id: where a snap with this name (a prompt's snap=marker, or a
-  // snap or slap instruction) stops.
-  snapstop(r) {
-    return { kind: 'snapstop', id: r.name('prompt, snap or slap id') };
+  // land id: where a fast-forward with this name (a prompt's skip=land, or a
+  // skip, slip, snap or slap instruction) stops.
+  land(r) {
+    return { kind: 'land', id: r.name('prompt, skip, slip, snap or slap id') };
   },
 
-  // snap id: show the live text up to snapstop id at once, keeping the pace.
+  // snapstop was renamed land.
+  snapstop() {
+    throw new ScriptError('snapstop is now land: write land x');
+  },
+
+  // skip id: show the live text up to land id at once, passing waits.
+  skip(r) {
+    return { kind: 'skip', id: r.name('skip id') };
+  },
+
+  // slip id: a skip that spends the gap where it sits first.
+  slip(r) {
+    return { kind: 'slip', id: r.name('slip id') };
+  },
+
+  // snap id: show the live text up to land id at once, spending each wait.
   snap(r) {
     return { kind: 'snap', id: r.name('snap id') };
   },
@@ -127,7 +145,7 @@ export const INSTRUCTION_NAMES = Object.keys(INSTRUCTIONS);
 // Words that can't be used as names: the instruction names, and `all`.
 export const RESERVED = [...INSTRUCTION_NAMES, 'all'];
 
-const SNAP_VALUES = ['close', 'marker', 'off'];
+const SKIP_VALUES = ['close', 'land', 'off'];
 
 const NAME = /^[A-Za-z0-9_]+$/;
 

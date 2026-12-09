@@ -62,7 +62,7 @@ test('an unknown instruction is an error on its line', () => {
 
 test('a missing or extra operand is an error on its line', () => {
   assertErrors(
-    ['scene', 'jump', 'jump a b', 'set [Lorem]', 'prompt p1 a', 'prompt p1 [item_1]', 'close', 'snapstop p1 p2', 'scene a', 'prompt p1 [item_1] a', 'stop'].join('\n'),
+    ['scene', 'jump', 'jump a b', 'set [Lorem]', 'prompt p1 a', 'prompt p1 [item_1]', 'close', 'land p1 p2', 'scene a', 'prompt p1 [item_1] a', 'stop'].join('\n'),
     [
       [1, /missing scene name after scene/i],
       [2, /missing scene name after jump/i],
@@ -71,7 +71,7 @@ test('a missing or extra operand is an error on its line', () => {
       [5, /missing prompt text/i],
       [6, /missing destination/i],
       [7, /missing prompt id or all after close/i],
-      [8, /extra operand "p2" after snapstop/i],
+      [8, /extra operand "p2" after land/i],
     ],
   );
 });
@@ -264,24 +264,24 @@ test('a fallback that is not a scene name is an error on its line', () => {
   assertErrors('scene a\nprompt p1 [item_1] a radius=1 fallback=\nstop', [[2, /fallback needs a name/i]]);
 });
 
-test('snap takes close, marker or off', () => {
-  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a snap= stop', [[1, /snap/]]);
-  assertErrors('\nscene a\nprompt p1 [item_1] a snap=lorem stop', [[3, /close, marker or off/]]);
-  assert.deepEqual(load('rate 1000000000c scene a prompt p1 [item_1] a snap=off stop').errors, []);
+test('skip takes close, land or off', () => {
+  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a skip= stop', [[1, /skip/]]);
+  assertErrors('\nscene a\nprompt p1 [item_1] a skip=lorem stop', [[3, /close, land or off/]]);
+  assert.deepEqual(load('rate 1000000000c scene a prompt p1 [item_1] a skip=off stop').errors, []);
 });
 
-test('a snap-to-marker prompt with no snapstop for its id is an error on the prompt line', () => {
-  assertErrors('scene a\nprompt p1 [item_1] a snap=marker\nprompt p2 [item_2] a snapstop p2 stop', [
-    [2, /"p1".*snapstop/i],
+test('a skip=land prompt with no land for its id is an error on the prompt line', () => {
+  assertErrors('scene a\nprompt p1 [item_1] a skip=land\nprompt p2 [item_2] a land p2 stop', [
+    [2, /"p1".*land/i],
   ]);
 });
 
-test('a snapstop whose id no prompt uses is an error on its line', () => {
-  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a\nsnapstop p2 stop', [[2, /snapstop p2/i]]);
+test('a land whose id no prompt uses is an error on its line', () => {
+  assertErrors('rate 1000000000c scene a prompt p1 [item_1] a\nland p2 stop', [[2, /land p2/i]]);
 });
 
-test('snap=close and snap=marker with their instructions load without errors', () => {
-  const ok = 'rate 1000000000c scene a prompt p1 [item_1] a snap=marker snapstop p1 prompt p2 [item_2] a snap=close close p2 stop';
+test('skip=close and skip=land with their instructions load without errors', () => {
+  const ok = 'rate 1000000000c scene a prompt p1 [item_1] a skip=land land p1 prompt p2 [item_2] a skip=close close p2 stop';
   assert.deepEqual(load(ok).errors, []);
 });
 
@@ -289,15 +289,42 @@ test('a setting with no instruction before it to take it is an error on its line
   assertErrors('rate 1000000000c [Lorem]\nradius=1 stop', [[2, /bad setting/i]]);
 });
 
-test('snap and slap each take exactly one name, and need a snapstop with it somewhere', () => {
-  assertErrors('scene a\nsnap\nslap s1 s2\nsnapstop s1\nstop', [
+test('skip and slip each take exactly one name, and need a land with it somewhere', () => {
+  assertErrors('scene a\nskip\nslip s1 s2\nland s1\nstop', [
+    [2, /missing .* after skip/i],
+    [3, /extra operand "s2" after slip/i],
+  ]);
+  assertErrors('scene a\nskip s1\nslip s2\nland s2\nstop', [[2, /skip s1.*no land s1/i]]);
+  assertErrors('scene a\n[Lorem]\nslip s1\nstop', [[3, /slip s1.*no land s1/i]]);
+});
+
+test('a land with no prompt, skip or slip of its id is an error that says so', () => {
+  assertErrors('scene a\nskip s1\nland s1\nland s2\nstop', [[4, /no prompt, skip, slip, snap or slap/i]]);
+});
+
+test('snap= on a prompt is an error that names the skip= value to write', () => {
+  assertErrors('scene a\nprompt p1 [item_1] a snap=marker stop', [[2, /skip=land/]]);
+  assertErrors('scene a\nprompt p1 [item_1] a snap=close stop', [[2, /skip=close/]]);
+  assertErrors('scene a\nprompt p1 [item_1] a snap=off stop', [[2, /skip=off/]]);
+});
+
+test('snapstop is an error that says to write land', () => {
+  assertErrors('scene a\nsnapstop s1\nstop', [[2, /write land/]]);
+});
+
+test('snap and slap each take one name, need a land with it, and count as fast-forwards for land', () => {
+  assertErrors('scene a\nsnap\nslap s1 s2\nland s1\nstop', [
     [2, /missing .* after snap/i],
     [3, /extra operand "s2" after slap/i],
   ]);
-  assertErrors('scene a\nsnap s1\nslap s2\nsnapstop s2\nstop', [[2, /snap s1.*no snapstop s1/i]]);
-  assertErrors('scene a\n[Lorem]\nslap s1\nstop', [[3, /slap s1.*no snapstop s1/i]]);
+  assertErrors('scene a\nsnap s1\nslap s2\nland s2\nstop', [[2, /snap s1.*no land s1/i]]);
+  assertErrors('scene a\nslap s1\nstop', [[2, /slap s1.*no land s1/i]]);
+  assert.deepEqual(load('rate 10c scene a snap s1 [Lorem] land s1 slap s2 land s2 stop').errors, []);
 });
 
-test('a snapstop with no prompt, snap or slap of its id is an error that says so', () => {
-  assertErrors('scene a\nsnap s1\nsnapstop s1\nsnapstop s2\nstop', [[4, /no prompt, snap or slap/i]]);
+test('a snap and a slap before any pace are load errors; skip and slip too', () => {
+  for (const word of ['snap', 'slap']) {
+    const { errors } = load(`${word} s1\n[a]\nland s1 stop`);
+    assert.ok(errors.some((e) => e.line === 1 && /pace/i.test(e.message)));
+  }
 });
