@@ -3,6 +3,7 @@
   "scopeName": "source.adv",
   "patterns": [
     { "include": "#comment" },
+    { "include": "#prompt" },
     { "include": "#text" },
     { "include": "#close-all" },
     { "include": "#instruction-with-name" },
@@ -15,12 +16,30 @@
       "name": "comment.line.number-sign.adv",
       "match": "#.*$"
     },
+    "prompt": {
+      "begin": "\\b(prompt)\\s+([A-Za-z0-9_]+)\\s*(\\[)",
+      "beginCaptures": {
+        "1": { "name": "keyword.control.adv" },
+        "2": { "name": "entity.name.function.adv" },
+        "3": { "name": "punctuation.section.brackets.begin.adv" }
+      },
+      "end": "(\\])(?:\\s*([A-Za-z0-9_]+))?",
+      "endCaptures": {
+        "1": { "name": "punctuation.section.brackets.end.adv" },
+        "2": { "name": "entity.name.function.adv" }
+      },
+      "contentName": "string.quoted.other.prompt.adv",
+      "patterns": [{ "include": "#escape" }]
+    },
     "text": {
-      "name": "meta.text.adv",
       "begin": "\\[",
-      "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.adv" } },
+      "beginCaptures": { "0": { "name": "punctuation.section.brackets.begin.adv" } },
       "end": "\\]",
-      "endCaptures": { "0": { "name": "punctuation.definition.string.end.adv" } },
+      "endCaptures": { "0": { "name": "punctuation.section.brackets.end.adv" } },
+      "contentName": "meta.text.adv",
+      "patterns": [{ "include": "#escape" }]
+    },
+    "escape": {
       "patterns": [
         { "name": "constant.character.escape.adv", "match": "\\\\[n\\[\\]\\\\]" },
         { "name": "invalid.illegal.escape.adv", "match": "\\\\." }

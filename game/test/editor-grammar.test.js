@@ -66,3 +66,21 @@ test('the time, setting and comment rules match their cases', () => {
   assert.equal(setting.exec('title=[x]')[4], '');
   assert.ok(new RegExp(repository.comment.match).test('# note'));
 });
+
+test('a prompt\'s text is a string and its destination a name; other texts are plain', () => {
+  const { repository } = json('syntaxes/adv.tmLanguage.json');
+  const { prompt, text } = repository;
+  assert.deepEqual(new RegExp(prompt.begin).exec('prompt p1 [item_1] room_a').slice(1), ['prompt', 'p1', '[']);
+  assert.deepEqual(new RegExp(prompt.end).exec('] room_a snap=off').slice(1), [']', 'room_a']);
+  assert.ok(prompt.contentName.startsWith('string.'));
+  assert.ok(!text.name && !text.contentName.startsWith('string.'));
+  // Brackets that open and close a text are not string tokens, so the editor
+  // pairs and colors them; escaped brackets are, so it ignores them.
+  for (const rule of [prompt, text]) {
+    for (const capture of [...Object.values(rule.beginCaptures), ...Object.values(rule.endCaptures)]) {
+      assert.ok(!/\bstring\b/.test(capture.name), capture.name);
+    }
+  }
+  const { tokenTypes } = json('package.json').contributes.grammars[0];
+  assert.equal(tokenTypes['constant.character.escape.adv'], 'string');
+});
