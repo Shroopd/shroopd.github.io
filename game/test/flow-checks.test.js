@@ -16,28 +16,28 @@ function assertErrors(script, expected) {
 }
 
 test('flow that can run off the end of the script is an error on the last line', () => {
-  assertErrors('scene a\n[Lorem.]\n[Ipsum.]', [[3, /end of the script/i]]);
+  assertErrors('rate 1000000000 scene a\n[Lorem.]\n[Ipsum.]', [[3, /end of the script/i]]);
 });
 
 test('a scene reached only by a taken conditional jump can still run off the end', () => {
-  assertErrors('scene a [Lorem.] jump b if=flag_1 set flag_1 close all stop\nscene b\n[Ipsum.]', [
+  assertErrors('rate 1000000000 scene a [Lorem.] jump b if=flag_1 set flag_1 close all stop\nscene b\n[Ipsum.]', [
     [3, /end of the script/i],
   ]);
 });
 
 test('a scene after a stop is entered by scene select, so it can run off the end', () => {
-  assertErrors('scene a [Lorem.] close all stop\nscene b [Ipsum.]', [[2, /end of the script/i]]);
+  assertErrors('rate 1000000000 scene a [Lorem.] close all stop\nscene b [Ipsum.]', [[2, /end of the script/i]]);
 });
 
 test('stops, jumps and loops end the flow without running off the end; a wait does not', () => {
   const scripts = [
-    'scene a prompt p1 [item one] a [Lorem.] stop',
-    'scene a [Lorem.] jump a',
-    'scene a [Lorem.] jump b scene b [Ipsum.] jump a',
-    'scene a set flag_1 [Lorem.] jump a if=flag_1 close all stop',
+    'rate 1000000000 scene a prompt p1 [item one] a [Lorem.] stop',
+    'rate 1000000000 scene a [Lorem.] jump a',
+    'rate 1000000000 scene a [Lorem.] jump b scene b [Ipsum.] jump a',
+    'rate 1000000000 scene a set flag_1 [Lorem.] jump a if=flag_1 close all stop',
   ];
   for (const script of scripts) assert.deepEqual(load(script).errors, [], script);
-  assertErrors('scene a [Lorem.]\nwait 1s', [[2, /end of the script: end every route with stop or jump/i]]);
+  assertErrors('rate 1000000000 scene a [Lorem.]\nwait 1s', [[2, /end of the script: end every route with stop or jump/i]]);
 });
 
 // Asserts the script loads (no errors) with exactly these warnings, given as
@@ -57,7 +57,7 @@ function assertWarnings(script, expected) {
 test('text after a stop or jump with no scene before it is unreachable', () => {
   assertWarnings(
     [
-      'scene a prompt p1 [item one] b [Lorem.] stop',
+      'rate 1000000000 scene a prompt p1 [item one] b [Lorem.] stop',
       '[Ipsum.]',
       'scene b [Lorem.] jump c',
       '',
@@ -76,44 +76,44 @@ test('text after a stop or jump with no scene before it is unreachable', () => {
 });
 
 test('instructions after a stop are not unreachable text', () => {
-  assertWarnings('scene a [Lorem.] close all stop\n\nclose all stop\n', []);
+  assertWarnings('rate 1000000000 scene a [Lorem.] close all stop\n\nclose all stop\n', []);
 });
 
 test('text after a conditional jump is reachable', () => {
-  assertWarnings('scene a set flag_1 [Lorem.] jump b if=flag_1 [Ipsum.] close all stop scene b close all stop', []);
+  assertWarnings('rate 1000000000 scene a set flag_1 [Lorem.] jump b if=flag_1 [Ipsum.] close all stop scene b close all stop', []);
 });
 
 test('a stop reached with no prompts open on every route is an ending, with no warning', () => {
-  assertWarnings('scene a\n[Lorem.]\nstop', []);
-  assertWarnings('scene a prompt p1 [item one] a\n[Lorem.] close p1\nstop', []);
-  assertWarnings('scene a prompt p1 [item one] a prompt p2 [item two] a\n[Lorem.] close all\nstop', []);
+  assertWarnings('rate 1000000000 scene a\n[Lorem.]\nstop', []);
+  assertWarnings('rate 1000000000 scene a prompt p1 [item one] a\n[Lorem.] close p1\nstop', []);
+  assertWarnings('rate 1000000000 scene a prompt p1 [item one] a prompt p2 [item two] a\n[Lorem.] close all\nstop', []);
 });
 
 test('a stop with prompts open on some routes but maybe none on others may be stuck: a warning on its line', () => {
-  assertWarnings('scene a set flag_1 prompt p1 [item one] a if=flag_1\n[Lorem.]\nstop', [
+  assertWarnings('rate 1000000000 scene a set flag_1 prompt p1 [item one] a if=flag_1\n[Lorem.]\nstop', [
     [3, /stop.*no prompts open.*stuck/i],
   ]);
-  assertWarnings('scene a set flag_1 prompt p1 [item one] a\njump b if=flag_1 close p1 scene b\nstop', [
+  assertWarnings('rate 1000000000 scene a set flag_1 prompt p1 [item one] a\njump b if=flag_1 close p1 scene b\nstop', [
     [3, /stop.*no prompts open.*stuck/i],
   ]);
 });
 
 test('a stop with a prompt open on every route is not warned about', () => {
   assertWarnings(
-    'scene a set flag_1 prompt p1 [item one] a prompt p2 [item two] a if=flag_1 close p2 [Lorem.] stop',
+    'rate 1000000000 scene a set flag_1 prompt p1 [item one] a prompt p2 [item two] a if=flag_1 close p2 [Lorem.] stop',
     [],
   );
 });
 
-test('scene select starts with no prompts open, so a stop after a scene with no prompt since may be stuck', () => {
-  assertWarnings('scene a prompt p1 [item one] a [Lorem.]\nscene b [Ipsum.]\nstop', [
+test('rate 1000000000 scene select starts with no prompts open, so a stop after a scene with no prompt since may be stuck', () => {
+  assertWarnings('rate 1000000000 scene a prompt p1 [item one] a [Lorem.]\nscene b [Ipsum.]\nstop', [
     [3, /stop.*no prompts open/i],
   ]);
 });
 
 test('a flag checked but never set is a warning on the line of its first check', () => {
   assertWarnings(
-    'scene a prompt p1 [item one] a\njump a if=flag_1 prompt p2 [item two] a if=!flag_2\nunset flag_2 jump a if=flag_1 [Lorem.] stop',
+    'rate 1000000000 scene a prompt p1 [item one] a\njump a if=flag_1 prompt p2 [item two] a if=!flag_2\nunset flag_2 jump a if=flag_1 [Lorem.] stop',
     [
       [2, /flag_1.*checked but never set/i],
       [2, /flag_2.*checked but never set/i],
@@ -122,7 +122,7 @@ test('a flag checked but never set is a warning on the line of its first check',
 });
 
 test('a flag set or unset but never checked is a warning on the line of its first set', () => {
-  assertWarnings('scene a prompt p1 [item one] a\nset flag_1\nunset flag_2 set flag_1 [Lorem.] stop', [
+  assertWarnings('rate 1000000000 scene a prompt p1 [item one] a\nset flag_1\nunset flag_2 set flag_1 [Lorem.] stop', [
     [2, /flag_1.*set but never checked/i],
     [3, /flag_2.*set but never checked/i],
   ]);
@@ -130,13 +130,13 @@ test('a flag set or unset but never checked is a warning on the line of its firs
 
 test('a flag that is both set and checked is not warned about', () => {
   assertWarnings(
-    'scene a set flag_1 prompt p1 [item one] a prompt p2 [item two] a if=flag_1 [Lorem.] stop',
+    'rate 1000000000 scene a set flag_1 prompt p1 [item one] a prompt p2 [item two] a if=flag_1 [Lorem.] stop',
     [],
   );
 });
 
 test('warnings from different checks come in line order', () => {
-  assertWarnings('scene a set flag_2 set flag_1 prompt p1 [item one] a if=flag_1 [Lorem.]\nstop\n[Ipsum.] close all stop', [
+  assertWarnings('rate 1000000000 scene a set flag_2 set flag_1 prompt p1 [item one] a if=flag_1 [Lorem.]\nstop\n[Ipsum.] close all stop', [
     [1, /flag_2/],
     [2, /stop/i],
     [3, /unreachable/i],
@@ -150,7 +150,7 @@ test('a script with many closeothers=false prompts carried between scenes loads 
   const n = 12;
   const lines = [];
   for (let i = 0; i < n; i++) {
-    lines.push(`scene s${i}`, '[Lorem ipsum.]');
+    lines.push(`rate 1000000000 scene s${i}`, '[Lorem ipsum.]');
     lines.push(`prompt k${i} [keep ${i}] s${(i + 1) % n} closeothers=false`);
     lines.push(`prompt m${i} [more ${i}] s${(i + 3) % n} closeothers=false`);
     lines.push('stop');

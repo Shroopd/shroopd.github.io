@@ -89,7 +89,7 @@ test('a close acts as the character before it appears: the prompt closes with th
 });
 
 test('a close after a wait stays open for the wait, then the reveal halts at the stop with the other prompts open', () => {
-  const game = play('prompt p1 [item_1] a prompt p2 [item_2] a [A] wait 2s close p1 stop scene a stop');
+  const game = play('rate 1000000000 prompt p1 [item_1] a prompt p2 [item_2] a [A] wait 2s close p1 stop scene a stop');
   assert.equal(game.view().prose, 'A');
   game.tick(1999);
   assert.deepEqual(game.view().prompts.map((p) => p.id), ['p1', 'p2']);
@@ -117,21 +117,28 @@ test('the pace carries across a match, and the match counts as the character bef
   assert.equal(game.view().prose, 'ABB');
 });
 
-test('scene select starts at instant pace', () => {
-  const game = play('rate 1 [A] stop scene b [BBB] stop');
+test('scene select starts at the opening pace', () => {
+  const game = play('rate 2 [A] stop scene b [BBB] stop');
   game.tick(1000);
   game.goTo('b');
-  assert.equal(game.view().prose, 'BBB');
+  assert.equal(game.view().prose, '');
+  game.tick(1000);
+  assert.equal(game.view().prose, 'BB');
 });
 
-test('restart starts at instant pace too, as if an empty character came first', () => {
-  const game = play('[A] rate 1 [B] scene b late 1 [CC] stop');
-  game.tick(1000);
-  assert.equal(game.view().prose, 'AB');
-  game.goTo('b');
-  assert.equal(game.view().prose, 'C');
-  game.goTo();
-  assert.equal(game.view().prose, 'A');
+test('restart starts as if an empty character came first: a leading rate makes a gap, a leading late does not', () => {
+  const rated = play('rate 1 [A] rate 2 [B] stop');
+  rated.tick(2000);
+  assert.equal(rated.view().prose, 'AB');
+  rated.goTo();
+  assert.equal(rated.view().prose, '');
+  rated.tick(1000);
+  assert.equal(rated.view().prose, 'A');
+
+  const late = play('late 1 [A] rate 2 [B] stop');
+  late.tick(2000);
+  late.goTo();
+  assert.equal(late.view().prose, 'A');
 });
 
 test('a late after a wait in the same gap adds no time: the wait already replaced the gap', () => {
@@ -150,7 +157,7 @@ test('two texts next to each other join, with a gap between them like any other'
 });
 
 test('text with no pace set shows at once', () => {
-  const game = play('[Lorem ipsum.] stop');
+  const game = play('rate 1000000000 [Lorem ipsum.] stop');
   assert.equal(game.view().prose, 'Lorem ipsum.');
 });
 
@@ -178,7 +185,7 @@ test('changing the multiplier mid-gap scales the rest of the gap from that momen
 });
 
 test('changing the multiplier mid-wait scales the rest of the wait', () => {
-  const game = play('wait 2s [A] stop');
+  const game = play('rate 1000000000 wait 2s [A] stop');
   game.tick(1000);
   game.setSpeedMultiplier(3);
   game.tick(2999);
@@ -188,7 +195,7 @@ test('changing the multiplier mid-wait scales the rest of the wait', () => {
 });
 
 test('a multiplier that is not a positive finite number is refused', () => {
-  const game = play('[A] stop');
+  const game = play('rate 1000000000 [A] stop');
   for (const bad of [0, -1, NaN, Infinity, '2', undefined]) {
     assert.throws(() => game.setSpeedMultiplier(bad), RangeError);
   }
@@ -250,7 +257,7 @@ test('a loop that takes time keeps going through a long tick', () => {
 });
 
 test('a loop that takes no time stops the reveal instead of hanging', () => {
-  const game = play('scene a [Lorem.] jump a');
+  const game = play('rate 1000000000 scene a [Lorem.] jump a');
   game.tick(1000);
   assert.ok(game.view().prose.length > 0);
 });

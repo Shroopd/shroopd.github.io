@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { play } from './helpers.js';
 
 const SCRIPT =
-  'scene a title=[Title A] [Aaaa] set flag_1 prompt p1 [item one] b stop ' +
+  'rate 1000000000 scene a title=[Title A] [Aaaa] set flag_1 prompt p1 [item one] b stop ' +
   'scene b [Bbbb] wait 1s scene c rate 10 [Cccccc] wait 1s close all stop';
 
 test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, empty input', () => {
@@ -22,11 +22,17 @@ test('goTo starts fresh at the scene: flags false, prose cleared, no prompts, em
   assert.equal(view.ended, false);
 });
 
-test('goTo starts at instant pace, whatever pace was in effect', () => {
-  const game = play('scene a rate 1 [Aa] stop scene b [Bb] late 1 [Cc] stop');
+test('goTo(scene) starts at the opening pace, whatever pace was in effect', () => {
+  const game = play('rate 2 scene a rate 1 [Aa] stop scene b [Bb] late 1 [Cc] stop');
   game.tick(1000);
   assert.equal(game.view().prose, 'A');
   game.goTo('b');
+  assert.equal(game.view().prose, '');
+  game.tick(500);
+  assert.equal(game.view().prose, 'B');
+  game.tick(500);
+  assert.equal(game.view().prose, 'Bb');
+  game.tick(1000);
   assert.equal(game.view().prose, 'BbC');
   game.tick(1000);
   assert.equal(game.view().prose, 'BbCc');
@@ -45,7 +51,7 @@ test('goTo works after the game has ended, and clears pending time', () => {
 });
 
 test('goTo with no argument restarts at the top of the script, before any scene', () => {
-  const game = play('[Lorem.] set flag_1 stop scene a [Ipsum.] close all stop');
+  const game = play('rate 1000000000 [Lorem.] set flag_1 stop scene a [Ipsum.] close all stop');
   game.setFlag('flag_1', false);
   game.goTo('a');
   game.goTo();

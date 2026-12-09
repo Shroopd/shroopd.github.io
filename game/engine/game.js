@@ -8,7 +8,8 @@
 // spends the gap at the old pace where it stands) has already used it up.
 // Every other instruction acts at once, so it acts as the character before
 // it appears. A fresh start begins as if an empty character had just
-// appeared, at instant pace; a match begins its destination the same way, but
+// appeared, with no pace at a restart (the script's first rate or late comes
+// before anything shows) and the opening pace at a go-to into a scene; a match begins its destination the same way, but
 // keeps the pace.
 //
 // Internal to the engine: the public seam is load() in engine.js plus the
@@ -129,7 +130,8 @@ export class Game {
 
   // Starts fresh at a scene, or at the top of the script when called with no
   // argument (restart; the top may come before any scene): all flags false,
-  // prose cleared, no prompts open, empty input, no pending time, instant pace.
+  // prose cleared, no prompts open, empty input, no pending time, the opening pace
+  // (none for a restart).
   goTo(scene) {
     let index = 0;
     if (scene !== undefined) {
@@ -149,7 +151,9 @@ export class Game {
     this.#stopped = false;
     this.#runtimeWarnings = [];
     this.#budget = 0;
-    this.#pace = INSTANT;
+    // No pace at a restart (the script's first rate or late comes before
+    // anything is revealed); a go-to into a scene starts at the opening pace.
+    this.#pace = scene === undefined ? INSTANT : this.#program.openingPace;
     this.#gapDue = true; // as if an empty character had just appeared
     this.#goToOp(index);
     this.#run();

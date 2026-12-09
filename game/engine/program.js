@@ -6,11 +6,14 @@
 import { analyseFlow } from './flow.js';
 import { checkNeighbors } from './neighbors.js';
 import { reservations } from './reservation.js';
+import { INSTANT } from './instructions.js';
 
 // Returns { program, errors, warnings }. program.flow is the flow analysis
 // (see flow.js), or null when the script had other errors, because flow
 // through a broken script means little. program.endings holds the indices of
 // the stops that are endings (see flow.js), empty without a flow analysis.
+// program.openingPace is the pace (ms per gap) the script chooses before it
+// reveals anything (see openingPaceOf), INSTANT when the script has errors.
 // program.reserved maps each prompt op to its reserved length (reservation.js).
 export function compile(ops, { checkFlow = true } = {}) {
   const errors = [];
@@ -76,9 +79,16 @@ export function compile(ops, { checkFlow = true } = {}) {
     warnings.push(...neighbors.warnings);
   }
 
+  let openingPace = INSTANT;
+  if (checkFlow && errors.length === 0) {
+    const opening = openingPaceOf(ops, scenes);
+    if (opening.error) errors.push(opening.error);
+    else openingPace = opening.msPerGap;
+  }
+
   const endings = flow ? flow.endings : new Set();
   const reserved = reservations(ops);
-  return { program: { ops, scenes, flags: [...flags], flow, endings, reserved }, errors, warnings };
+  return { program: { ops, scenes, flags: [...flags], flow, endings, reserved, openingPace }, errors, warnings };
 }
 
 // Warns once per flag, on the line of its first check or set: a flag checked
@@ -138,5 +148,52 @@ function checkChains(ops, scenes, promptIds, errors) {
         message: `chain=${op.chain}: "${op.chain}" does not open in the entrance of ${targets.join(' or ')}`,
       });
     }
+  }
+}
+
+// Follows the ops from the top of the script, as the game start does, with
+// every flag unset (set and unset take effect on the way), so each
+// conditional jump is decided. Returns { msPerGap } for the first rate or
+// late, or { error } for the first text, wait, snap, slap, stop, end of the
+// script or op already visited (a jump loop) that comes before one: the game
+// would reveal something with no pace chosen. A stop counts because a match
+// there could reveal its destination with no pace.
+function openingPaceOf(ops, scenes) {
+  const flags = new Set();
+  const visited = new Set();
+  const fail = (line) => ({
+    error: { line, message: 'Set a pace with rate before the game reveals anything (before this line)' },
+  });
+  for (let i = 0; ; ) {
+    const op = ops[i];
+    if (!op) return fail(ops.length ? ops[ops.length - 1].line : 1);
+    if (visited.has(i)) return fail(op.line);
+    visited.add(i);
+    switch (op.kind) {
+      case 'rate':
+      case 'late':
+        return { msPerGap: op.msPerGap };
+      case 'text':
+      case 'wait':
+      case 'snap':
+      case 'slap':
+      case 'stop':
+        return fail(op.line);
+      case 'set':
+        flags.add(op.flag);
+        break;
+      case 'unset':
+        flags.delete(op.flag);
+        break;
+      case 'jump': {
+        const on = !op.condition || flags.has(op.condition.flag) !== op.condition.negated;
+        if (on) {
+          i = scenes.get(op.target);
+          continue;
+        }
+        break;
+      }
+    }
+    i++;
   }
 }

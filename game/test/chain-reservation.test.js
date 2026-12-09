@@ -9,7 +9,7 @@ const len = (s) => [...s].length;
 
 // p1 (short) chains to p2 (long); p0 (short) opens after p1, in the same scene.
 const SHORT_THEN_LONG =
-  'scene a\nprompt p1 [item_1] b closeothers=false chain=p2\nprompt p0 [item_0] a\nstop\n' +
+  'rate 1000000000 scene a\nprompt p1 [item_1] b closeothers=false chain=p2\nprompt p0 [item_0] a\nstop\n' +
   `scene b\nprompt p2 [${long}] a\nstop\n`;
 
 for (const mode of ['cell', 'natural']) {
@@ -43,13 +43,13 @@ test('a prompt that is only the end of a chain reserves only for its own text', 
   const game = play(SHORT_THEN_LONG);
   game.setInput('item_1');
   assert.equal(find(game, 'p2').reserved, len(long));
-  const fresh = play(`scene a\njump b\nscene b\nprompt p3 [item_3] a\nstop\n`);
+  const fresh = play(`rate 1000000000 scene a\njump b\nscene b\nprompt p3 [item_3] a\nstop\n`);
   assert.equal(find(fresh, 'p3').reserved, len('item_3'));
 });
 
 test('a chain of several links reserves for the longest one, from every link', () => {
   const game = play(
-    `scene a\nprompt p1 [item_1] b chain=p2\nstop\nscene b\nprompt p2 [item_2] c chain=p4\nstop\nscene c\nprompt p4 [${longer}] a\nstop\n`,
+    `rate 1000000000 scene a\nprompt p1 [item_1] b chain=p2\nstop\nscene b\nprompt p2 [item_2] c chain=p4\nstop\nscene c\nprompt p4 [${longer}] a\nstop\n`,
   );
   assert.equal(find(game, 'p1').reserved, len(longer));
   game.setInput('item_1');
@@ -58,7 +58,7 @@ test('a chain of several links reserves for the longest one, from every link', (
 
 test('merging chains each reserve for the shared part', () => {
   const game = play(
-    `scene a\nprompt p1 [item_1] c chain=p3\nprompt p2 [item_2 lorem] d chain=p3\nstop\n` +
+    `rate 1000000000 scene a\nprompt p1 [item_1] c chain=p3\nprompt p2 [item_2 lorem] d chain=p3\nstop\n` +
       `scene c\nprompt p3 [${longer}] a\nstop\nscene d\nprompt p3 [${longer}] a\nstop\n`,
   );
   assert.equal(find(game, 'p1').reserved, len(longer));
@@ -67,7 +67,7 @@ test('merging chains each reserve for the shared part', () => {
 
 test('looping chains load and each link reserves for the longest in the loop', () => {
   const game = play(
-    `scene a\nprompt p1 [item_1] b chain=p2\nstop\n` +
+    `rate 1000000000 scene a\nprompt p1 [item_1] b chain=p2\nstop\n` +
       `scene b\nprompt p2 [${long}] a chain=p1\nstop\n`,
   );
   assert.equal(find(game, 'p1').reserved, len(long));
@@ -79,7 +79,7 @@ test('looping chains load and each link reserves for the longest in the loop', (
 
 test('goTo into a mid-chain scene opens its prompt with the reservation', () => {
   const game = play(
-    `scene a\nprompt p1 [item_1] b chain=p2\nstop\nscene b\nprompt p2 [item_2] c chain=p4\nstop\nscene c\nprompt p4 [${longer}] a\nstop\n`,
+    `rate 1000000000 scene a\nprompt p1 [item_1] b chain=p2\nstop\nscene b\nprompt p2 [item_2] c chain=p4\nstop\nscene c\nprompt p4 [${longer}] a\nstop\n`,
   );
   game.goTo('b');
   assert.equal(find(game, 'p2').reserved, len(longer));
@@ -96,7 +96,7 @@ test('switching packing mode places listed prompts again using their reservation
 });
 
 test('scripts without chain= reserve their own text only', () => {
-  const game = play('scene a\nprompt p1 [item_1] a\nprompt p0 [item_0] a\nstop\n');
+  const game = play('rate 1000000000 scene a\nprompt p1 [item_1] a\nprompt p0 [item_0] a\nstop\n');
   assert.equal(find(game, 'p1').reserved, 6);
   assert.deepEqual([find(game, 'p0').row, find(game, 'p0').cell, find(game, 'p0').cells], [0, 1, 5]);
 });

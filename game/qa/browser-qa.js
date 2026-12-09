@@ -26,7 +26,10 @@ const GAME_DIR = join(import.meta.dirname, '..');
 const LONG_PROMPT = 'item with a deliberately longer name here';
 const WRAPPED_TEXT = Array.from({ length: 60 }, () => 'lorem ipsum dolor').join(' ');
 
+// The script chooses an opening pace, as every script must; this one is fast enough
+// to show text at once, so the checks below need not wait for it.
 const PLACEHOLDER_SCRIPT = `
+rate 1000000000
 scene scene_a title=[Scene A]
 [Lorem A.]
 prompt go_b [item one] scene_b
@@ -313,7 +316,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
       const readout = () => page(`document.querySelector('.debug-panel-timing').textContent`);
-      await until(async () => (await readout()) === 'Pace none; at a stop', `the stop readout (was "${await readout()}")`);
+      await until(async () => (await readout()) === 'Pace 1000000000 characters per second; at a stop', `the stop readout (was "${await readout()}")`);
       await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene D').click()`);
       await until(async () => /^Pace 20 characters per second; wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
       await page(`document.getElementById('debug-panel-toggle').click()`);

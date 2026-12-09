@@ -4,6 +4,9 @@
 # in effect, and a timed row leaves the pace as it is for the next label.
 # Each prompt text here is one neutral word, and none is the start of another.
 # This script triggers no load warnings.
+# The opening pace is 20 characters per second: the script must choose a pace before it shows anything.
+
+rate 20
 
 scene debug_start title=[Debug start]
 snap l1 [debug start: type a prompt below to open one test scene. Every scene has a back prompt to here.\n] snapstop l1
@@ -72,7 +75,7 @@ prompt back [back] debug_start
 stop
 
 scene t_inherit title=[pace across a jump]
-snap l23 [pace across a jump. Row 1 sets rate 1, shows AAA, jumps to t_inherit_b, which shows BBB with no new rate: the pace in effect is still 1 character per second. Marks at +1 s, +2 s and +3 s (AAA), then +4 s, +5 s and +6 s (BBB). Times count from when this label line appears. Started from scene select, t_inherit_b shows BBB at once (instant pace).\n] snapstop l23
+snap l23 [pace across a jump. Row 1 sets rate 1, shows AAA, jumps to t_inherit_b, which shows BBB with no new rate: the pace in effect is still 1 character per second. Marks at +1 s, +2 s and +3 s (AAA), then +4 s, +5 s and +6 s (BBB). Times count from when this label line appears. Started from scene select, t_inherit_b shows BBB at the opening pace (20 characters per second).\n] snapstop l23
 rate 1 [AAA]
 jump t_inherit_b
 

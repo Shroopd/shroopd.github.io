@@ -6,14 +6,14 @@ const open = (game) => game.view().prompts;
 
 test('each open prompt reports its radius, defaulting to 0', () => {
   const game = play(
-    'scene a prompt p1 [item one] b radius=2 prompt p2 [item two] b [Lorem.] stop scene b [Ipsum.] close all stop',
+    'rate 1000000000 scene a prompt p1 [item one] b radius=2 prompt p2 [item two] b [Lorem.] stop scene b [Ipsum.] close all stop',
   );
   assert.deepEqual(open(game).map((p) => p.radius), [2, 0]);
 });
 
 test('each open prompt reports its live distance to the normalised input', () => {
   const game = play(
-    'scene a prompt p1 [abc] b prompt p2 [xyz] b [Lorem.] stop scene b [Ipsum.] close all stop',
+    'rate 1000000000 scene a prompt p1 [abc] b prompt p2 [xyz] b [Lorem.] stop scene b [Ipsum.] close all stop',
   );
   assert.deepEqual(open(game).map((p) => p.distance), [3, 3]);
   game.setInput(' AB');
@@ -22,7 +22,7 @@ test('each open prompt reports its live distance to the normalised input', () =>
 });
 
 test('timing reports the pace in effect, scaled by the multiplier', () => {
-  const game = play('scene a prompt p1 [x] a [A] rate 20 [B] rate 2 [C] stop');
+  const game = play('rate 1000000000 scene a prompt p1 [x] a [A] rate 20 [B] rate 2 [C] stop');
   assert.deepEqual(game.view().timing, { paceCps: 20, waitLeftMs: null, atStop: false });
   game.tick(50);
   assert.equal(game.view().timing.paceCps, 2);
@@ -31,28 +31,28 @@ test('timing reports the pace in effect, scaled by the multiplier', () => {
 });
 
 test('timing reports the time left in a wait, and when the reveal is at a stop', () => {
-  const game = play('scene a prompt p1 [x] a wait 2s [A] stop');
-  assert.deepEqual(game.view().timing, { paceCps: null, waitLeftMs: 2000, atStop: false });
+  const game = play('rate 5 scene a prompt p1 [x] a wait 2s [A] stop');
+  assert.deepEqual(game.view().timing, { paceCps: 5, waitLeftMs: 2000, atStop: false });
   game.tick(500);
   assert.equal(game.view().timing.waitLeftMs, 1500);
   game.tick(1500);
-  assert.deepEqual(game.view().timing, { paceCps: null, waitLeftMs: null, atStop: true });
+  assert.deepEqual(game.view().timing, { paceCps: 5, waitLeftMs: null, atStop: true });
 });
 
 test('a stop reached with no prompts open is an ending, not a runtime warning', () => {
-  const game = play('scene a [Lorem.]\nstop');
+  const game = play('rate 1000000000 scene a [Lorem.]\nstop');
   assert.deepEqual(game.view().runtimeWarnings, []);
   assert.equal(game.view().ended, true);
 });
 
 test('no warning when a prompt is open at the stop', () => {
-  const game = play('scene a prompt p1 [x] a [Lorem.] stop');
+  const game = play('rate 1000000000 scene a prompt p1 [x] a [Lorem.] stop');
   assert.deepEqual(game.view().runtimeWarnings, []);
 });
 
 test('a prompt opening while the input is within its radius but not exact warns', () => {
   const game = play(
-    'scene a prompt p0 [zzz] a [Lorem.] wait 1s\nprompt p1 [item one] b radius=2 stop scene b [Ipsum.] close all stop',
+    'rate 1000000000 scene a prompt p0 [zzz] a [Lorem.] wait 1s\nprompt p1 [item one] b radius=2 stop scene b [Ipsum.] close all stop',
   );
   game.setInput('item on');
   game.tick(1000);
@@ -63,7 +63,7 @@ test('a prompt opening while the input is within its radius but not exact warns'
 
 test('runtime warnings accumulate without duplicates until goTo clears them', () => {
   // p1 reopens on each pass of the loop while the input is within its radius.
-  const game = play('scene a prompt p0 [zzz] a wait 1s\nprompt p1 [item one] b radius=2 wait 1s close p1 jump a scene b stop');
+  const game = play('rate 1000000000 scene a prompt p0 [zzz] a wait 1s\nprompt p1 [item one] b radius=2 wait 1s close p1 jump a scene b stop');
   game.setInput('item on');
   game.tick(1000);
   game.tick(2000);

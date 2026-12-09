@@ -10,7 +10,7 @@ const text = (n) => 'x'.repeat(n);
 // A script that opens the given prompts at once, each as prompt pK [text] b,
 // the first letter of each text made unique so no prompt hides another.
 const opening = (texts) =>
-  'scene a ' +
+  'rate 1000000000 scene a ' +
   texts.map((t, k) => `prompt p${k + 1} [${String.fromCharCode(97 + k)}${t.slice(1)}] b `).join('') +
   '[Lorem.] wait 1s stop scene b close all stop';
 
@@ -99,7 +99,7 @@ test('the cells of a row start at whole-character columns spread across the line
 
 test('a closed prompt\'s cell stays empty through its closing mark, and no other prompt moves', () => {
   const game = play(
-    'scene a prompt p1 [aaaaa] b prompt p2 [bbbbb] b prompt p3 [ccccc] b ' +
+    'rate 1000000000 scene a prompt p1 [aaaaa] b prompt p2 [bbbbb] b prompt p3 [ccccc] b ' +
       '[Lorem.] wait 1s close p2 prompt p4 [ddddd] b [Ipsum.] wait 1s prompt p5 [eeeee] b [Dolor.] wait 10s stop ' +
       'scene b close all stop',
   );
@@ -111,7 +111,7 @@ test('a closed prompt\'s cell stays empty through its closing mark, and no other
 
 test('a row keeps its number of cells until it is fully empty, then takes the class of the next prompt into it', () => {
   const game = play(
-    `scene a prompt p1 [aaaaa] b prompt p2 [${LONG}] b [Lorem.] wait 1s close p1 prompt p3 [c${text(17)}] b ` +
+    `rate 1000000000 scene a prompt p1 [aaaaa] b prompt p2 [${LONG}] b [Lorem.] wait 1s close p1 prompt p3 [c${text(17)}] b ` +
       `[Ipsum.] wait 1s prompt p4 [d${text(17)}] b [Dolor.] wait 10s stop scene b close all stop`,
   );
   game.tick(1000);

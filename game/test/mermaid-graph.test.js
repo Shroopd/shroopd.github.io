@@ -5,7 +5,7 @@ import { mermaidGraph } from '../mermaid-graph.js';
 
 test('scene select graph: one box per node, an ending drawn rounded, then one arrow per edge, in Mermaid flowchart syntax', () => {
   const game = play(
-    'scene a title=[Room A] prompt p1 [item one] b radius=1 fallback=c [Lorem.] stop ' +
+    'rate 1000000000 scene a title=[Room A] prompt p1 [item one] b radius=1 fallback=c [Lorem.] stop ' +
       'scene b set flag_1 [Ipsum.] jump c if=!flag_1 jump a ' +
       'scene c [Dolor.] close all stop',
   );
@@ -35,7 +35,7 @@ test('scene select graph: one box per node, an ending drawn rounded, then one ar
 
 test('scene select graph: characters special to Mermaid in titles and prompt text become entity codes', () => {
   const game = play(
-    'scene a title=[Room "A" \\[1\\]] prompt p1 [x|y; #(z)] a [Lorem.] stop',
+    'rate 1000000000 scene a title=[Room "A" \\[1\\]] prompt p1 [x|y; #(z)] a [Lorem.] stop',
   );
   const lines = mermaidGraph(game.graph(), '<start>').text.split('\n');
   assert.equal(lines[1], 'n0["#60;start#62;"]');

@@ -11,9 +11,11 @@
 //   game.setSpeedMultiplier(x)  scale every duration by x (2 is twice as slow,
 //                        0.5 twice as fast), from the moment it is called
 //   game.goTo(scene)   start fresh at a scene: flags all false, prose cleared, no
-//                        prompts open, input empty, instant pace (as if an empty
-//                        character had just appeared, so a leading rate makes a
-//                        gap and a leading late doesn't). goTo() with no argument
+//                        prompts open, input empty, the opening pace (the one the
+//                        script chooses before it reveals anything; load reports an
+//                        error when it chooses none) as if an empty character had
+//                        just appeared, so a leading rate makes a gap and a leading
+//                        late doesn't. goTo() with no argument
 //                        starts at the top of the script, which may come before
 //                        any scene: this is Restart. Throws RangeError for an
 //                        unknown scene.
@@ -99,7 +101,7 @@
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
 //                        timing: { paceCps, waitLeftMs, atStop }: the pace in effect, in
-//                        characters per second (null before any pace is set), and the time left in the wait the reveal is at
+//                        characters per second (null only before the first op runs at a restart), and the time left in the wait the reveal is at
 //                        (null when it is not at a wait), both scaled by the speed
 //                        multiplier; atStop is whether the reveal is at a stop.
 //                        ended: the reveal is at a stop with no prompts open, so the
