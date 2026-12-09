@@ -68,17 +68,17 @@ An instruction is handled in several modules. Work through this list; the names 
 - `compile()` in `engine/program.js`, with its helpers:
   - `checkFlags`: flag reads and writes.
   - `destinations`: where the op can send the reveal (jumps, prompt targets).
-  - the id checks in `compile` (prompts, `close`, `snapstop`) and the scene collection.
+  - the id checks in `compile` (prompts, `close`, `land`) and the scene collection.
 - `Game` in `engine/game.js`:
   - `#run`: the reveal loop, a `switch` on op kind that throws on an unhandled kind; instant ops fall through to `#applyInstant`. Decide whether the op spends time (as `wait` and `late` do, through `#spend`) and how it touches `#gapDue` and `#pace`.
   - `#timing`: the readout, if the op makes the reveal wait.
-  - `#snap`: what a snap does when it reaches the op.
+  - `#fastForward`, `#snapOn`: what a skip or snap does when it reaches the op.
   - `#openPrompt`, `#matchOnOpen`, `#commit`, `#closePrompts`: only if the instruction touches prompts.
   - `scenes()` and `goTo()`: only if the instruction touches scenes.
 - `analyseFlow()` in `engine/flow.js`, which follows every route through the ops:
   - `successors`: where the reveal goes after the op.
   - `apply`: how the op changes the open prompts; `closeId` for closes.
-  - `keptAfterCommit` and `snapFrom`: input kept after a commit, and what a snap runs past.
+  - `keptAfterCommit` and `skipFrom`: input kept after a commit, and what a skip runs past.
   - the checks in `analyseFlow` itself (a stop that may be stuck, endings, unreachable text, running off the end).
 - `checkNeighbors()` in `engine/neighbors.js`:
   - `timePasses`: does time pass at the op? This decides where input can match.

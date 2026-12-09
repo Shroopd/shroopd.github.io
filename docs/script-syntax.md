@@ -41,9 +41,11 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | `set f` / `unset f` | Make the flag true / false. All flags start false. |
 | `prompt p [item_1] a …` | Open a prompt with id `p`, text `item_1` and destination scene `a`. Settings below. |
 | `close p` / `close all` | Close one prompt, or every open prompt. |
-| `snap s1` | Show the live text up to `snapstop s1` at once. The pace is left as it was (apart from any `rate` or `late` the snap passes). No gap is spent where the `snap` sits. |
-| `slap s1` | A late snap: spends the gap where it sits at the current pace first, then shows the text up to `snapstop s1` at once. |
-| `snapstop s1` | A snap stopping point for `s1`: a prompt `s1` with `snap=marker`, a `snap s1` or a `slap s1`. One `snapstop s1` serves all of them. |
+| `skip s1` | Show the live text up to `land s1` at once, passing waits without spending them. The pace is left as it was (apart from any `rate` or `late` the skip passes). No gap is spent where the `skip` sits. |
+| `slip s1` | A late skip: spends the gap where it sits at the current pace first, then skips to `land s1`. |
+| `snap s1` | Like `skip s1`, but spends each `wait` it meets: the text before the wait shows at once, the wait runs on the clock (prompts can match during it), then the snap carries on to `land s1`. |
+| `slap s1` | A late snap: spends the gap where it sits first, then snaps to `land s1`. |
+| `land s1` | Where a fast-forward for `s1` stops: a prompt `s1` with `skip=land`, a `skip s1`, `slip s1`, `snap s1` or `slap s1`. One `land s1` serves all of them. It takes no time. (`snapstop` is gone: it is a load error that says to write `land`.) |
 
 `close all stop` ends the game: see [Endings](#endings).
 
@@ -63,7 +65,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 | `chain=id` | (none) | Name the prompt that takes over this prompt's place when it matches (see [Chains](#chains)). |
 | `clear=false` | `true` | Keep the input after matching. |
 | `closeothers=false` | `true` | Leave other open prompts open after matching. |
-| `snap=close` / `snap=marker` / `snap=off` | `close` | On a match, fast-forward to this prompt's `close` (or a `close all`) / to its `snapstop`; `off` drops the unrevealed text instead. |
+| `skip=close` / `skip=land` / `skip=off` | `close` | On a match, skip to this prompt's `close` (or a `close all`) / to its `land`; `off` drops the unrevealed text instead. `snap=` is a load error that names the `skip=` value to write (`marker` is now `land`). |
 
 ### Chains
 
@@ -86,10 +88,10 @@ Loading fails, with the line of the prompt, if no prompt has the id `id`, or if 
 Live text is characters alternating with gaps. Every gap lasts as long as the pace in effect says, unless a wait sits in it.
 
 - The pace stays in effect across scenes, jumps and matches.
-- The script must choose a pace before the game reveals anything. Loading follows the start of the game (the top of the script, with every flag unset, so each conditional jump is decided) and is an error, on that line, if it reaches text, a `wait`, a `snap`, a `slap` or a `stop` before a `rate` or `late`. Prompts, flags, `close`, `clear` and `snapstop` may come first. The `rate` or `late` it finds is the **opening pace**.
+- The script must choose a pace before the game reveals anything. Loading follows the start of the game (the top of the script, with every flag unset, so each conditional jump is decided) and is an error, on that line, if it reaches text, a `wait`, a `skip`, a `slip`, a `snap`, a `slap` or a `stop` before a `rate` or `late`. Prompts, flags, `close`, `clear` and `land` may come first. The `rate` or `late` it finds is the **opening pace**.
 - A fresh start (the top of the game, Restart or scene select) begins as if an empty character came first, so a `rate` as the first instruction makes a leading gap, and a `late` doesn't. Restart starts at the top of the script. Scene select and the debug panel's go-to start the scene at the opening pace, so a scene that relies on the pace it inherits runs at the opening pace.
 - Every instruction except `late` acts as the character before it appears, so the gap comes after it. `late` comes after the gap at its position.
-- The pace is a speed and a unit, and the unit says what a **step** is: `rate 20c` shows one character per step, `rate 2t` shows one whole text per step, and there is one gap between steps. An empty text is a step too, and a text that ends in a line break shows its new line in the same step. `late 2t` differs from `rate 2t` only in the gap at its position. The unit is required: a bare number (`rate 20`) is a load error that says to write `rate 20c`, and `s` (seconds per gap, `rate 0.5s`) is a load error that suggests the `c` value (rounded to at most 3 significant digits, so `0.3s` becomes `rate 3.33c`) or the `t` unit. Any other suffix is a load error with an example. `rate 0c` and `late 0t` are load errors too: write `stop` for an endless wait. Instant pace is gone: write `snap` and `snapstop` for text shown at once. `wait` still takes seconds, like `2s`.
+- The pace is a speed and a unit, and the unit says what a **step** is: `rate 20c` shows one character per step, `rate 2t` shows one whole text per step, and there is one gap between steps. An empty text is a step too, and a text that ends in a line break shows its new line in the same step. `late 2t` differs from `rate 2t` only in the gap at its position. The unit is required: a bare number (`rate 20`) is a load error that says to write `rate 20c`, and `s` (seconds per gap, `rate 0.5s`) is a load error that suggests the `c` value (rounded to at most 3 significant digits, so `0.3s` becomes `rate 3.33c`) or the `t` unit. Any other suffix is a load error with an example. `rate 0c` and `late 0t` are load errors too: write `stop` for an endless wait. Instant pace is gone: write `skip` and `land` for text shown at once. `wait` still takes seconds, like `2s`.
 - A match counts as the character before its destination, so the destination's first character comes one gap (at the pace in effect) after the match.
 - The speed multiplier scales every gap and wait.
 
@@ -97,9 +99,11 @@ Timelines, from a fresh start:
 
 | Script | What shows when |
 |---|---|
-| `rate 1c [...] snap s1 [!!!] snapstop s1` | the dots at 1, 2 and 3 s, `!!!` at 3 s |
-| `late 1c [...] slap s1 [!!!] snapstop s1` | the dots at 0, 1 and 2 s, `!!!` at 3 s |
-| `rate 2c [AAA] rate 10c [BBB] slap s1 [CCC] snapstop s1` | A at 0.5, 1 and 1.5 s; B at 1.6, 1.7 and 1.8 s; C at 1.9 s |
+| `rate 1c [...] skip s1 [!!!] land s1` | the dots at 1, 2 and 3 s, `!!!` at 3 s |
+| `late 1c [...] slip s1 [!!!] land s1` | the dots at 0, 1 and 2 s, `!!!` at 3 s |
+| `rate 2c [AAA] rate 10c [BBB] slip s1 [CCC] land s1` | A at 0.5, 1 and 1.5 s; B at 1.6, 1.7 and 1.8 s; C at 1.9 s |
+| `rate 1c skip s1 [A] wait 2s [B] land s1 [C]` | A and B at 0 s (the wait is passed), C at 1 s |
+| `rate 1c snap s1 [A] wait 2s [B] land s1 [C]` | A at 0 s, B at 2 s (the wait is spent), C at 3 s |
 | `rate 1t [A] [B] [C]` | A at 1 s, B at 2 s, C at 3 s, each whole |
 | `rate 1t [A] [] [B]` | A at 1 s, B at 3 s (the empty text is a step) |
 | `rate 1t [A] late 2t [B] [C]` | A at 1 s, B at 2 s, C at 2.5 s |
@@ -109,9 +113,9 @@ Timelines, from a fresh start:
 
 A `late` after a wait in the same gap adds no time, because the wait already replaced the gap. A wait after a `late` adds its time after the gap.
 
-## Snaps
+## Fast-forwards
 
-When a prompt matches, a snap fast-forwards the clock to the prompt's stopping point, so the text up to it is revealed at once. It passes through finite gaps and waits, and pace changes take effect along the way, but it can never pass a `stop`. A `jump` that is taken ends a snap early. Flags, `clear` and other prompts opening and closing take effect during it.
+When a prompt matches, a skip fast-forwards the clock to the prompt's stopping point, so the text up to it is revealed at once. It passes through finite gaps and waits, and pace changes take effect along the way, but it can never pass a `stop`. A `jump` that is taken ends a fast-forward early. Flags, `clear` and other prompts opening and closing take effect during it.
 
 ## Endings
 
@@ -119,16 +123,23 @@ A `stop` reached with no prompts open on every route is an ending. The game is o
 
 A `stop` with prompts open on some routes but maybe none on others gets a warning that it may be stuck.
 
-## Snaps
+## Skip and snap
 
 ```
 rate 2c
-[item_1] snap s1 [item_2] snapstop s1 [item_3]
+[item_1] skip s1 [item_2] land s1 [item_3]
 ```
 
-`item_2` appears with `item_1`, and `item_3` one gap later. With `slap s1` in place of `snap s1`, `item_2` appears one gap after `item_1` and `item_3` one gap after `item_2`. Inside a snapped stretch, text is shown, waits are passed without spending them, and flags, `clear`, prompt opens and closes and `rate`/`late` take effect. A snap ends early at a `stop` or at a jump that is taken, and passes `snapstop`s with other names. A `snap` or `slap` met while another snap (or a match's snap) is running does nothing.
+`item_2` appears with `item_1`, and `item_3` one gap later. With `slip s1` in place of `skip s1`, `item_2` appears one gap after `item_1` and `item_3` one gap after `item_2`. Inside a skipped stretch, text is shown, waits are passed without spending them, and flags, `clear`, prompt opens and closes and `rate`/`late` take effect. A fast-forward ends early at a `stop` or at a jump that is taken, and passes `land`s with other names. A `skip`, `slip`, `snap` or `slap` met while another fast-forward (or a match's skip) is running does nothing.
 
-Loading fails, with the line, if `snap s1` or `slap s1` has no `snapstop s1` anywhere in the script, or if a `snapstop` names nothing (no prompt, `snap` or `slap` has that id).
+`snap s1` and `slap s1` differ only in the waits: each `wait` the snap meets is spent. The text before it shows at once, the wait runs on the clock (an open prompt can match during it, and that match is a skip to its own stopping point), and the snap then carries on to `land s1`.
+
+| | spends waits | passes waits |
+|---|---|---|
+| no gap first | `snap s1` | `skip s1` |
+| gap first (late) | `slap s1` | `slip s1` |
+
+Loading fails, with the line, if `skip`, `slip`, `snap` or `slap` with an id has no `land` with it anywhere in the script, or if a `land` names nothing (no prompt, `skip`, `slip`, `snap` or `slap` has that id).
 
 ## Load checks
 
