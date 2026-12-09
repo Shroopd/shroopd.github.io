@@ -43,7 +43,7 @@ export class Game {
   #pc = 0; // index of the op the reveal is at
   #offset = 0; // characters of the current text op already shown
   #pace = INSTANT; // ms of script time per gap: the pace register's speed
-  #step = 'c'; // what a step is at this pace: c (a character) or t (a whole text)
+  #step = 'c'; // what a step is at this pace: c (a character), l (a line) or t (a whole text)
   #gapDue = true; // the gap before the next character has not been spent or replaced yet
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
@@ -250,6 +250,10 @@ export class Game {
       }
       switch (op.kind) {
         case 'text':
+          if (this.#step === 'l') {
+            if (!this.#lineStep()) return;
+            break;
+          }
           if (!this.#revealText(op)) return;
           break;
         case 'rate':
@@ -493,6 +497,23 @@ export class Game {
     return true;
   }
 
+  // A line step, from a text op: spends the gap before it, then walks on like
+  // a snap to just before the next line break (see #fastForward). The walk
+  // leaves the reveal at a wait, a stop or a taken jump for the loop to deal
+  // with, or at the break, where the next step begins. Returns false when the
+  // budget runs out in the gap.
+  #lineStep() {
+    if (this.#gapDue && !this.#spend(this.#pace)) return false;
+    this.#gapDue = false;
+    this.#fastForward(
+      () => false,
+      (prompt) => this.#openPrompt(prompt) && this.#matchOnOpen(prompt),
+      true,
+      true,
+    );
+    return true;
+  }
+
   // Fast-forwards the clock from where the reveal is, following normal flow,
   // to a stopping point: an op for which `isStop` holds, left unpassed. It
   // passes through gaps and waits, and pace changes take effect on the way,
@@ -502,23 +523,44 @@ export class Game {
   // was moved (a match). A skip, slip, snap or slap met on the way has no
   // effect. With `spendWaits`, a wait ends the walk at the wait (returning
   // true) for the caller to spend; otherwise waits are passed.
-  #fastForward(isStop, onPrompt, spendWaits) {
+  //
+  // With `lineStep`, the walk is one line step: it also ends just before the
+  // next line break (the one that starts the next step, unless nothing has
+  // shown yet, when the break is the step's first character), and it takes a
+  // pace change without touching the gap, since a step has no gap inside it.
+  // A skip or snap met on the way runs (a slip or slap as a skip or snap, as
+  // there is no gap there) and ends the step.
+  #fastForward(isStop, onPrompt, spendWaits, lineStep = false) {
     const ops = this.#program.ops;
+    let atStart = true;
     for (; this.#pc < ops.length; this.#pc++) {
       const op = ops[this.#pc];
       if (isStop(op)) return;
       switch (op.kind) {
-        case 'text':
-          this.#show([...op.text].slice(this.#offset));
+        case 'text': {
+          const chars = [...op.text];
+          let end = chars.length;
+          if (lineStep) {
+            const skipFirst = atStart && chars[this.#offset] === LINE_BREAK ? 1 : 0;
+            const found = chars.indexOf(LINE_BREAK, this.#offset + skipFirst);
+            if (found !== -1) end = found;
+          }
+          this.#show(chars.slice(this.#offset, end));
+          if (chars.length > this.#offset) atStart = false;
+          this.#gapDue = true;
+          if (end < chars.length) {
+            this.#offset = end;
+            return;
+          }
           this.#offset = 0;
-          if (op.text !== '' || this.#step === 't') this.#gapDue = true;
           break;
+        }
         case 'rate':
           this.#setPace(op);
           break;
         case 'late':
           this.#setPace(op);
-          this.#gapDue = false;
+          if (!lineStep) this.#gapDue = false;
           break;
         case 'wait':
           if (spendWaits) return true;
@@ -536,6 +578,13 @@ export class Game {
         case 'slip':
         case 'snap':
         case 'slap':
+          if (lineStep) {
+            this.#pc++;
+            const fast = op.kind === 'snap' || op.kind === 'slap' ? 'snap' : 'skip';
+            this.#commandFastForward({ kind: fast, id: op.id });
+            return;
+          }
+          break;
         case 'land':
           break;
         default:

@@ -124,14 +124,14 @@ class Reader {
     return { value: Number(match[1]), unit: match[2], line: next.line };
   }
 
-  // A pace operand: a speed with a unit, like 20c (characters per second) or
-  // 2t (texts per second). A bare number and the old seconds (0.5s) are read
+  // A pace operand: a speed with a unit, like 20c (characters per second),
+  // 2l (lines per second) or 2t (texts per second). A bare number and the old seconds (0.5s) are read
   // only to say what to write instead. Returns { value, unit, line } with
   // value above zero.
   pace(what) {
     const next = this.#operand(`pace for ${what}`);
     const bad = () =>
-      new ScriptError(`Bad pace "${next.value}" for ${what}: write a speed and a unit, like ${what} 20c (characters per second) or ${what} 2t (texts per second)`, next.line);
+      new ScriptError(`Bad pace "${next.value}" for ${what}: write a speed and a unit, like ${what} 20c (characters per second), ${what} 2l (lines per second) or ${what} 2t (texts per second)`, next.line);
     const match = /^(\d+(?:\.\d+)?|\.\d+)([A-Za-z]*)$/.exec(next.value);
     if (!match) throw bad();
     const number = Number(match[1]);
@@ -144,7 +144,7 @@ class Reader {
     }
     if (unit === 's') {
       const c = shortNumber(1 / number);
-      throw new ScriptError(`Seconds per gap is gone: write ${what} ${c}c for the same speed in characters per second, or use the t unit, like ${what} ${c}t for texts per second`, next.line);
+      throw new ScriptError(`Seconds per gap is gone: write ${what} ${c}c for the same speed in characters per second, or use the t or l unit, like ${what} ${c}t for texts per second`, next.line);
     }
     if (!PACE_UNITS.includes(unit)) throw bad();
     return { value: number, unit, line: next.line };
@@ -195,8 +195,8 @@ class Reader {
   }
 }
 
-// The units a pace can have: c (characters) and t (whole texts) per second.
-const PACE_UNITS = ['c', 't'];
+// The units a pace can have: c (characters), l (lines) and t (whole texts) per second.
+const PACE_UNITS = ['c', 'l', 't'];
 
 // A number written with at most 3 significant digits and no trailing zeros.
 function shortNumber(n) {
