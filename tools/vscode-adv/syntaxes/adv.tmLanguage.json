@@ -7,6 +7,7 @@
     { "include": "#text" },
     { "include": "#close-all" },
     { "include": "#instruction-with-name" },
+    { "include": "#instruction-with-flag" },
     { "include": "#setting" },
     { "include": "#time" },
     { "include": "#instruction" }
@@ -53,10 +54,17 @@
       }
     },
     "instruction-with-name": {
-      "match": "\\b(scene|jump|prompt|close)\\s+([A-Za-z0-9_]+)",
+      "match": "\\b(scene|jump|prompt|close|snapstop|snap|slap)\\s+([A-Za-z0-9_]+)",
       "captures": {
         "1": { "name": "keyword.control.adv" },
         "2": { "name": "entity.name.function.adv" }
+      }
+    },
+    "instruction-with-flag": {
+      "match": "\\b(set|unset)\\s+([A-Za-z0-9_]+)",
+      "captures": {
+        "1": { "name": "keyword.control.adv" },
+        "2": { "name": "constant.language.adv" }
       }
     },
     "setting": {

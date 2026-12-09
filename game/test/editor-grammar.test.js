@@ -30,8 +30,18 @@ test('the grammar lists exactly the engine\'s instruction names and all', () => 
 test('the grammar names the instructions that take a name', () => {
   const rule = json('syntaxes/adv.tmLanguage.json').repository['instruction-with-name'].match;
   const listed = /\(([a-z|]+)\)/.exec(rule)[1].split('|');
-  assert.deepEqual(listed.sort(), ['close', 'jump', 'prompt', 'scene']);
+  assert.deepEqual(listed.sort(), ['close', 'jump', 'prompt', 'scene', 'slap', 'snap', 'snapstop']);
   assert.ok(listed.every((name) => INSTRUCTION_NAMES.includes(name)));
+  assert.deepEqual(new RegExp(rule).exec('snapstop s1').slice(1), ['snapstop', 's1']);
+});
+
+test('the grammar names the flag after set and unset like a flag in a setting', () => {
+  const { repository } = json('syntaxes/adv.tmLanguage.json');
+  const rule = repository['instruction-with-flag'];
+  const listed = /\(([a-z|]+)\)/.exec(rule.match)[1].split('|');
+  assert.deepEqual(listed.sort(), ['set', 'unset']);
+  assert.deepEqual(new RegExp(rule.match).exec('unset flag_1').slice(1), ['unset', 'flag_1']);
+  assert.equal(rule.captures[2].name, repository.setting.captures[4].name);
 });
 
 test('the language configuration comments with #, pairs [ ] and not quotes', () => {
