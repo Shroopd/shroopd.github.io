@@ -18,4 +18,6 @@
 - [x] ADR 0005's amendment from ticket 02 gains the opening-pace rule.
 - [x] Tests go through `load()` and the game's public methods only, with placeholder text.
 
+## Comments
+
 - Resolved in commit cf703f4.
