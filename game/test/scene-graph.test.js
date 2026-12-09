@@ -73,3 +73,11 @@ test('a timed wait does not stop the flow: the reveal goes on after it', () => {
     { from: 'a', to: 'b', kind: 'jump', condition: null },
   ]);
 });
+
+test('snap and slap change no route in the graph', () => {
+  const plain = play('scene a prompt p1 [x] b [Lorem.] jump c scene b [Ipsum.] stop scene c stop');
+  const snapped = play(
+    'scene a prompt p1 [x] b snap s1 [Lorem.] slap s2 snapstop s1 snapstop s2 jump c scene b [Ipsum.] stop scene c stop',
+  );
+  assert.deepEqual(snapped.graph(), plain.graph());
+});

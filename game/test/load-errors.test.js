@@ -242,3 +242,16 @@ test('snap=close and snap=marker with their instructions load without errors', (
 test('a setting with no instruction before it to take it is an error on its line', () => {
   assertErrors('[Lorem]\nradius=1 stop', [[2, /bad setting/i]]);
 });
+
+test('snap and slap each take exactly one name, and need a snapstop with it somewhere', () => {
+  assertErrors('scene a\nsnap\nslap s1 s2\nsnapstop s1\nstop', [
+    [2, /missing .* after snap/i],
+    [3, /extra operand "s2" after slap/i],
+  ]);
+  assertErrors('scene a\nsnap s1\nslap s2\nsnapstop s2\nstop', [[2, /snap s1.*no snapstop s1/i]]);
+  assertErrors('scene a\n[Lorem]\nslap s1\nstop', [[3, /slap s1.*no snapstop s1/i]]);
+});
+
+test('a snapstop with no prompt, snap or slap of its id is an error that says so', () => {
+  assertErrors('scene a\nsnap s1\nsnapstop s1\nsnapstop s2\nstop', [[4, /no prompt, snap or slap/i]]);
+});

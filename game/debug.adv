@@ -18,6 +18,7 @@ prompt d_others [others] t_closeothers
 prompt d_snapclose [closesnap] t_snap_close
 prompt d_snapmark [markersnap] t_snap_marker
 prompt d_snapstop [haltsnap] t_snap_stop
+prompt d_snapcmd [snaps] t_snap_command
 prompt d_overlap [overlap] t_overlap
 prompt d_flags [flags] t_flags
 prompt d_clear [clear] t_clear
@@ -165,6 +166,25 @@ rate 0s
 [snap halted at a stop. Type item_1 at any time before the stop. AAA and BBB appear at once, passing the wait, but the snap halts at the stop, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 10 s, BBB comes at +13 s, +14 s and +15 s, then back opens and the reveal halts at a stop.\n]
 prompt ss [item_1] t_hit
 rate 1s [AAA] wait 10s [BBB] rate 0s [\n]
+prompt back [back] debug_start
+stop
+
+scene t_snap_command title=[snap and slap]
+rate 0s
+[snap and slap. Times count from when each row's label line appears.
+]
+[row 1, rate 1s, A, snap, B, snapstop, C: A and B together at +1 s, C at +2 s
+]
+rate 1s [A] snap x1 [B] snapstop x1 [C] rate 0s [
+]
+[row 2, rate 1s, A, slap, B, snapstop, C: A at +1 s, B at +2 s, C at +3 s
+]
+rate 1s [A] slap x2 [B] snapstop x2 [C] rate 0s [
+]
+[row 3, rate 1s, A, snap, B, wait 5s, C, snapstop, D, E: A, B and C together at +1 s (the wait is passed), D at +2 s, E at +3 s (the pace is still 1 s)
+]
+rate 1s [A] snap x3 [B] wait 5s [C] snapstop x3 [D] [E] rate 0s [
+]
 prompt back [back] debug_start
 stop
 

@@ -104,8 +104,20 @@ export const INSTRUCTIONS = {
     return { kind: 'close', id: r.name('prompt id or all') };
   },
 
+  // snapstop id: where a snap with this name (a prompt's snap=marker, or a
+  // snap or slap instruction) stops.
   snapstop(r) {
-    return { kind: 'snapstop', id: r.name('prompt id') };
+    return { kind: 'snapstop', id: r.name('prompt, snap or slap id') };
+  },
+
+  // snap id: show the live text up to snapstop id at once, keeping the pace.
+  snap(r) {
+    return { kind: 'snap', id: r.name('snap id') };
+  },
+
+  // slap id: a snap that spends the gap where it sits first.
+  slap(r) {
+    return { kind: 'slap', id: r.name('slap id') };
   },
 };
 

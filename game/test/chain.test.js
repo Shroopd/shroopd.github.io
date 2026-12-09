@@ -35,9 +35,9 @@ test('chain naming an id no prompt has is a load error on its line', () => {
   assertErrors('scene a\nprompt p1 [item_1] a chain=nope\nstop', [[2, /nope/]]);
 });
 
-for (const body of ['[lorem]', 'wait 1s', 'stop', 'late 1s', 'jump room_c', 'scene room_c']) {
+for (const body of ['[lorem]', 'wait 1s', 'stop', 'late 1s', 'snap s9', 'slap s9', 'jump room_c', 'scene room_c']) {
   test(`a named prompt after ${body.split(' ')[0]} is outside the entrance`, () => {
-    assertErrors(withBody(body + '\n', body === 'scene room_c' ? '' : 'scene room_c\nstop\n'), [[2, /"p3" does not open in the entrance of room_b/]]);
+    assertErrors(withBody(body + '\n', body === 'scene room_c' ? '' : 'scene room_c\nstop\n' + (/^s[nl]ap/.test(body) ? 'snapstop s9\n' : '')), [[2, /"p3" does not open in the entrance of room_b/]]);
   });
 }
 

@@ -53,7 +53,7 @@
     },
     "instruction": {
       "name": "keyword.control.adv",
-      "match": "\\b(?:all|clear|jump|late|prompt|rate|scene|set|snapstop|stop|unset|wait|close)\\b"
+      "match": "\\b(?:all|clear|jump|late|prompt|rate|scene|set|slap|snap|snapstop|stop|unset|wait|close)\\b"
     }
   }
 }

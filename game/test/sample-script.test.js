@@ -8,7 +8,7 @@ import { load } from '../engine/engine.js';
 // lead back to it. See ticket 08.
 const FEATURE_SCENES = [
   't_rate', 't_units', 't_waits', 't_stop', 't_inherit', 't_radius', 't_fallback', 't_keep',
-  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_overlap', 't_flags',
+  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_overlap', 't_flags',
   't_clear', 't_escapes', 't_ending',
 ];
 const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b'];

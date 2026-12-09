@@ -41,7 +41,9 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | `set f` / `unset f` | Make the flag true / false. All flags start false. |
 | `prompt p [item_1] a …` | Open a prompt with id `p`, text `item_1` and destination scene `a`. Settings below. |
 | `close p` / `close all` | Close one prompt, or every open prompt. |
-| `snapstop p` | A snap stopping point for `p` (see `snap=marker`). |
+| `snap s1` | Show the live text up to `snapstop s1` at once. The pace is left as it was (apart from any `rate` or `late` the snap passes). No gap is spent where the `snap` sits. |
+| `slap s1` | A late snap: spends the gap where it sits at the current pace first, then shows the text up to `snapstop s1` at once. |
+| `snapstop s1` | A snap stopping point for `s1`: a prompt `s1` with `snap=marker`, a `snap s1` or a `slap s1`. One `snapstop s1` serves all of them. |
 
 `close all stop` ends the game: see [Endings](#endings).
 
@@ -65,7 +67,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 
 ### Chains
 
-`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `late`, `jump` or `scene`. `rate`, `set`, `unset`, `close`, `clear`, `snapstop` and other prompts are inside the entrance. A named prompt with a condition still counts.
+`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `late`, `snap`, `slap`, `jump` or `scene`. `rate`, `set`, `unset`, `close`, `clear`, `snapstop` and other prompts are inside the entrance. A named prompt with a condition still counts.
 
 ```
 scene room_a
@@ -112,6 +114,17 @@ When a prompt matches, a snap fast-forwards the clock to the prompt's stopping p
 A `stop` reached with no prompts open on every route is an ending. The game is over there: the input is hidden and only the menu remains. It gets no warning, and the scene graph draws its scene as a rounded box.
 
 A `stop` with prompts open on some routes but maybe none on others gets a warning that it may be stuck.
+
+## Snaps
+
+```
+rate 2c
+[item_1] snap s1 [item_2] snapstop s1 [item_3]
+```
+
+`item_2` appears with `item_1`, and `item_3` one gap later. With `slap s1` in place of `snap s1`, `item_2` appears one gap after `item_1` and `item_3` one gap after `item_2`. Inside a snapped stretch, text is shown, waits are passed without spending them, and flags, `clear`, prompt opens and closes and `rate`/`late` take effect. A snap ends early at a `stop` or at a jump that is taken, and passes `snapstop`s with other names. A `snap` or `slap` met while another snap (or a match's snap) is running does nothing.
+
+Loading fails, with the line, if `snap s1` or `slap s1` has no `snapstop s1` anywhere in the script, or if a `snapstop` names nothing (no prompt, `snap` or `slap` has that id).
 
 ## Load checks
 
