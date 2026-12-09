@@ -64,21 +64,33 @@ _Avoid_: Shortcut, easter egg, secret exit
 Prose revealed over time, character by character, whose instructions act at the moment the reveal reaches them. Running out of time is not a special event: when a prompt's availability ends, the reveal simply carries on to whatever the author wrote next.
 _Avoid_: Typewriter text, timed sequence, animated text, timer, QTE
 
+**Step**:
+A piece of live text revealed all at once: a single character, a whole line, or a whole text, depending on the pace in effect. A line step starts at a line break and runs to just before the next one, so a new line appears together with its text. Like a snap, a line step carries on through any instructions it meets on the way.
+_Avoid_: Chunk, unit, token
+
 **Gap**:
-The time between one revealed character and the next. Live text is characters alternating with gaps, and every gap lasts as long as the pace in effect there says, unless a wait sits in it.
+The time between one revealed step and the next. Live text is steps alternating with gaps, and every gap lasts as long as the pace in effect there says, unless a wait sits in it.
 _Avoid_: Delay, interval, tick
 
 **Pace**:
-How fast live text is revealed, in characters per second; the gaps last as long as that speed makes them. A pace of zero would never reveal anything (that is a stop), and an unlimited pace reveals everything at once (that is a snap). It stays in effect until the script changes it, across scenes, jumps and matches. Where the pace changes between two characters, the change itself says whether the gap there takes the new pace or the old one. The script must choose a pace before the start of the game reveals anything, and a start from any other scene begins at that opening pace.
+How fast live text is revealed, in steps per second, and which kind of step: characters, lines or texts. The gaps last as long as that speed makes them. A pace of zero would never reveal anything (that is a stop), and an unlimited pace reveals everything at once (that is a fast-forward). It stays in effect until the script changes it, across scenes, jumps and matches. Where the pace changes between two steps, the change itself says whether the gap there takes the new pace or the old one. The script must choose a pace before the start of the game reveals anything, and a start from any other scene begins at that opening pace.
 _Avoid_: Rate, speed, tempo
 
 **Wait**:
-A gap of a set length written into live text, replacing whatever the pace would have made that gap. Nothing new is revealed during it, and the reveal then carries on by itself. It is not a stopping point: open prompts stay open, and a snap passes straight through it.
+A gap of a set length written into live text, replacing whatever the pace would have made that gap. Nothing new is revealed during it, and the reveal then carries on by itself. It is not a stopping point: open prompts stay open. A skip passes straight through it; a snap spends it.
 _Avoid_: Pause, hold, sleep, delay
 
+**Fast-forward**:
+The clock catching up to a stopping point, so the live text up to it is revealed at once rather than dropped. It is a skip or a snap, and either can be late: a late one spends the gap where it sits at the pace first. Either leaves the pace as it was, apart from pace changes it passes. A fast-forward can never pass a stop, since a stop never ends, and a jump that is taken ends it early. A fast-forward the script asks for runs to its stopping point, called its landing.
+_Avoid_: Flush, auto-complete
+
+**Skip**:
+A fast-forward that passes waits without spending them: a pure catch-up. When a prompt matches, the reveal skips to the prompt's stopping point, which is its close by default, or its landing; the script can also turn this off for a prompt, so the unrevealed text is dropped instead.
+_Avoid_: Catch-up
+
 **Snap**:
-A fast-forward of the clock to a stopping point, so the live text up to it is revealed at once rather than dropped. A snap happens when a prompt matches, or where the script asks for one. A prompt's stopping point is its close by default, or its snap-stop; a prompt snaps to its close unless the script turns snap off. A snap the script asks for runs to its snap-stop, and leaves the pace as it was. A late snap is the same, except the gap where it sits is spent at the pace first. A fast-forward can never pass a stop, since a stop never ends, and a jump also ends a snap early.
-_Avoid_: Skip, flush, auto-complete
+A fast-forward that spends each wait it meets: the text between waits appears at once, and the waits keep their length, as in a line step.
+_Avoid_: Instant pace
 
 **Shifting prompt**:
 Not a kind of prompt but a pattern: a chain of prompts with a radius that keep the input, where each one's destination opens the next. The player gets close, the text changes, and they have to edit their input toward the new text.
