@@ -1,6 +1,6 @@
 # Debug room. Every text is a test label saying what the player should see.
 # Times in a label count from when that label line appears, unless it says otherwise.
-# Each label is wrapped in snap ... snapstop so it appears at once whatever the pace
+# Each label is wrapped in skip ... land so it appears at once whatever the pace
 # in effect, and a timed row leaves the pace as it is for the next label.
 # Each prompt text here is one neutral word, and none is the start of another.
 # This script triggers no load warnings.
@@ -9,7 +9,7 @@
 rate 20c
 
 scene debug_start title=[Debug start]
-snap l1 [debug start: type a prompt below to open one test scene. Every scene has a back prompt to here.\n] snapstop l1
+skip l1 [debug start: type a prompt below to open one test scene. Every scene has a back prompt to here.\n] land l1
 prompt d_rate [rate] t_rate
 prompt d_units [units] t_units
 prompt d_waits [waits] t_waits
@@ -24,6 +24,7 @@ prompt d_snapmark [markersnap] t_snap_marker
 prompt d_snapstop [haltsnap] t_snap_stop
 prompt d_snapcmd [snaps] t_snap_command
 prompt d_texts [texts] t_texts
+prompt d_versus [versus] t_skip_snap
 prompt d_overlap [overlap] t_overlap
 prompt d_flags [flags] t_flags
 prompt d_clear [clear] t_clear
@@ -32,34 +33,34 @@ prompt d_ending [ending] t_ending
 stop
 
 scene t_rate title=[rate vs late]
-snap l2 [rate vs late. Times count from when each row's label line appears.\n] snapstop l2
-snap l3 [row 1, rate 1c then snap: dots at +1 s, +2 s and +3 s, then three marks together at +3 s\n] snapstop l3
-rate 1c [...] snap l4 [!!!\n] snapstop l4
-snap l5 [row 2, late 1c then slap: dots at +0 s, +1 s and +2 s, then three marks together at +3 s\n] snapstop l5
-late 1c [...] slap l6 [!!!\n] snapstop l6
+skip l2 [rate vs late. Times count from when each row's label line appears.\n] land l2
+skip l3 [row 1, rate 1c then skip: dots at +1 s, +2 s and +3 s, then three marks together at +3 s\n] land l3
+rate 1c [...] skip l4 [!!!\n] land l4
+skip l5 [row 2, late 1c then slip: dots at +0 s, +1 s and +2 s, then three marks together at +3 s\n] land l5
+late 1c [...] slip l6 [!!!\n] land l6
 prompt back [back] debug_start
 stop
 
-scene t_units title=[pace values and snap]
-snap l7 [pace values and snap. Times count from when each row's label line appears.\n] snapstop l7
-snap l8 [row 1, rate 2c, rate 10c, slap: A at +0.5 s, +1 s and +1.5 s; B at +1.6 s, +1.7 s and +1.8 s; C at +1.9 s\n] snapstop l8
-rate 2c [AAA] rate 10c [BBB] slap l9 [CCC\n] snapstop l9
-snap l10 [row 2, rate 0.5c: three dots at +2 s, +4 s and +6 s\n] snapstop l10
-rate 0.5c [...] snap l11 [\n] snapstop l11
-snap l12 [row 3, snap: three marks all together at +0 s\n] snapstop l12
-snap l13 [!!!\n] snapstop l13
+scene t_units title=[pace values and skip]
+skip l7 [pace values and skip. Times count from when each row's label line appears.\n] land l7
+skip l8 [row 1, rate 2c, rate 10c, slip: A at +0.5 s, +1 s and +1.5 s; B at +1.6 s, +1.7 s and +1.8 s; C at +1.9 s\n] land l8
+rate 2c [AAA] rate 10c [BBB] slip l9 [CCC\n] land l9
+skip l10 [row 2, rate 0.5c: three dots at +2 s, +4 s and +6 s\n] land l10
+rate 0.5c [...] skip l11 [\n] land l11
+skip l12 [row 3, skip: three marks all together at +0 s\n] land l12
+skip l13 [!!!\n] land l13
 prompt back [back] debug_start
 stop
 
 scene t_waits title=[waits]
-snap l14 [waits. Times count from when each row's label line appears.\n] snapstop l14
-snap l15 [row 1, rate 1c, A, wait 2s, B: A at +1 s, B at +3 s\n] snapstop l15
-rate 1c [A] wait 2s [B] snap l16 [\n] snapstop l16
-snap l17 [row 2, rate 1c, A, wait 1s, wait 2s, B: A at +1 s, B at +4 s (the two waits add up)\n] snapstop l17
-rate 1c [A] wait 1s wait 2s [B] snap l18 [\n] snapstop l18
-snap l19 [row 3, rate 1c, A, wait 2s, late 1c, B: A at +1 s, B at +3 s (the late adds no time after a wait)\n] snapstop l19
-rate 1c [A] wait 2s late 1c [B] snap l20 [\n] snapstop l20
-snap l21 [row 4, item_1 opens now and stays listed during a 3 s wait, then closes at +3 s and back opens\n] snapstop l21
+skip l14 [waits. Times count from when each row's label line appears.\n] land l14
+skip l15 [row 1, rate 1c, A, wait 2s, B: A at +1 s, B at +3 s\n] land l15
+rate 1c [A] wait 2s [B] skip l16 [\n] land l16
+skip l17 [row 2, rate 1c, A, wait 1s, wait 2s, B: A at +1 s, B at +4 s (the two waits add up)\n] land l17
+rate 1c [A] wait 1s wait 2s [B] skip l18 [\n] land l18
+skip l19 [row 3, rate 1c, A, wait 2s, late 1c, B: A at +1 s, B at +3 s (the late adds no time after a wait)\n] land l19
+rate 1c [A] wait 2s late 1c [B] skip l20 [\n] land l20
+skip l21 [row 4, item_1 opens now and stays listed during a 3 s wait, then closes at +3 s and back opens\n] land l21
 prompt w1 [item_1] t_hit
 wait 3s
 close w1
@@ -67,7 +68,7 @@ prompt back [back] debug_start
 stop
 
 scene t_stop title=[stop with prompts open]
-snap l22 [stop with prompts open. item_1 and item_2 are listed now. At +2 s item_1 closes and back opens, then the reveal halts at a stop with item_2 and back still open. The debug panel shows the reveal at a stop.\n] snapstop l22
+skip l22 [stop with prompts open. item_1 and item_2 are listed now. At +2 s item_1 closes and back opens, then the reveal halts at a stop with item_2 and back still open. The debug panel shows the reveal at a stop.\n] land l22
 prompt s1 [item_1] t_hit
 prompt s2 [item_2] t_hit
 wait 2s
@@ -76,120 +77,133 @@ prompt back [back] debug_start
 stop
 
 scene t_inherit title=[pace across a jump]
-snap l23 [pace across a jump. Row 1 sets rate 1c, shows AAA, jumps to t_inherit_b, which shows BBB with no new rate: the pace in effect is still 1 character per second. Marks at +1 s, +2 s and +3 s (AAA), then +4 s, +5 s and +6 s (BBB). Times count from when this label line appears. Started from scene select, t_inherit_b shows BBB at the opening pace (20 characters per second).\n] snapstop l23
+skip l23 [pace across a jump. Row 1 sets rate 1c, shows AAA, jumps to t_inherit_b, which shows BBB with no new rate: the pace in effect is still 1 character per second. Marks at +1 s, +2 s and +3 s (AAA), then +4 s, +5 s and +6 s (BBB). Times count from when this label line appears. Started from scene select, t_inherit_b shows BBB at the opening pace (20 characters per second).\n] land l23
 rate 1c [AAA]
 jump t_inherit_b
 
 scene t_inherit_b title=[pace after the jump]
-[BBB] snap l24 [\n] snapstop l24
-snap l25 [t_inherit_b: the marks above came after the jump.\n] snapstop l25
+[BBB] skip l24 [\n] land l24
+skip l25 [t_inherit_b: the marks above came after the jump.\n] land l25
 prompt back [back] debug_start
 stop
 
 scene t_radius title=[radius]
-snap l26 [radius. The prompt item_1 has radius 2. Typing item or item_1 matches and goes to t_hit. Typing ite does not match (3 edits away). The debug panel shows the distance.\n] snapstop l26
+skip l26 [radius. The prompt item_1 has radius 2. Typing item or item_1 matches and goes to t_hit. Typing ite does not match (3 edits away). The debug panel shows the distance.\n] land l26
 prompt r1 [item_1] t_hit radius=2
 prompt back [back] debug_start
 stop
 
 scene t_fallback title=[fallback]
-snap l27 [fallback. The prompt item_1 has radius 1. Typing item_ matches and goes to t_hit. Pasting item_1 whole in one go goes to t_hit_fallback instead.\n] snapstop l27
+skip l27 [fallback. The prompt item_1 has radius 1. Typing item_ matches and goes to t_hit. Pasting item_1 whole in one go goes to t_hit_fallback instead.\n] land l27
 prompt f1 [item_1] t_hit radius=1 fallback=t_hit_fallback
 prompt back [back] debug_start
 stop
 
 scene t_hit title=[destination reached]
-snap l28 [t_hit: a prompt matched and its destination scene was reached.\n] snapstop l28
+skip l28 [t_hit: a prompt matched and its destination scene was reached.\n] land l28
 prompt back [back] debug_start
 stop
 
 scene t_hit_fallback title=[fallback reached]
-snap l29 [t_hit_fallback: the fallback destination was reached.\n] snapstop l29
+skip l29 [t_hit_fallback: the fallback destination was reached.\n] land l29
 prompt back [back] debug_start
 stop
 
 scene t_keep title=[clear=false and a shifting prompt]
-snap l30 [clear=false and a shifting prompt. The prompt item_1 has radius 1 and clear=false. Typing item_ matches, the input box keeps item_ and the scene t_keep_b opens.\n] snapstop l30
+skip l30 [clear=false and a shifting prompt. The prompt item_1 has radius 1 and clear=false. Typing item_ matches, the input box keeps item_ and the scene t_keep_b opens.\n] land l30
 prompt k1 [item_1] t_keep_b radius=1 clear=false
 prompt back [back] debug_start
 stop
 
 scene t_keep_b title=[shifted prompt]
-snap l31 [t_keep_b: the input box still holds what you typed. The new prompt item_1_bb has radius 1: edit the kept input to item_1_b and it matches and goes to t_hit.\n] snapstop l31
+skip l31 [t_keep_b: the input box still holds what you typed. The new prompt item_1_bb has radius 1: edit the kept input to item_1_b and it matches and goes to t_hit.\n] land l31
 prompt k2 [item_1_bb] t_hit radius=1
 prompt back [back] debug_start
 stop
 
 scene t_closeothers title=[closeothers]
-snap l32 [closeothers. item_1 has closeothers=false: typing it goes to t_closeothers_b with item_2 and back still listed. item_2 has the default: typing it goes to t_hit with item_1 and back closed.\n] snapstop l32
+skip l32 [closeothers. item_1 has closeothers=false: typing it goes to t_closeothers_b with item_2 and back still listed. item_2 has the default: typing it goes to t_hit with item_1 and back closed.\n] land l32
 prompt c1 [item_1] t_closeothers_b closeothers=false
 prompt c2 [item_2] t_hit
 prompt back [back] debug_start
 stop
 
 scene t_closeothers_b title=[others stayed open]
-snap l33 [t_closeothers_b: item_2 and back are still listed from the last scene, and return is new here.\n] snapstop l33
+skip l33 [t_closeothers_b: item_2 and back are still listed from the last scene, and return is new here.\n] land l33
 prompt ret [return] debug_start
 stop
 
-scene t_snap_close title=[snap to close]
-snap l34 [snap to close, the default. Type item_1 at any time before the close. The marks up to the close appear at once, passing the wait and the pace change, then t_hit follows. If left alone, the marks come at +1 s, +2 s and +3 s (AAA), the wait takes 2 s, then BBB at +5 s, +5.5 s and +6 s, then item_1 closes at +6 s and back opens.\n] snapstop l34
+scene t_snap_close title=[skip to close]
+skip l34 [skip to close, the default. Type item_1 at any time before the close. The marks up to the close appear at once, passing the wait and the pace change, then t_hit follows. If left alone, the marks come at +1 s, +2 s and +3 s (AAA), the wait takes 2 s, then BBB at +5 s, +5.5 s and +6 s, then item_1 closes at +6 s and back opens.\n] land l34
 prompt sc [item_1] t_hit
-rate 1c [AAA] rate 2c wait 2s [BBB] snap l35 [\n] snapstop l35
+rate 1c [AAA] rate 2c wait 2s [BBB] skip l35 [\n] land l35
 close sc
 prompt back [back] debug_start
 stop
 
-scene t_snap_marker title=[snap to a marker]
-snap l36 [snap to a marker, snap=marker. Type item_1 at any time before the marker. AAA and BBB appear at once, CCC never appears, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 2 s, BBB comes at +5 s, +6 s and +7 s, then CCC follows at +7 s, item_1 closes there and back opens.\n] snapstop l36
-prompt sm [item_1] t_hit snap=marker
-rate 1c [AAA] wait 2s [BBB] snap l37 [\n] snapstop l37
-snapstop sm
+scene t_snap_marker title=[skip to a marker]
+skip l36 [skip to a marker, skip=land. Type item_1 at any time before the marker. AAA and BBB appear at once, CCC never appears, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 2 s, BBB comes at +5 s, +6 s and +7 s, then CCC follows at +7 s, item_1 closes there and back opens.\n] land l36
+prompt sm [item_1] t_hit skip=land
+rate 1c [AAA] wait 2s [BBB] skip l37 [\n] land l37
+land sm
 [CCC\n]
 close sm
 prompt back [back] debug_start
 stop
 
-scene t_snap_stop title=[snap halted at a stop]
-snap l38 [snap halted at a stop. Type item_1 at any time before the stop. AAA and BBB appear at once, passing the wait, but the snap halts at the stop, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 10 s, BBB comes at +13 s, +14 s and +15 s, then back opens and the reveal halts at a stop.\n] snapstop l38
+scene t_snap_stop title=[skip halted at a stop]
+skip l38 [skip halted at a stop. Type item_1 at any time before the stop. AAA and BBB appear at once, passing the wait, but the skip halts at the stop, then t_hit follows. If left alone, AAA comes at +1 s, +2 s and +3 s, the wait takes 10 s, BBB comes at +13 s, +14 s and +15 s, then back opens and the reveal halts at a stop.\n] land l38
 prompt ss [item_1] t_hit
-rate 1c [AAA] wait 10s [BBB] snap l39 [\n] snapstop l39
+rate 1c [AAA] wait 10s [BBB] skip l39 [\n] land l39
 prompt back [back] debug_start
 stop
 
-scene t_snap_command title=[snap and slap]
-snap l40 [snap and slap. Times count from when each row's label line appears.
-] snapstop l40
-snap l41 [row 1, rate 1c, A, snap, B, snapstop, C: A and B together at +1 s, C at +2 s
-] snapstop l41
-rate 1c [A] snap x1 [B] snapstop x1 [C] snap l42 [
-] snapstop l42
-snap l43 [row 2, rate 1c, A, slap, B, snapstop, C: A at +1 s, B at +2 s, C at +3 s
-] snapstop l43
-rate 1c [A] slap x2 [B] snapstop x2 [C] snap l44 [
-] snapstop l44
-snap l45 [row 3, rate 1c, A, snap, B, wait 5s, C, snapstop, D, E: A, B and C together at +1 s (the wait is passed), D at +2 s, E at +3 s (the pace is still 1 character per second)
-] snapstop l45
-rate 1c [A] snap x3 [B] wait 5s [C] snapstop x3 [D] [E] snap l46 [
-] snapstop l46
+scene t_snap_command title=[skip and slip]
+skip l40 [skip and slip. Times count from when each row's label line appears.
+] land l40
+skip l41 [row 1, rate 1c, A, skip, B, land, C: A and B together at +1 s, C at +2 s
+] land l41
+rate 1c [A] skip x1 [B] land x1 [C] skip l42 [
+] land l42
+skip l43 [row 2, rate 1c, A, slip, B, land, C: A at +1 s, B at +2 s, C at +3 s
+] land l43
+rate 1c [A] slip x2 [B] land x2 [C] skip l44 [
+] land l44
+skip l45 [row 3, rate 1c, A, skip, B, wait 5s, C, land, D, E: A, B and C together at +1 s (the wait is passed), D at +2 s, E at +3 s (the pace is still 1 character per second)
+] land l45
+rate 1c [A] skip x3 [B] wait 5s [C] land x3 [D] [E] skip l46 [
+] land l46
+prompt back [back] debug_start
+stop
+
+scene t_skip_snap title=[skip versus snap]
+skip l64 [skip versus snap. Times count from when each row's label line appears.\n] land l64
+skip l65 [row 1, rate 1c, skip, A, wait 2s, B, land, C: A and B together at +0 s (the wait is passed), C at +1 s\n] land l65
+rate 1c skip y1 [A] wait 2s [B] land y1 [C] skip l66 [\n] land l66
+skip l67 [row 2, rate 1c, snap, A, wait 2s, B, land, C: A at +0 s, B at +2 s (the wait is spent), C at +3 s\n] land l67
+rate 1c snap y2 [A] wait 2s [B] land y2 [C] skip l68 [\n] land l68
+skip l69 [row 3, rate 1c, slip, A, wait 2s, B, land, C: A and B together at +1 s, C at +2 s\n] land l69
+rate 1c slip y3 [A] wait 2s [B] land y3 [C] skip l70 [\n] land l70
+skip l71 [row 4, rate 1c, slap, A, wait 2s, B, land, C: A at +1 s, B at +3 s, C at +4 s\n] land l71
+rate 1c slap y4 [A] wait 2s [B] land y4 [C] skip l72 [\n] land l72
 prompt back [back] debug_start
 stop
 
 scene t_texts title=[texts as steps]
-snap l55 [texts as steps. Times count from when each row's label line appears.\n] snapstop l55
-snap l56 [row 1, rate 1t, A, B, C: A at +1 s, B at +2 s, C at +3 s, each whole\n] snapstop l56
-rate 1t [A] [B] [C] snap l57 [\n] snapstop l57
-snap l58 [row 2, rate 1t, A, an empty text, B: A at +1 s, B at +3 s (the empty text is a step)\n] snapstop l58
-rate 1t [A] [] [B] snap l59 [\n] snapstop l59
-snap l60 [row 3, rate 1t, A then a line break, B: A and its new empty line at +1 s, B at +2 s\n] snapstop l60
-rate 1t [A\n] [B] snap l61 [\n] snapstop l61
-snap l62 [row 4, rate 1t, A, late 2t, B, C: A at +1 s, B at +2 s, C at +2.5 s\n] snapstop l62
-rate 1t [A] late 2t [B] [C] snap l63 [\n] snapstop l63
+skip l55 [texts as steps. Times count from when each row's label line appears.\n] land l55
+skip l56 [row 1, rate 1t, A, B, C: A at +1 s, B at +2 s, C at +3 s, each whole\n] land l56
+rate 1t [A] [B] [C] skip l57 [\n] land l57
+skip l58 [row 2, rate 1t, A, an empty text, B: A at +1 s, B at +3 s (the empty text is a step)\n] land l58
+rate 1t [A] [] [B] skip l59 [\n] land l59
+skip l60 [row 3, rate 1t, A then a line break, B: A and its new empty line at +1 s, B at +2 s\n] land l60
+rate 1t [A\n] [B] skip l61 [\n] land l61
+skip l62 [row 4, rate 1t, A, late 2t, B, C: A at +1 s, B at +2 s, C at +2.5 s\n] land l62
+rate 1t [A] late 2t [B] [C] skip l63 [\n] land l63
 prompt back [back] debug_start
 stop
 
 scene t_overlap title=[overlapping prompts]
-snap l47 [overlapping prompts. item_1 is listed from +0 s, item_2 from +1 s, item_1 closes at +2 s, item_2 closes at +3 s, then back opens. For +1 s to +2 s, both are listed and either can be typed.\n] snapstop l47
+skip l47 [overlapping prompts. item_1 is listed from +0 s, item_2 from +1 s, item_1 closes at +2 s, item_2 closes at +3 s, then back opens. For +1 s to +2 s, both are listed and either can be typed.\n] land l47
 prompt o1 [item_1] t_hit
 wait 1s
 prompt o2 [item_2] t_hit
@@ -201,7 +215,7 @@ prompt back [back] debug_start
 stop
 
 scene t_flags title=[flags]
-snap l48 [flags. f_a starts false (see the debug panel). The prompt item_1 (if=!f_a) is listed and item_2 (if=f_a) is not. Typing item_1 goes to t_flags_b, which sets f_a and jumps back here (jump if=f_a). This label shows again, now item_2 is listed, item_1 is not, and typing item_2 goes to t_hit.\n] snapstop l48
+skip l48 [flags. f_a starts false (see the debug panel). The prompt item_1 (if=!f_a) is listed and item_2 (if=f_a) is not. Typing item_1 goes to t_flags_b, which sets f_a and jumps back here (jump if=f_a). This label shows again, now item_2 is listed, item_1 is not, and typing item_2 goes to t_hit.\n] land l48
 prompt fl1 [item_1] t_flags_b if=!f_a
 prompt fl2 [item_2] t_hit if=f_a
 prompt back [back] debug_start
@@ -210,21 +224,21 @@ stop
 scene t_flags_b title=[set a flag and jump on it]
 set f_a
 jump t_flags if=f_a
-snap l49 [t_flags_b: the conditional jump was not taken although f_a was just set. This is a bug.\n] snapstop l49
+skip l49 [t_flags_b: the conditional jump was not taken although f_a was just set. This is a bug.\n] land l49
 prompt back [back] debug_start
 stop
 
 scene t_clear title=[clear]
-snap l50 [clear. The first line below shows now. At +2 s it vanishes with this label, and only the line after the clear remains.\n] snapstop l50
-snap l51 [line before the clear\n] snapstop l51
+skip l50 [clear. The first line below shows now. At +2 s it vanishes with this label, and only the line after the clear remains.\n] land l50
+skip l51 [line before the clear\n] land l51
 wait 2s
 clear
-snap l52 [line after the clear: only this line and the prompt back are visible\n] snapstop l52
+skip l52 [line after the clear: only this line and the prompt back are visible\n] land l52
 prompt back [back] debug_start
 stop
 
 scene t_escapes title=[line breaks and escapes]
-snap l53
+skip l53
 [line breaks and escapes. Each line below says what it should look like.\n]
 [a real line break inside a text:
 this line is on the next screen line\n]
@@ -236,10 +250,10 @@ this line is on the next screen line\n]
 [outside a text, line breaks and spaces are layout only: ]
 
    [this follows on the same line too\n]
-snapstop l53
+land l53
 prompt back [back] debug_start
 stop
 
 scene t_ending title=[ending]
-snap l54 [ending. close all stop was reached from its own prompt. The input is hidden and only the menu remains. The scene graph draws this scene as a rounded box. There is no back prompt: use the menu to restart.\n] snapstop l54
+skip l54 [ending. close all stop was reached from its own prompt. The input is hidden and only the menu remains. The scene graph draws this scene as a rounded box. There is no back prompt: use the menu to restart.\n] land l54
 close all stop
