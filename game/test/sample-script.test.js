@@ -8,7 +8,7 @@ import { load } from '../engine/engine.js';
 // lead back to it. See ticket 08.
 const FEATURE_SCENES = [
   't_rate', 't_units', 't_waits', 't_stop', 't_inherit', 't_radius', 't_fallback', 't_keep',
-  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_skip_snap', 't_texts', 't_overlap', 't_flags',
+  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_skip_snap', 't_texts', 't_lines', 't_overlap', 't_flags',
   't_clear', 't_escapes', 't_ending',
 ];
 const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b'];
@@ -72,4 +72,19 @@ test('the texts scene shows its first row at the times its label gives', async (
   assert.equal(shown(), 'AB');
   game.tick(1000);
   assert.equal(game.view().lines.at(-3), 'ABC');
+});
+
+test('the lines scene shows its first row at the times its label gives', async () => {
+  const { game } = await loadRoom();
+  game.goTo('t_lines');
+  // Row 1: A at +1 s, B at +2 s, C at +3 s, each line whole with its new line.
+  const rows = (n) => game.view().lines.slice(-n);
+  game.tick(999);
+  assert.deepEqual(rows(1), ['']);
+  game.tick(1);
+  assert.deepEqual(rows(1), ['A']);
+  game.tick(1000);
+  assert.deepEqual(rows(2), ['A', 'B']);
+  game.tick(1000);
+  assert.equal(rows(3)[0], 'C');
 });

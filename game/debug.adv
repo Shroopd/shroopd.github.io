@@ -24,6 +24,7 @@ prompt d_snapmark [markersnap] t_snap_marker
 prompt d_snapstop [haltsnap] t_snap_stop
 prompt d_snapcmd [snaps] t_snap_command
 prompt d_texts [texts] t_texts
+prompt d_lines [lines] t_lines
 prompt d_versus [versus] t_skip_snap
 prompt d_overlap [overlap] t_overlap
 prompt d_flags [flags] t_flags
@@ -199,6 +200,39 @@ skip l60 [row 3, rate 1t, A then a line break, B: A and its new empty line at +1
 rate 1t [A\n] [B] skip l61 [\n] land l61
 skip l62 [row 4, rate 1t, A, late 2t, B, C: A at +1 s, B at +2 s, C at +2.5 s\n] land l62
 rate 1t [A] late 2t [B] [C] skip l63 [\n] land l63
+prompt back [back] debug_start
+stop
+
+scene t_lines title=[lines as steps]
+skip l64 [lines as steps. Times count from when each row's label line appears.
+] land l64
+skip l65 [row 1, rate 1l, A, B, C on three lines: A at +1 s, B at +2 s, C at +3 s, each line whole with its new line
+] land l65
+rate 1l [A
+B
+C] skip l66 [
+] land l66
+skip l67 [row 2, rate 1l, A then B in a second text, a line break, C: A and B together at +1 s, C at +2 s
+] land l67
+rate 1l [A] [B
+C] skip l68 [
+] land l68
+skip l69 [row 3, rate 1l, A, wait 2s, B, a line break, C: A at +1 s, B at +3 s, C at +4 s
+] land l69
+rate 1l [A] wait 2s [B
+C] skip l70 [
+] land l70
+skip l71 [row 4, late 1l, A, then a line break and B: A at +0 s, B at +1 s
+] land l71
+late 1l [A] [
+B] skip l72 [
+] land l72
+skip l73 [row 5, rate 1l, A, rate 4l, B, a line break, C, a line break, D: A and B together at +1 s, C at +1.25 s, D at +1.5 s
+] land l73
+rate 1l [A] rate 4l [B
+C
+D] skip l74 [
+] land l74
 prompt back [back] debug_start
 stop
 
