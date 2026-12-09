@@ -25,15 +25,15 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 - **Comments** are `# …` to the end of the line, anywhere outside a text. Inside a text, `#` is an ordinary character.
 - **Names** (scenes, prompt ids, flags) use letters, digits and underscores. The instruction names and `all` are reserved and can't be used as names.
 - **Settings** are optional and written `key=value` with no spaces. A text value is written in brackets (`title=[Room A]`). A condition is `if=flag` (the flag is true) or `if=!flag` (the flag is false).
-- **Waits** carry a unit: `2s` is seconds. A pace is a speed with a unit: `20c` is characters per second, `2t` is whole texts per second.
+- **Waits** carry a unit: `2s` is seconds. A pace is a speed with a unit: `20c` is characters per second, `2t` is whole texts per second, `2l` is whole lines per second.
 
 ## Instructions
 
 | Instruction | Meaning |
 |---|---|
 | `scene a` / `scene a title=[Room A]` | A label that jumps, prompts and scene select can go to. The reveal flows past it. Without a title, scene select shows the name. |
-| `rate 20c` / `rate 2t` | Sets the pace: a speed and a unit that says what a step is (`c` a character, `t` a whole text). The gap at this position takes the new pace. |
-| `late 20c` / `late 2t` | Sets the pace, with the same units. The gap at this position keeps the old pace. |
+| `rate 20c` / `rate 2l` / `rate 2t` | Sets the pace: a speed and a unit that says what a step is (`c` a character, `l` a line, `t` a whole text). The gap at this position takes the new pace. |
+| `late 20c` / `late 2l` / `late 2t` | Sets the pace, with the same units. The gap at this position keeps the old pace. |
 | `wait 2s` | Replaces the gap it sits in with 2 s. Waits in one gap add up. Open prompts stay open during it. |
 | `stop` | An endless wait: only a matching prompt moves the reveal on. |
 | `jump a` / `jump a if=f` / `jump a if=!f` | Continue from scene `a` (only when the condition holds). |
@@ -91,7 +91,8 @@ Live text is characters alternating with gaps. Every gap lasts as long as the pa
 - The script must choose a pace before the game reveals anything. Loading follows the start of the game (the top of the script, with every flag unset, so each conditional jump is decided) and is an error, on that line, if it reaches text, a `wait`, a `skip`, a `slip`, a `snap`, a `slap` or a `stop` before a `rate` or `late`. Prompts, flags, `close`, `clear` and `land` may come first. The `rate` or `late` it finds is the **opening pace**.
 - A fresh start (the top of the game, Restart or scene select) begins as if an empty character came first, so a `rate` as the first instruction makes a leading gap, and a `late` doesn't. Restart starts at the top of the script. Scene select and the debug panel's go-to start the scene at the opening pace, so a scene that relies on the pace it inherits runs at the opening pace.
 - Every instruction except `late` acts as the character before it appears, so the gap comes after it. `late` comes after the gap at its position.
-- The pace is a speed and a unit, and the unit says what a **step** is: `rate 20c` shows one character per step, `rate 2t` shows one whole text per step, and there is one gap between steps. An empty text is a step too, and a text that ends in a line break shows its new line in the same step. `late 2t` differs from `rate 2t` only in the gap at its position. The unit is required: a bare number (`rate 20`) is a load error that says to write `rate 20c`, and `s` (seconds per gap, `rate 0.5s`) is a load error that suggests the `c` value (rounded to at most 3 significant digits, so `0.3s` becomes `rate 3.33c`) or the `t` unit. Any other suffix is a load error with an example. `rate 0c` and `late 0t` are load errors too: write `stop` for an endless wait. Instant pace is gone: write `skip` and `land` for text shown at once. `wait` still takes seconds, like `2s`.
+- The pace is a speed and a unit, and the unit says what a **step** is: `rate 20c` shows one character per step, `rate 2t` shows one whole text per step, `rate 2l` shows one whole line per step, and there is one gap between steps. An empty text is a step too, and a text that ends in a line break shows its new line in the same step. `late 2t` differs from `rate 2t` only in the gap at its position.
+- A line step starts at a line break and runs to just before the next one, so a new line appears together with its text (and a text ending in a line break gives a step of its own to the break). It carries on through instructions and into later texts the way a snap does: flags, `clear`, prompt opens and closes apply, `skip` and `snap` run as usual, `slip` and `slap` act as `skip` and `snap` (there is no gap inside a step), and a `rate` or `late` takes effect from the next step on. A `wait` splits the step: the line so far shows, the wait runs, and the rest of the line shows at once with no extra gap. A `stop` or a taken `jump` ends the step early, and after a prompt match the reveal starts a new step from wherever it resumes. The unit is required: a bare number (`rate 20`) is a load error that says to write `rate 20c`, and `s` (seconds per gap, `rate 0.5s`) is a load error that suggests the `c` value (rounded to at most 3 significant digits, so `0.3s` becomes `rate 3.33c`) or the `t` or `l` unit. Any other suffix is a load error with an example. `rate 0c` and `late 0t` are load errors too: write `stop` for an endless wait. Instant pace is gone: write `skip` and `land` for text shown at once. `wait` still takes seconds, like `2s`.
 - A match counts as the character before its destination, so the destination's first character comes one gap (at the pace in effect) after the match.
 - The speed multiplier scales every gap and wait.
 
@@ -107,6 +108,9 @@ Timelines, from a fresh start:
 | `rate 1t [A] [B] [C]` | A at 1 s, B at 2 s, C at 3 s, each whole |
 | `rate 1t [A] [] [B]` | A at 1 s, B at 3 s (the empty text is a step) |
 | `rate 1t [A] late 2t [B] [C]` | A at 1 s, B at 2 s, C at 2.5 s |
+| `rate 1l [A1] [A2\nB\nC]` (`\n` is a line break) | `A1A2` at 1 s, `B` at 2 s, `C` at 3 s, each with its new line |
+| `rate 1l [A] wait 2s [B\nC]` | `A` at 1 s, `B` at 3 s, `C` at 4 s |
+| `late 1l [A] [\nB]` | `A` at 0 s, `B` at 1 s |
 | `rate 1c [A] wait 2s [B]` | A at 1 s, B at 3 s (with `wait 1s wait 2s`, at 4 s) |
 | `rate 1c [A] close p1 [B]` | `p1` closes at 1 s as A appears, B at 2 s |
 | `[A] wait 2s close p1 stop` | `p1` stays open for 2 s, then the reveal halts with any other prompts still open |
