@@ -78,7 +78,7 @@
     },
     "time": {
       "name": "constant.numeric.adv",
-      "match": "(?<![\\w.])(?:\\d+(?:\\.\\d+)?|\\.\\d+)s?\\b"
+      "match": "(?<![\\w.])(?:\\d+(?:\\.\\d+)?|\\.\\d+)[cst]?\\b"
     },
     "instruction": {
       "name": "keyword.control.adv",

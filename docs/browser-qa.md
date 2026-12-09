@@ -30,7 +30,7 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 8. The debug panel's timing readout shows the pace, the time left in a wait, and that the reveal is at a stop.
 9. `?script=debug` loads `debug.adv`.
 10. While `story.adv` doesn't exist, the page falls back to `debug.adv`.
-11. The debug room lists 18 prompts at `debug_start`, a prompt opens its scene, and `back` returns.
+11. The debug room lists 19 prompts at `debug_start`, a prompt opens its scene, and `back` returns.
 12. The debug room's ending hides the input.
 13. A hand-over (`chain=`) keeps the matched prompt's `<li>` in the same row and column for the named prompt, with `prompt-chained` (and neither `prompt-opening` nor `prompt-closing`) while the mark lasts; the default styling of `prompt-chained` is plain.
 
