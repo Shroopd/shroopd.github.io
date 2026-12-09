@@ -21,3 +21,7 @@
 - [x] The syntax sheet documents `snap`, `slap` and shared snapstop names with placeholder examples. The entrance list in it includes both.
 - [x] The "Adding an instruction" checklist in `game/README.md` is followed. The editor grammar drift test passes.
 - [x] Tests go through `load()` and the game's public methods only, with placeholder text.
+
+## Comments
+
+- Resolved in commit 260e230.
