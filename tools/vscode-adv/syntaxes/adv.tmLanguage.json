@@ -16,9 +16,11 @@
       "match": "#.*$"
     },
     "text": {
-      "name": "string.quoted.other.adv",
+      "name": "meta.text.adv",
       "begin": "\\[",
+      "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.adv" } },
       "end": "\\]",
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.adv" } },
       "patterns": [
         { "name": "constant.character.escape.adv", "match": "\\\\[n\\[\\]\\\\]" },
         { "name": "invalid.illegal.escape.adv", "match": "\\\\." }
