@@ -69,15 +69,15 @@ The time between one revealed character and the next. Live text is characters al
 _Avoid_: Delay, interval, tick
 
 **Pace**:
-How long the gaps in live text last. It stays in effect until the script changes it, across scenes, jumps and matches. Where the pace changes between two characters, the change itself says whether the gap there takes the new pace or the old one. A fresh start, at the beginning of the game or from scene select, begins at instant pace.
-_Avoid_: Speed, tempo
+How fast live text is revealed, in characters per second; the gaps last as long as that speed makes them. A pace of zero would never reveal anything (that is a stop), and an unlimited pace reveals everything at once (that is a snap). It stays in effect until the script changes it, across scenes, jumps and matches. Where the pace changes between two characters, the change itself says whether the gap there takes the new pace or the old one. The script must choose a pace before the start of the game reveals anything, and a start from any other scene begins at that opening pace.
+_Avoid_: Rate, speed, tempo
 
 **Wait**:
 A gap of a set length written into live text, replacing whatever the pace would have made that gap. Nothing new is revealed during it, and the reveal then carries on by itself. It is not a stopping point: open prompts stay open, and a snap passes straight through it.
 _Avoid_: Pause, hold, sleep, delay
 
 **Snap**:
-When a prompt matches, the clock fast-forwards to that prompt's stopping point, so the live text up to it is revealed at once rather than dropped. The stopping point is its close by default, or its snap-stop. A fast-forward can never pass a stop, since a stop never ends, and a jump also ends a snap early. A prompt snaps to its close unless the script turns snap off.
+A fast-forward of the clock to a stopping point, so the live text up to it is revealed at once rather than dropped. A snap happens when a prompt matches, or where the script asks for one. A prompt's stopping point is its close by default, or its snap-stop; a prompt snaps to its close unless the script turns snap off. A snap the script asks for runs to its snap-stop, and leaves the pace as it was. A late snap is the same, except the gap where it sits is spent at the pace first. A fast-forward can never pass a stop, since a stop never ends, and a jump also ends a snap early.
 _Avoid_: Skip, flush, auto-complete
 
 **Shifting prompt**:
