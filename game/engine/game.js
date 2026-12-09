@@ -547,7 +547,8 @@ export class Game {
           }
           this.#show(chars.slice(this.#offset, end));
           if (chars.length > this.#offset) atStart = false;
-          this.#gapDue = true;
+          // An empty text is a step only at t, as in #revealText.
+          if (chars.length > 0 || this.#step === 't') this.#gapDue = true;
           if (end < chars.length) {
             this.#offset = end;
             return;

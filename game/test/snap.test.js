@@ -418,3 +418,19 @@ test('the debug panel timing shows the time left in the wait of a snap', () => {
   at(game, 1000);
   assert.equal(game.view().timing.waitLeftMs, 3000);
 });
+
+test('a skip past an empty text adds no gap at c, as the reveal does not', () => {
+  const game = play('rate 1c skip x [A] late 1c [] land x [B] stop');
+  game.tick(0);
+  assert.equal(game.view().prose, 'AB');
+});
+
+test('a skip past an empty text at t counts it as a step', () => {
+  const game = play('rate 1t skip x [A] late 1t [] land x [B] stop');
+  game.tick(0);
+  assert.equal(game.view().prose, 'A');
+  game.tick(999);
+  assert.equal(game.view().prose, 'A');
+  game.tick(1);
+  assert.equal(game.view().prose, 'AB');
+});
