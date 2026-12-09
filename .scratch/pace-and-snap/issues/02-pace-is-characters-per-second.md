@@ -21,3 +21,7 @@
 - [x] The syntax sheet and the editor grammar are updated for the bare number (the grammar no longer expects the `c`/`s` unit on `rate`/`late`).
 - [x] ADR 0005 gets a dated amendment: pace has one unit (characters per second), and `snap`/`slap` stand in for unlimited pace.
 - [x] Tests go through `load()` and the game's public methods only, with placeholder text.
+
+## Comments
+
+- Resolved in commit 1269f81 (story.adv operand left for the orchestrator).
