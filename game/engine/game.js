@@ -424,7 +424,7 @@ export class Game {
       this.#commit(op, op.destination);
       return true;
     }
-    if (this.#input !== '' && this.#distance(op) <= op.radius) {
+    if (!this.#inputIsEmpty() && this.#distance(op) <= op.radius) {
       this.#warn(op.line, `Prompt "${op.id}" opened while the input was within its radius but not exact`);
     }
     return false;
@@ -715,7 +715,7 @@ export class Game {
   // The open prompt the input matches: of those within their radius, the
   // nearest, and the first opened among equals. Empty input matches nothing.
   #winner() {
-    if (normalise(this.#input) === '') return undefined;
+    if (this.#inputIsEmpty()) return undefined;
     let winner;
     let best = Infinity;
     for (const p of this.#open) {
@@ -763,15 +763,19 @@ export class Game {
   // Whether the input is exactly this prompt's text, ignoring case and outer
   // spaces. Empty input never matches.
   #matches(prompt) {
-    const input = normalise(this.#input);
-    return input !== '' && input === normalise(prompt.text);
+    return !this.#inputIsEmpty() && normalise(this.#input) === normalise(prompt.text);
   }
 
   // Whether the input so far is the start of this prompt's text. Empty input
   // highlights nothing.
   #isHighlighted(prompt) {
-    const input = normalise(this.#input);
-    return input !== '' && normalise(prompt.text).startsWith(input);
+    return !this.#inputIsEmpty() && normalise(prompt.text).startsWith(normalise(this.#input));
+  }
+
+  // Whether the input is empty once normalised (so spaces alone count). Empty
+  // input never matches, highlights or wins, even within a prompt's radius.
+  #inputIsEmpty() {
+    return normalise(this.#input) === '';
   }
 
   // Whether a condition holds now. No condition (undefined) always holds.

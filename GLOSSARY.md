@@ -59,7 +59,7 @@ The text the player has typed so far toward a prompt. It is cleared only when a 
 _Avoid_: Command, buffer, entry
 
 **Match**:
-The input is within a prompt's radius, ignoring letter case and leading or trailing spaces. A match commits that prompt immediately, with no Enter key.
+The input is within a prompt's radius, ignoring letter case and leading or trailing spaces. A match commits that prompt immediately, with no Enter key. Empty input (nothing, or only spaces) matches nothing, however large the radius.
 _Avoid_: Submit, enter
 
 **Radius**:

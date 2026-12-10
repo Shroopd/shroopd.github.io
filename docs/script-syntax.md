@@ -63,7 +63,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 | Setting | Default | Meaning |
 |---|---|---|
 | `if=flag` / `if=!flag` | (none) | Only open the prompt when the flag is true / false. |
-| `radius=2` | `0` | Match when the input is this many edits away or closer. |
+| `radius=2` | `0` | Match when the input is this many edits away or closer. Empty input (nothing, or only spaces) never matches, highlights or wins, even when the radius would cover it. |
 | `fallback=name` | (none) | Where an exact paste goes instead. Needs a radius of 1 or more. |
 | `chain=id` | (none) | Name the prompt that takes over this prompt's place when it matches (see [Chains](#chains)). |
 | `clear=false` | `true` | Keep the input after matching. |
