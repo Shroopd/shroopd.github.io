@@ -4,7 +4,9 @@ Every class and id that `index.html` and `main.js` apply. Stylesheet: `style.css
 No element is styled by id; ids are listed for reference only.
 
 The stylesheet opens with its variables: `--background` and `--text` (the only two colours),
-`--column-width` (the game column, 66 characters of the monospace font) and
+`--column-width` (the game column, 66 characters of the monospace font), `--cell-padding` and
+`--frame-width` (the frame round the prompts and the input: the column plus that padding and a
+1px border on each side), and
 `--debug-panel-width`. The window scrolls the transcript, and `.input-area` stays pinned to the
 bottom of the window over it. The page keeps the window scrolled to the newest text while the
 player is at the bottom; once they scroll up it stays put until they type a key into the input.
@@ -47,13 +49,14 @@ The scene graph (in the dialog the debug panel opens) is an `svg` drawn by the v
 | `line` | `div` in `.prose` | One screen line of revealed text | One per line; a line ends only at a line break in a text, so an empty `.line` is an empty line (two line breaks in a row) or the start of the line the reveal goes on to |
 | `input-area` | `div` in `#game` | Holds the barrier, prompt list and input row, pinned to the bottom of the window over the transcript | Always inside the game area |
 | `barrier` | `div` in `.input-area` | Separates the transcript from the prompts; empty; one transcript line tall, showing a row of 66 box-drawing lines (`─`, U+2500; the column's width) through `::before` | Always inside the input area |
-| `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose, in the game column: a grid of `--prompt-rows` one-line rows, empty or not | Always inside the input area; it has no rows until a prompt opens, gains a row when a prompt needs one, and gives up an empty top row as a transcript line appears |
+| `prompt-list` | `ul` in `.input-area` | The list of prompts, apart from the prose: a grid of `--prompt-rows` one-line rows, empty or not, the column's width. It is the top cell of the frame (`--frame-width`, just outside the column) whose bottom cell is the input; its bottom edge is the input's top border | Always inside the input area; it has no rows until a prompt opens, gains a row when a prompt needs one, and gives up an empty top row as a transcript line appears |
+| `prompt-list-no-rows` | `ul.prompt-list` | A prompt list with no rows; its cell is not drawn, so the frame is just the input | While `--prompt-rows` is 0, which it is at the start (set in `index.html`, then by `main.js`) |
 | `prompt` | `li` in `.prompt-list` | One prompt's text, on one line, never wrapped, in its grid row (inline `grid-row`), indented to the character column where it starts (inline `--prompt-column`) | Every prompt listed, open or just closed |
 | `prompt-highlighted` | `li.prompt` | A prompt whose text matches the current input | While the prompt is open and highlighted |
 | `prompt-opening` | `li.prompt` | A prompt that has just opened | For 300 ms of game clock time after it opens (`MARK_MS` in `engine/game.js`, not scaled by the speed multiplier) |
 | `prompt-chained` | `li.prompt` | A prompt that has just taken over a matched prompt's place by `chain=`, on the element that prompt had. Unstyled by default | For 300 ms of game clock time after the hand-over (`MARK_MS`) |
 | `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed |
-| `input-row` | `div` in `.input-area` | The input prefix and the input, in the game column | Shown while the game has not ended; hidden after an end tag |
+| `input-row` | `div` in `.input-area` | The input prefix and the input, the frame's width; the input is the frame's bottom cell, with square corners | Shown while the game has not ended; hidden after an end tag |
 | `input-prefix` | `span` in `.input-row` | Hook for text before the input; empty, so it shows nothing until text is added (in the HTML or with `::before`) | Always inside the input row |
 | `input` | `input` in `.input-row` | The player's typed input box | Shown while the game has not ended; disabled after an end tag |
 | `menu` | `div#menu` | The options area, top right, kept to the space right of the game column | Shown once the page has loaded |

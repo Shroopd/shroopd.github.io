@@ -409,6 +409,7 @@ function draw(game) {
     drawnPrompts = promptsKey;
     redrawn = true;
     promptListEl.style.setProperty('--prompt-rows', String(view.promptRows));
+    promptListEl.classList.toggle('prompt-list-no-rows', view.promptRows === 0);
     carryChainedElements(view);
     const items = [
       ...view.prompts.map((p) => [

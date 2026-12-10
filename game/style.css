@@ -7,6 +7,10 @@
   --text: #ddd;
   /* The game column: 66 characters of the monospace font. */
   --column-width: 66ch;
+  /* The frame round the prompts and the input sits just outside the column, so its
+     cells keep the column's full width for their text. */
+  --cell-padding: 1ch;
+  --frame-width: calc(var(--column-width) + 2 * var(--cell-padding) + 2px);
   --debug-panel-width: 18em;
   /* Space kept clear on the left for the debug panel; set below while it is open. */
   --debug-panel-space: 0px;
@@ -42,7 +46,7 @@ body {
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
-  min-width: calc(var(--debug-panel-space) + var(--column-width));
+  min-width: calc(var(--debug-panel-space) + var(--frame-width));
   padding-left: var(--debug-panel-space);
   display: flex;
   flex-direction: column;
@@ -72,6 +76,12 @@ body {
   margin-right: auto;
 }
 
+/* The two cells of the frame: the prompts above, the input below. */
+.prompt-list,
+.input-row {
+  width: var(--frame-width);
+}
+
 /* One transcript line between the transcript and the prompts, filled with a row of
    box-drawing lines (U+2500) the width of the column. Its height is fixed and it
    moves with the prompt list, so it does not affect the row arithmetic. */
@@ -96,17 +106,27 @@ body {
    main.js. With no rows the repeat() is invalid, so the list has no rows. A row is one
    transcript line tall with no gap, so a row given up as a line appears leaves exactly
    that line's space. A row's prompts share its one column, each indented to where it
-   starts. */
+   starts. The top cell of the frame: it has no bottom border, as the input's top
+   border is the line between the cells. Its padding and border are fixed, so they do
+   not affect the row arithmetic. */
 .prompt-list {
   --prompt-row-height: 1.5em;
   list-style: none;
-  padding: 0;
+  padding: 0.25em var(--cell-padding);
+  border: 1px solid;
+  border-bottom: none;
   margin-top: 0;
-  margin-bottom: 1em;
+  margin-bottom: 0;
   display: grid;
   grid-template-rows: repeat(var(--prompt-rows), var(--prompt-row-height));
   grid-auto-rows: var(--prompt-row-height);
   grid-template-columns: 100%;
+}
+
+/* With no rows the top cell is not drawn, so the frame is just the input. */
+.prompt-list-no-rows {
+  padding: 0;
+  border: none;
 }
 
 /* One line each, never wrapped, so a row never grows. --prompt-column (set by main.js)
@@ -146,8 +166,9 @@ body {
   min-width: 0;
   box-sizing: border-box;
   font: inherit;
-  padding: 0.25em;
+  padding: 0.25em var(--cell-padding);
   border: 1px solid;
+  border-radius: 0;
   color: inherit;
   background: var(--background);
 }
