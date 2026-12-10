@@ -1,4 +1,4 @@
-// The engine's single public seam. DOM-free: loads in the browser and in Node.
+﻿// The engine's single public seam. DOM-free: loads in the browser and in Node.
 //
 //   load(scriptText) -> { errors, warnings, game }
 //     errors and warnings are lists of { line, message }. game is null when
@@ -63,6 +63,9 @@
 //                        ends only at a line break in a text (ADR 0003, ADR 0005). A line
 //                        break starts its new line at once, empty until text arrives
 //                        on it ([] when the transcript is empty).
+//                        transcriptId: a number that changes whenever the transcript starts over (a`clear`,
+//                        goTo, restart) and never when text is added, so the page can tell a
+//                        transcript that grew from a new one without comparing prose.
 //                        prompts: open ones in opening order, each { id, text, highlighted,
 //                        justOpened, justChained, chainedFrom, row, cell, cells, column };
 //                        justClosed: [{ id, text,

@@ -1,4 +1,4 @@
-// Browser layer: fetches the script, shows load errors or runs the game.
+﻿// Browser layer: fetches the script, shows load errors or runs the game.
 // It only draws view(), forwards input events, drives the clock and reports
 // how many screen lines the transcript grew by; all game rules live in the
 // engine.
@@ -105,8 +105,7 @@ function run(game, loadWarnings) {
   const frame = (now) => {
     game.tick(Math.min(now - last, MAX_FRAME_MS));
     last = now;
-    draw(game);
-    drawDebugPanel(game.view());
+    drawDebugPanel(draw(game));
     requestAnimationFrame(frame);
   };
   draw(game);
@@ -328,9 +327,16 @@ function timingReadout({ units, waitLeftMs, atStop }) {
 // How many screen lines an element's text takes as laid out: its height in
 // lines of its line height.
 function screenLines(el) {
-  const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+  lineHeight ??= parseFloat(getComputedStyle(el).lineHeight);
   return Math.round(el.getBoundingClientRect().height / lineHeight);
 }
+
+// The transcript's line height, measured once; a resize measures it again.
+let lineHeight = null;
+window.addEventListener('resize', () => {
+  lineHeight = null;
+  if (followNewest) scrollToNewest();
+});
 
 // Whether the transcript is kept scrolled to its newest text.
 let followNewest = true;
@@ -340,6 +346,9 @@ function scrollToNewest() {
 }
 
 let drawnProse = '';
+let drawnTranscriptId = null; // the engine's transcriptId the drawn lines belong to
+let drawnLines = []; // the text of each drawn line
+const lineEls = []; // the element of each drawn line
 let drawnScreenLines = 0; // screen lines the drawn transcript takes, wrapping included
 let drawnPrompts = '';
 const promptEls = new Map(); // prompt id -> its li, kept across draws
@@ -357,21 +366,20 @@ function carryChainedElements(view) {
   }
 }
 
+// Draws the engine's view and returns the view it drew, for the debug panel.
 function draw(game) {
   let view = game.view();
+  let redrawn = false;
   if (view.prose !== drawnProse) {
-    // New text at the end grows the transcript from where it was; after a
-    // clear or a fresh start it grows from nothing.
-    const from = view.prose.startsWith(drawnProse) ? drawnScreenLines : 0;
+    redrawn = true;
+    // New text at the end of the same transcript grows it from where it was;
+    // after a clear, a go-to or a restart (a new transcriptId) it grows from
+    // nothing.
+    const continues = view.transcriptId === drawnTranscriptId;
+    const from = continues ? drawnScreenLines : 0;
     drawnProse = view.prose;
-    proseEl.replaceChildren(
-      ...view.lines.map((text) => {
-        const line = document.createElement('div');
-        line.className = 'line';
-        line.textContent = text;
-        return line;
-      }),
-    );
+    drawnTranscriptId = view.transcriptId;
+    drawLines(view.lines, continues);
     // Only the page knows where text wraps, so it tells the engine how many
     // screen lines the transcript grew by, and the engine may give up empty
     // prompt rows to match before the prompt list is drawn.
@@ -381,7 +389,6 @@ function draw(game) {
       view = game.view();
     }
   }
-
   // Highlighting and the opening and closing marks are CSS classes only; a
   // prompt that just closed stays in the list with the closing class while the
   // engine lists it in justClosed. Each prompt keeps its element from draw to
@@ -396,6 +403,7 @@ function draw(game) {
   const promptsKey = JSON.stringify([view.promptRows, view.prompts, view.justClosed]);
   if (promptsKey !== drawnPrompts) {
     drawnPrompts = promptsKey;
+    redrawn = true;
     promptListEl.style.setProperty('--prompt-rows', String(view.promptRows));
     carryChainedElements(view);
     const items = [
@@ -436,7 +444,33 @@ function draw(game) {
   inputEl.disabled = view.ended;
   inputRowEl.hidden = view.ended;
 
-  // Run every draw, since new text, new prompts or a resize can each leave the
-  // newest text out of view.
-  if (followNewest) scrollToNewest();
+  // Only new text or new prompts can leave the newest text out of view (a
+  // resize scrolls on its own).
+  if (redrawn && followNewest) scrollToNewest();
+  return view;
+}
+
+// Brings the drawn lines to the given ones. When the transcript continues and
+// the old lines are still the start of the new ones (the last old line may have
+// grown), only that line's element is updated and the new lines are appended.
+function drawLines(lines, continues) {
+  const keep = drawnLines.length - 1; // lines before the last one cannot change
+  const extendsDrawn = continues && keep >= 0 && lines.length > keep && drawnLines.slice(0, keep).every((text, i) => text === lines[i]) && lines[keep].startsWith(drawnLines[keep]);
+  if (!extendsDrawn) {
+    lineEls.length = 0;
+    drawnLines = [];
+    proseEl.replaceChildren();
+  }
+  for (let i = Math.max(drawnLines.length - 1, 0); i < lines.length; i++) {
+    let el = lineEls[i];
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'line';
+      lineEls[i] = el;
+      proseEl.append(el);
+    }
+    if (el.textContent !== lines[i]) el.textContent = lines[i];
+  }
+  lineEls.length = lines.length;
+  drawnLines = lines;
 }

@@ -1,4 +1,4 @@
-// The running game. Time moves only through tick(); input only through
+﻿// The running game. Time moves only through tick(); input only through
 // setInput(). Instructions act at the moment the reveal reaches them.
 //
 // The pace model (ADR 0005): live text is characters alternating with gaps.
@@ -46,7 +46,10 @@ export class Game {
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
   #prose = '';
+  #transcriptId = 0; // changes whenever the transcript starts over (clear, goTo), never when text is added
+  #linesOfProse = { prose: '', lines: [] }; // the lines of the prose, split once per change
   #input = '';
+  #distances = new Map(); // open prompt -> its distance from the input as it stands, filled as asked and dropped when the input changes
   #open = []; // open prompts (their ops), in opening order
   #opening = new Map(); // id of a prompt that just opened -> ms of ticks since
   #closing = new Map(); // id of a prompt that just closed -> { prompt, ms of ticks since }
@@ -89,7 +92,7 @@ export class Game {
 
   setInput(text) {
     if (this.#ended()) return;
-    this.#input = text;
+    this.#changeInput(text);
     const winner = this.#winner();
     if (winner) {
       // Typing moves the distance by one at a time, so only a paste can land
@@ -144,7 +147,8 @@ export class Game {
     this.#clearMarks();
     if (scene === undefined) for (const name of this.#flags.keys()) this.#flags.set(name, false);
     this.#prose = '';
-    this.#input = '';
+    this.#transcriptId++;
+    this.#changeInput('');
     this.#open = [];
     this.#handOver = null;
     this.#area.clear();
@@ -182,7 +186,8 @@ export class Game {
   view() {
     return {
       prose: this.#prose,
-      lines: linesOf(this.#prose),
+      transcriptId: this.#transcriptId,
+      lines: this.#lines(),
       input: this.#input,
       prompts: this.#open.map((p) => ({
         id: p.id,
@@ -371,6 +376,7 @@ export class Game {
         return true;
       case 'clear':
         this.#prose = '';
+        this.#transcriptId++;
         return true;
       case 'set':
       case 'unset':
@@ -447,7 +453,7 @@ export class Game {
     this.#endHandOver();
     const opened = [];
     this.#skipOnMatch(prompt, opened);
-    if (prompt.clear !== false) this.#input = '';
+    if (prompt.clear !== false) this.#changeInput('');
     const others = prompt.closeothers !== false;
     this.#closePrompts((p) => p === prompt || others);
     this.#rememberDistances();
@@ -735,9 +741,30 @@ export class Game {
     this.#previousDistance = new Map(this.#open.map((p) => [p, this.#distance(p)]));
   }
 
-  // Edit distance from the input to this prompt's text, both normalised.
+  // The only place the input changes, so the distances worked out for the old
+  // input are dropped here.
+  #changeInput(text) {
+    this.#input = text;
+    this.#distances.clear();
+  }
+
+  // Edit distance from the input to this prompt's text, both normalised, worked
+  // out once per input.
   #distance(prompt) {
-    return promptDistance(this.#input, prompt.text);
+    let distance = this.#distances.get(prompt);
+    if (distance === undefined) {
+      distance = promptDistance(this.#input, prompt.text);
+      this.#distances.set(prompt, distance);
+    }
+    return distance;
+  }
+
+  // The prose split into screen lines, split again only when it changed.
+  #lines() {
+    if (this.#linesOfProse.prose !== this.#prose) {
+      this.#linesOfProse = { prose: this.#prose, lines: linesOf(this.#prose) };
+    }
+    return [...this.#linesOfProse.lines];
   }
 
   // Whether the input is exactly this prompt's text, ignoring case and outer
