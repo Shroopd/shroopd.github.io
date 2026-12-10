@@ -20,7 +20,14 @@ test('the manifest registers .adv files and points at files that exist', () => {
   }
 });
 
-test('the grammar lists exactly the engine\'s instruction names and all', () => {
+test('the grammar highlights a style name after styledef and style, and style none as two keywords', () => {
+  const { repository } = json('syntaxes/adv.tmLanguage.json');
+  assert.deepEqual(new RegExp(repository['style-name'].match).exec('styledef s1').slice(1), ['styledef', 's1']);
+  assert.deepEqual(new RegExp(repository['style-name'].match).exec('style s1').slice(1), ['style', 's1']);
+  assert.deepEqual(new RegExp(repository['style-none'].match).exec('style none').slice(1), ['style', 'none']);
+});
+
+test('the grammar lists exactly the engine\'s reserved words: the instruction names, all and none', () => {
   const rule = json('syntaxes/adv.tmLanguage.json').repository.instruction.match;
   const listed = /\(\?:([^)]*)\)/.exec(rule)[1].split('|');
   assert.deepEqual([...listed].sort(), [...RESERVED].sort());

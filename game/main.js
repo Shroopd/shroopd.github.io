@@ -374,7 +374,9 @@ function carryChainedElements(view) {
 function draw(game) {
   let view = game.view();
   let redrawn = false;
-  if (view.prose !== drawnProse) {
+  // A clear can bring back the same prose in other styles, so a new
+  // transcript is drawn even when its prose is unchanged.
+  if (view.prose !== drawnProse || view.transcriptId !== drawnTranscriptId) {
     redrawn = true;
     // New text at the end of the same transcript grows it from where it was;
     // after a clear, a go-to or a restart (a new transcriptId) it grows from
@@ -481,10 +483,10 @@ function drawLines(lines, runs, continues) {
   drawnLines = lines;
 }
 
-// The element of one run of a line.
+// The element of one run of a line, with its style's class when it has one.
 function runElement(run) {
   const el = document.createElement('span');
-  el.className = 'run';
+  el.className = run.style === null ? 'run' : `run style-${run.style}`;
   el.textContent = run.text;
   return el;
 }

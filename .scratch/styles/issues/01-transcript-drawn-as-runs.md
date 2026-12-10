@@ -1,4 +1,4 @@
-﻿# 01: Prefactor: the transcript is drawn as runs
+# 01: Prefactor: the transcript is drawn as runs
 
 **What to build:** The view gives each screen line of the **transcript** as a list of runs (pieces of text that will later each carry a **style**; for now all are unstyled), and the page draws each run as its own element inside its line. Nothing visible changes. This makes ticket 02 a matter of adding styles, not reshaping the transcript. See `.scratch/styles/spec.md` and ADR 0009.
 

@@ -7,6 +7,8 @@
     { "include": "#prompt" },
     { "include": "#text" },
     { "include": "#close-all" },
+    { "include": "#style-none" },
+    { "include": "#style-name" },
     { "include": "#instruction-with-name" },
     { "include": "#instruction-with-flag" },
     { "include": "#setting" },
@@ -65,6 +67,20 @@
         "2": { "name": "keyword.control.adv" }
       }
     },
+    "style-none": {
+      "match": "\\b(style)\\s+(none)\\b",
+      "captures": {
+        "1": { "name": "keyword.control.adv" },
+        "2": { "name": "keyword.control.adv" }
+      }
+    },
+    "style-name": {
+      "match": "\\b(styledef|style)\\s+([A-Za-z0-9_]+)",
+      "captures": {
+        "1": { "name": "keyword.control.adv" },
+        "2": { "name": "entity.name.type.adv" }
+      }
+    },
     "instruction-with-name": {
       "match": "\\b(scene|proc|call|jump|prompt|close|land|skip|slip|snap|slap)\\s+([A-Za-z0-9_]+)",
       "captures": {
@@ -94,7 +110,7 @@
     },
     "instruction": {
       "name": "keyword.control.adv",
-      "match": "\\b(?:all|call|clear|jump|late|mate|proc|prompt|rate|ratedef|return|scene|set|skip|slip|slap|snap|land|stop|unset|wait|close)\\b"
+      "match": "\\b(?:all|call|clear|jump|late|mate|proc|prompt|rate|ratedef|return|scene|set|skip|slip|slap|snap|land|stop|unset|wait|close|style|styledef|none)\\b"
     }
   }
 }

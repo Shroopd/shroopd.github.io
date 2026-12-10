@@ -23,7 +23,7 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 ## Comments, names, settings and times
 
 - **Comments** are `# …` to the end of the line, anywhere outside a text. Inside a text, `#` is an ordinary character.
-- **Names** (scenes, prompt ids, flags) use letters, digits and underscores. The instruction names and `all` are reserved and can't be used as names.
+- **Names** (scenes, prompt ids, flags, styles) use letters, digits and underscores. The instruction names, `all` and `none` are reserved and can't be used as names.
 - **Settings** are optional and written `key=value` with no spaces. A text value is written in brackets (`title=[Room A]`). A condition is `if=flag` (the flag is true) or `if=!flag` (the flag is false).
 - **Waits** carry a unit: `2s` is seconds. A pace setting is a speed with the suffix of a declared unit: `20c` is 20 per second for unit `c`, and `infc` is no gap.
 
@@ -42,6 +42,8 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | `jump a` / `jump a if=f` / `jump a if=!f` | Continue from scene `a` (only when the condition holds). |
 | `clear` | Wipe the transcript. |
 | `set f` / `unset f` | Make the flag true / false. All flags start false. |
+| `styledef s1` | Declares a **style** named `s1`. It works wherever it sits and leaves nothing in the reveal. See [Styles](#styles). |
+| `style s1` / `style none` | Text revealed from here on is in style `s1` / in no style. Takes no time. |
 | `prompt p [item_1] a …` | Open a prompt with id `p`, text `item_1` and destination scene `a`. Settings below. |
 | `close p` / `close all` | Close one prompt, or every open prompt. |
 | `skip s1` | Show the live text up to `land s1` at once, passing waits without spending them. The pace is left as it was (apart from any `rate`, `mate` or `late` the skip passes). No gap is spent where the `skip` sits, and a gap that is owed is still waited before the next character, whether the skip is met inside a step or right after a jump (the same goes for `snap`). |
@@ -176,6 +178,22 @@ return
 - A `call` ends a scene's entrance.
 
 Load errors, each with the line: a `call` that names no proc (or names a scene); a cycle of calls, direct or indirect; the reveal able to flow into a proc label from the text above (a proc included); the reveal inside a call able to flow on past a `scene` label; a `jump`, prompt destination or `fallback` able to reach a proc label with no call pending; a `return` reachable with no call pending; a scene and a proc with the same name. A proc ending in `return` does not run off the end of the script.
+
+## Styles
+
+A **style** is a named look for stretches of the transcript (ADR 0009). Declare it with `styledef s1`, then switch with `style s1` and `style none`:
+
+```
+styledef s1
+[lorem ] style s1 [ipsum] style none [ dolor]
+```
+
+- One style is in effect at a time, and a new one replaces the old. Text keeps the style it was revealed in.
+- The style stays in effect until the script changes it: across `clear`, scenes, jumps, matches, calls and returns (a return restores nothing). A fresh start, a go-to and a restart begin with none.
+- A switch takes no time, makes no gap and doesn't end an entrance. The units see the same text as without it. A skip or snap that passes a switch applies it.
+- To change style mid-line, split the text around the switch: both halves stay on one screen line.
+- The page puts the class `style-s1` on text revealed in `s1`. The look goes in `style.css` (`.style-s1 { … }`). Prompts never take a style.
+- Load errors: `style` with a name no `styledef` declares, and a style declared twice. A declared style that no `style` switches to is a warning.
 
 ## Load checks
 

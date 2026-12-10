@@ -17,7 +17,7 @@ import {
 // What ends a screen line in a text op, and in the transcript.
 export const LINE_BREAK = '\n';
 
-// Returns { ops, units, errors }. load() turns every Windows line ending into one
+// Returns { ops, units, styles, errors }. load() turns every Windows line ending into one
 // line break before parsing.
 //
 // Text ops carry `marks`: where in the op's text each source line starts, and
@@ -26,6 +26,7 @@ export function parse(source) {
   const { tokens, errors } = tokenize(source);
   const ops = [];
   const units = []; // the ratedefs, kept apart: they leave nothing in the reveal
+  const styles = []; // the styledefs, kept apart for the same reason
   let i = 0;
   let last = null; // the last instruction read, with the line it ended on
 
@@ -60,6 +61,11 @@ export function parse(source) {
           throw new ScriptError(`The unit "${op.suffix}" is declared twice`, token.line);
         }
         units.push({ ...op, line: token.line });
+      } else if (op.kind === 'styledef') {
+        if (styles.some((style) => style.name === op.name)) {
+          throw new ScriptError(`The style "${op.name}" is declared twice`, token.line);
+        }
+        styles.push({ ...op, line: token.line });
       } else {
         ops.push({ ...op, line: token.line });
       }
@@ -79,7 +85,7 @@ export function parse(source) {
     last = { name: token.value, endLine: endLineOf(tokens[i - 1]) };
   }
   errors.sort((a, b) => a.line - b.line);
-  return { ops, units, errors };
+  return { ops, units, styles, errors };
 }
 
 function endLineOf(token) {

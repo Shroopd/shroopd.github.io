@@ -21,7 +21,7 @@ import { findGapPoints } from './units.js';
 // { rate, mate, late } in ms per gap, 0 for none) and program.gapPoints maps a
 // stream offset to the { unit, side } gaps asked for there (see units.js).
 // program.reserved maps each prompt op to its reserved length (reservation.js).
-export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
+export function compile(ops, { checkFlow = true, units: declared = [], styles = [] } = {}) {
   const errors = [];
   const warnings = [];
   const scenes = new Map(); // scene name -> op index
@@ -88,6 +88,7 @@ export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
   checkChains(ops, labels, promptIds, errors);
 
   checkFlags(ops, warnings);
+  checkStyles(ops, styles, errors, warnings);
 
   let flow = null;
   if (checkFlow && errors.length === 0) {
@@ -153,6 +154,22 @@ function checkFlags(ops, warnings) {
   }
 }
 
+// A switch to a style that was never declared is an error on the switch's
+// line; a declared style no switch names is a warning on its declaration.
+function checkStyles(ops, styles, errors, warnings) {
+  const declared = new Set(styles.map((style) => style.name));
+  const used = new Set();
+  for (const op of ops) {
+    if (op.kind !== 'style' || op.style === null) continue;
+    used.add(op.style);
+    if (!declared.has(op.style)) {
+      errors.push({ line: op.line, message: `style ${op.style}, but no style "${op.style}" is declared (write styledef first)` });
+    }
+  }
+  for (const style of styles) {
+    if (!used.has(style.name)) warnings.push({ line: style.line, message: `The style "${style.name}" is declared but never used` });
+  }
+}
 
 // The ops of a scene's or proc's entrance: those after its label op, in op order, up
 // to (not including) the first op whose kind ends an entrance (see factsOf). A plain

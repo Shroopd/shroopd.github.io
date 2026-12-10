@@ -80,6 +80,15 @@ stop
 proc proc_a title=[Proc A]
 [Lorem P.]
 stop
+
+styledef s1
+scene scene_i title=[Scene I]
+[Lorem ]
+style s1
+[I.]
+style none
+[ Ipsum]
+stop
 `;
 
 let storyMissing = false;
@@ -300,7 +309,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(order === '["Prompts","Prompt packing","Timing","Pending calls","Flags","Runtime warnings","Load warnings","Scenes"]', `debug panel headings were ${order}`);
       assert(await page(`(() => { const h = [...document.querySelectorAll('h2.debug-panel-heading')].pop(); const rest = [...document.querySelectorAll('#debug-panel > *')]; return rest.indexOf(document.querySelector('.debug-panel-scene-search')) === rest.indexOf(h) + 1 && rest.indexOf(document.querySelector('.debug-panel-scenes')) === rest.length - 1; })()`), 'the scene search and list are not the last elements of the debug panel');
       const titles = () => page(`[...document.querySelectorAll('.debug-panel-scenes button')].map((b) => b.textContent)`);
-      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D","Scene E","Scene F","Scene G","Scene H"]', `scene list was ${JSON.stringify(await titles())}`);
+      assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D","Scene E","Scene F","Scene G","Scene H","Scene I"]', `scene list was ${JSON.stringify(await titles())}`);
       await page(`(() => { const s = document.querySelector('.debug-panel-scene-search'); s.value = 'scene b'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       assert(JSON.stringify(await titles()) === '["Scene B"]', `search gave ${JSON.stringify(await titles())}`);
       await page(`document.querySelector('.debug-panel-scenes button').click()`);
@@ -362,6 +371,17 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await page(`(() => { const b = ${boxes}[0]; b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await clickSceneButton('Scene B');
       assert(await page(`${boxes}[0].checked`), 'the flag was cleared by going to a scene');
+    });
+
+    await check('a styled run of a line has its style class, and the runs around it have none', async () => {
+      await reload();
+      await openOptions();
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      await clickSceneButton('Scene I');
+      const runs = () => page(`JSON.stringify([...document.querySelectorAll('.prose .line .run')].map((r) => [r.className, r.textContent]))`);
+      await until(async () => (await runs()) === JSON.stringify([['run', 'Lorem '], ['run style-s1', 'I.'], ['run', ' Ipsum']]), `the runs of Scene I (were ${await runs()})`);
+      assert(await page(`document.querySelectorAll('.prose .line').length === 1`), 'the switches split the line');
+      await page(`document.getElementById('debug-panel-toggle').click()`);
     });
 
     await check('the timing readout shows each unit settings, the time left in a wait, and a stop', async () => {

@@ -82,6 +82,18 @@ export const INSTRUCTIONS = {
     return op;
   },
 
+  // styledef s1: declares a style (ADR 0009). The parser keeps it out of the
+  // ops (parse() returns it apart).
+  styledef(r) {
+    return { kind: 'styledef', name: r.name('style name') };
+  },
+
+  // style s1 / style none: the style text is revealed in from here on.
+  style(r) {
+    if (r.takeWord('none')) return { kind: 'style', style: null };
+    return { kind: 'style', style: r.name('style name or none') };
+  },
+
   // wait 2s: replaces the gap it sits in. Waits in one gap add up.
   wait(r) {
     const time = r.time('wait');
@@ -178,8 +190,9 @@ export const INSTRUCTIONS = {
 // Every instruction name, in the order of the table above.
 export const INSTRUCTION_NAMES = Object.keys(INSTRUCTIONS);
 
-// Words that can't be used as names: the instruction names, and `all`.
-export const RESERVED = [...INSTRUCTION_NAMES, 'all'];
+// Words that can't be used as names: the instruction names, `all` (close all)
+// and `none` (style none).
+export const RESERVED = [...INSTRUCTION_NAMES, 'all', 'none'];
 
 // Facts about each op kind that other modules read, so none keeps its own
 // list of kind names. A kind with no entry has none of them. `text` is an op

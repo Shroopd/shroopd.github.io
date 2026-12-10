@@ -48,7 +48,9 @@ export class Game {
   #multiplier = 1; // scales every authored duration
   #prose = '';
   #transcriptId = 0; // changes whenever the transcript starts over (clear, goTo), never when text is added
-  #linesOfProse = { prose: '', lines: [] }; // the lines of the prose, split once per change
+  #style = null; // the name of the style in effect, null for none
+  #styleMarks = []; // where in the prose each style starts: { at (a string index), style }, in order
+  #linesOfProse = { prose: '', transcriptId: 0, lines: [], runs: [] }; // the lines and runs of the prose, split once per change
   #input = '';
   #distances = new Map(); // open prompt -> its distance from the input as it stands, filled as asked and dropped when the input changes
   #open = []; // open prompts (their ops), in opening order
@@ -148,8 +150,8 @@ export class Game {
     }
     this.#clearMarks();
     if (scene === undefined) for (const name of this.#flags.keys()) this.#flags.set(name, false);
-    this.#prose = '';
-    this.#transcriptId++;
+    this.#clearTranscript();
+    this.#style = null;
     this.#changeInput('');
     this.#open = [];
     this.#handOver = null;
@@ -190,7 +192,7 @@ export class Game {
       prose: this.#prose,
       transcriptId: this.#transcriptId,
       lines: this.#lines(),
-      runs: this.#lines().map((line) => (line === '' ? [] : [{ text: line, style: null }])),
+      runs: this.#runs(),
       input: this.#input,
       prompts: this.#open.map((p) => ({
         id: p.id,
@@ -360,7 +362,7 @@ export class Game {
   }
 
   // Applies an op that acts at once and the same way whether the reveal or a
-  // snap reaches it: scene, proc, close, clear, set and unset. Returns false for
+  // snap reaches it: scene, proc, close, clear, style, set and unset. Returns false for
   // any other op, leaving it to the caller.
   #applyInstant(op) {
     switch (op.kind) {
@@ -372,8 +374,10 @@ export class Game {
         this.#closePrompts((p) => op.all || p.id === op.id);
         return true;
       case 'clear':
-        this.#prose = '';
-        this.#transcriptId++;
+        this.#clearTranscript();
+        return true;
+      case 'style':
+        this.#style = op.style;
         return true;
       case 'set':
       case 'unset':
@@ -735,10 +739,28 @@ export class Game {
 
   // The prose split into screen lines, split again only when it changed.
   #lines() {
-    if (this.#linesOfProse.prose !== this.#prose) {
-      this.#linesOfProse = { prose: this.#prose, lines: linesOf(this.#prose) };
+    return [...this.#split().lines];
+  }
+
+  // The screen lines as their runs (see engine.js), built again only when the
+  // prose changed.
+  #runs() {
+    return this.#split().runs.map((runs) => runs.map((run) => ({ ...run })));
+  }
+
+  // Within one transcript the prose only grows, so the prose and the
+  // transcriptId together say whether the lines and runs are still current.
+  #split() {
+    const cached = this.#linesOfProse;
+    if (cached.prose !== this.#prose || cached.transcriptId !== this.#transcriptId) {
+      this.#linesOfProse = {
+        prose: this.#prose,
+        transcriptId: this.#transcriptId,
+        lines: linesOf(this.#prose),
+        runs: runsOf(this.#prose, this.#styleMarks),
+      };
     }
-    return [...this.#linesOfProse.lines];
+    return this.#linesOfProse;
   }
 
   // Whether the input is exactly this prompt's text, ignoring case and outer
@@ -796,9 +818,20 @@ export class Game {
     this.#snapping = null;
   }
 
-  // Adds revealed characters to the transcript.
+  // Adds revealed characters to the transcript, in the style in effect.
   #show(chars) {
+    if (chars.length === 0) return;
+    if (this.#style !== (this.#styleMarks.at(-1)?.style ?? null)) {
+      this.#styleMarks.push({ at: this.#prose.length, style: this.#style });
+    }
     this.#prose += chars.join('');
+  }
+
+  // Empties the transcript: a clear, a go-to or a restart.
+  #clearTranscript() {
+    this.#prose = '';
+    this.#styleMarks = [];
+    this.#transcriptId++;
   }
 }
 
@@ -807,6 +840,30 @@ export class Game {
 // any text arrives on the new line. An empty transcript has no lines.
 function linesOf(prose) {
   return prose === '' ? [] : prose.split(LINE_BREAK);
+}
+
+// Splits the transcript into screen lines of runs: each line is the runs of
+// its text, adjacent text in one style being one run, and an empty line has
+// none. `marks` says where each style starts ({ at, style }, in order); text
+// before the first mark has no style.
+function runsOf(prose, marks) {
+  let at = 0; // where the line starts in the prose
+  let next = 0; // the next mark not yet passed
+  let style = null;
+  return linesOf(prose).map((line) => {
+    const end = at + line.length;
+    const runs = [];
+    for (let from = at; from < end; ) {
+      while (next < marks.length && marks[next].at <= from) style = marks[next++].style;
+      const to = next < marks.length ? Math.min(marks[next].at, end) : end;
+      const last = runs.at(-1);
+      if (last?.style === style) last.text += prose.slice(from, to);
+      else runs.push({ text: prose.slice(from, to), style });
+      from = to;
+    }
+    at = end + LINE_BREAK.length;
+    return runs;
+  });
 }
 
 // A setting in ms per gap as gaps per second, null for no gap.
