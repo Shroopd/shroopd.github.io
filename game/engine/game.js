@@ -193,6 +193,7 @@ export class Game {
       transcriptId: this.#transcriptId,
       lines: this.#lines(),
       runs: this.#runs(),
+      style: this.#style,
       input: this.#input,
       prompts: this.#open.map((p) => ({
         id: p.id,

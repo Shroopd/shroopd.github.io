@@ -76,3 +76,14 @@ test('runtime warnings accumulate without duplicates until goTo clears them', ()
   game.goTo('a');
   assert.deepEqual(game.view().runtimeWarnings, []);
 });
+
+test('the view shows the style in effect, null for none, through a switch, a go-to and a restart', () => {
+  const game = play('ratedef c /./s mate=1000000000 styledef s1 [A] prompt p1 [go] b stop scene b style s1 [B] stop');
+  assert.equal(game.view().style, null);
+  game.setInput('go');
+  assert.equal(game.view().style, 's1');
+  game.goTo('b');
+  assert.equal(game.view().style, 's1');
+  game.goTo();
+  assert.equal(game.view().style, null);
+});

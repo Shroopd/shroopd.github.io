@@ -284,11 +284,13 @@ function drawDebugPanel(game, view) {
   ];
   const timing = timingReadout(view.timing);
   const calls = view.pendingCalls.map((c) => `${c.proc}: returns to line ${c.returnLine}`);
-  const key = JSON.stringify([lines, timing, view.runtimeWarnings, calls]);
+  const style = view.style ?? 'None';
+  const key = JSON.stringify([lines, timing, style, view.runtimeWarnings, calls]);
   if (key !== drawnDebugPanel) {
     drawnDebugPanel = key;
     debugPanelEl.querySelector('.debug-panel-prompts').replaceChildren(...listItems(lines));
     debugPanelEl.querySelector('.debug-panel-timing').textContent = timing;
+    debugPanelEl.querySelector('.debug-panel-style').textContent = style;
     debugPanelEl.querySelector('.debug-panel-pending-heading').hidden = calls.length === 0;
     const pendingEl = debugPanelEl.querySelector('.debug-panel-pending-calls');
     pendingEl.hidden = calls.length === 0;

@@ -88,6 +88,7 @@ style s1
 [I.]
 style none
 [ Ipsum]
+style s1
 stop
 `;
 
@@ -306,7 +307,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await page(`document.getElementById('debug-panel-toggle').click()`);
       assert(await page(`!document.getElementById('debug-panel').hidden`), 'the toggle did not show the debug panel');
       const order = JSON.stringify(await page(`[...document.querySelectorAll('h2.debug-panel-heading')].map((h) => h.textContent)`));
-      assert(order === '["Prompts","Prompt packing","Timing","Pending calls","Flags","Runtime warnings","Load warnings","Scenes"]', `debug panel headings were ${order}`);
+      assert(order === '["Prompts","Prompt packing","Timing","Style","Pending calls","Flags","Runtime warnings","Load warnings","Scenes"]', `debug panel headings were ${order}`);
       assert(await page(`(() => { const h = [...document.querySelectorAll('h2.debug-panel-heading')].pop(); const rest = [...document.querySelectorAll('#debug-panel > *')]; return rest.indexOf(document.querySelector('.debug-panel-scene-search')) === rest.indexOf(h) + 1 && rest.indexOf(document.querySelector('.debug-panel-scenes')) === rest.length - 1; })()`), 'the scene search and list are not the last elements of the debug panel');
       const titles = () => page(`[...document.querySelectorAll('.debug-panel-scenes button')].map((b) => b.textContent)`);
       assert(JSON.stringify(await titles()) === '["Scene A","Scene B","Scene C","Scene D","Scene E","Scene F","Scene G","Scene H","Scene I"]', `scene list was ${JSON.stringify(await titles())}`);
@@ -373,7 +374,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(await page(`${boxes}[0].checked`), 'the flag was cleared by going to a scene');
     });
 
-    await check('a styled run of a line has its style class, and the runs around it have none', async () => {
+    await check('a styled run of a line has its style class, the runs around it have none, and the debug panel shows the style in effect', async () => {
       await reload();
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
@@ -381,6 +382,10 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       const runs = () => page(`JSON.stringify([...document.querySelectorAll('.prose .line .run')].map((r) => [r.className, r.textContent]))`);
       await until(async () => (await runs()) === JSON.stringify([['run', 'Lorem '], ['run style-s1', 'I.'], ['run', ' Ipsum']]), `the runs of Scene I (were ${await runs()})`);
       assert(await page(`document.querySelectorAll('.prose .line').length === 1`), 'the switches split the line');
+      const readout = () => page(`document.querySelector('.debug-panel-style').textContent`);
+      await until(async () => (await readout()) === 's1', `the style readout at the stop (was "${await readout()}")`);
+      await clickSceneButton('Scene B');
+      await until(async () => (await readout()) === 'None', `the style readout after a go-to (was "${await readout()}")`);
       await page(`document.getElementById('debug-panel-toggle').click()`);
     });
 
@@ -439,14 +444,14 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await send('Page.navigate', { url: `${url}?script=debug` });
       await until(async () => (await proseText()).includes('debug start:'), 'debug.adv to load', 8000);
       const count = await page(`document.querySelectorAll('.prompt').length`);
-      assert(count === 24, `expected 24 prompts at debug_start, found ${count}`);
+      assert(count === 25, `expected 25 prompts at debug_start, found ${count}`);
       await page(`document.querySelector('.input').focus()`);
       await send('Input.insertText', { text: 'overlap' });
       await until(async () => (await proseText()).includes('overlapping prompts.'), 'the overlap scene', 8000);
       await until(async () => (await page(`[...document.querySelectorAll('.prompt')].some((p) => p.textContent.includes('back'))`)), 'the back prompt', 8000);
       await page(`document.querySelector('.input').focus()`);
       await send('Input.insertText', { text: 'back' });
-      await until(async () => (await page(`document.querySelectorAll('.prompt').length`)) === 24, 'debug_start prompts again', 8000);
+      await until(async () => (await page(`document.querySelectorAll('.prompt').length`)) === 25, 'debug_start prompts again', 8000);
     });
 
     await check('the ending in the debug room hides the input', async () => {

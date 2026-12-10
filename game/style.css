@@ -88,6 +88,13 @@ body {
   min-height: 1.5em;
 }
 
+/* The debug room's style (debug.adv), so its styles scene shows a visible
+   difference. A script's own styles get their rules beside this one. */
+.style-debug_style {
+  font-style: italic;
+  text-decoration: underline;
+}
+
 /* As many one-line rows as the engine's prompt area (--prompt-rows, set by main.js), so
    the list grows a row only when a prompt needs one. Each prompt is placed in its row by
    main.js. With no rows the repeat() is invalid, so the list has no rows. A row is one

@@ -75,6 +75,7 @@ The scene graph (in the dialog the debug panel opens) is an `svg` drawn by the v
 | `debug-panel-scenes` | `ul` in `.debug-panel` | Scene list; each item holds a button that goes to that scene, keeping the flags | Inside the debug-panel; one item per scene matching the search, in script order |
 | `debug-panel-prompts` | `ul` in `.debug-panel` | Open prompts with radius and distance | Inside the debug-panel; shows "None" when empty |
 | `debug-panel-prompt-mode` | `select` in `.debug-panel` | Switches the prompt packing mode between cell mode and natural mode; the prompts listed at that moment are placed again | Inside the debug-panel; cell mode until changed, and the choice lasts until the page is reloaded |
+| `debug-panel-style` | `p` in `.debug-panel` | The style in effect, by name | Inside the debug-panel; shows "None" when no style is in effect |
 | `debug-panel-timing` | `p` in `.debug-panel` | Current timing span: kind, time left, characters left | Inside the debug-panel; shows "None" when no span is running |
 | `debug-panel-flags` | `ul` in `.debug-panel` | Flags, each with a checkbox | Inside the debug-panel; shows "None" when there are no flags |
 | `debug-panel-runtime-warnings` | `ul` in `.debug-panel` | Warnings raised while playing | Inside the debug-panel; shows "None" when empty |

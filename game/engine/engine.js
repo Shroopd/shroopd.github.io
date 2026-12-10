@@ -66,7 +66,8 @@
 //                        on it ([] when the transcript is empty). runs: the same
 //                        lines again, each as its runs [{ text, style }], adjacent
 //                        text with the same style being one run (style null when
-//                        unstyled); an empty line has no runs.
+//                        unstyled); an empty line has no runs. style: the name
+//                        of the style in effect, null for none (debug panel).
 //                        transcriptId: a number that changes whenever the transcript starts over (a`clear`,
 //                        goTo, restart) and never when text is added, so the page can tell a
 //                        transcript that grew from a new one without comparing prose.

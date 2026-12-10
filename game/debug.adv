@@ -14,6 +14,7 @@ ratedef l /%+/
 ratedef x /@/ rate=1
 ratedef y /@/ rate=3
 ratedef z /(?=[$])/ rate=2 late=1
+styledef debug_style
 
 scene debug_start title=[Debug start]
 skip l1 [debug start: type a prompt below to open one test scene. Every scene has a back prompt to here.\n] land l1
@@ -40,6 +41,7 @@ prompt d_flags [flags] t_flags
 prompt d_clear [clear] t_clear
 prompt d_escapes [escapes] t_escapes
 prompt d_procs [procedures] t_procs
+prompt d_styles [styles] t_styles
 prompt d_ending [ending] t_ending
 stop
 
@@ -326,6 +328,24 @@ close pr1 close pr2 close pr3
 skip l63 [second branch inside the proc, then it returns to the caller
 ] land l63
 return
+
+scene t_styles title=[styles]
+skip l73 [styles. Each line below says how it should look. The debug style is the one style.css gives .style-debug_style.\n] land l73
+skip l74 [this line starts plain, ] land l74
+style debug_style
+skip l75 [these words are in the debug style,] land l75
+style none
+skip l76 [ and these are plain again, all on one screen line\n] land l76
+style debug_style
+skip l77 [this whole line is in the debug style, and the next scene keeps it\n] land l77
+jump t_styles_kept
+
+scene t_styles_kept title=[styles kept]
+skip l78 [after a jump to another scene: still in the debug style\n] land l78
+style none
+skip l79 [after style none: plain, and the debug panel's Style readout says None\n] land l79
+prompt back [back] debug_start
+stop
 
 scene t_ending title=[ending]
 skip l54 [ending. close all stop was reached from its own prompt. The input is hidden and only the menu remains. The scene graph draws this scene as a rounded box. There is no back prompt: use the menu to restart.\n] land l54

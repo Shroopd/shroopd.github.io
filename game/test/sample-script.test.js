@@ -9,9 +9,9 @@ import { load } from '../engine/engine.js';
 const FEATURE_SCENES = [
   't_rate', 't_mate', 't_late', 't_coincide', 't_zerowidth', 't_units', 't_waits', 't_stop', 't_inherit', 't_radius', 't_fallback', 't_keep',
   't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_skip_snap', 't_overlap', 't_flags',
-  't_clear', 't_escapes', 't_procs', 't_ending',
+  't_clear', 't_escapes', 't_procs', 't_styles', 't_ending',
 ];
-const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b', 't_procs_left'];
+const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b', 't_procs_left', 't_styles_kept'];
 const ENDING = 't_ending';
 
 async function loadRoom() {
@@ -57,6 +57,16 @@ test('the ending scene is an ending, and no other scene is', async () => {
   const { game } = await loadRoom();
   const ending = game.graph().nodes.filter((n) => n.ending).map((n) => n.scene);
   assert.deepEqual(ending, [ENDING]);
+});
+
+test('the styles scene shows a style switched on and off mid-line, kept across a jump, then switched off', async () => {
+  const { game } = await loadRoom();
+  game.goTo('t_styles');
+  game.tick(60000);
+  const styledLines = game.view().runs.map((runs) => runs.map((run) => run.style));
+  // The heading, the mid-line row, the styled line, the line after the jump, the plain line after style none.
+  assert.deepEqual(styledLines.slice(0, 5), [[null], [null, 'debug_style', null], ['debug_style'], ['debug_style'], [null]]);
+  assert.equal(game.view().style, null);
 });
 
 // Each new-unit scene's first row, at the times its label gives (ms from the scene's start):
