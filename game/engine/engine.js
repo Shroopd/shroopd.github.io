@@ -68,7 +68,8 @@
 //                        goTo, restart) and never when text is added, so the page can tell a
 //                        transcript that grew from a new one without comparing prose.
 //                        prompts: open ones in opening order, each { id, text, highlighted,
-//                        justOpened, justChained, chainedFrom, row, cell, cells, column };
+//                        justOpened, justChained, chainedFrom, row, cell, cells, column,
+//                        reserved };
 //                        justClosed: [{ id, text,
 //                        row, cell, cells, column }] of prompts that
 //                        have closed, in closing order. A prompt is justOpened, or listed in
@@ -92,7 +93,10 @@
 //                        bottom (nearest the input); column: the character column of
 //                        the 66-character line where it starts; cell: its cell in the
 //                        row, from 0 at the left, and cells: how many cells the row
-//                        has (both null in natural mode).
+//                        has (both null in natural mode). reserved (open prompts only):
+//                        the length in characters of the place held for the prompt, at
+//                        least its text's length, so a prompt that chains on to a longer
+//                        text keeps room for it (reservation.js).
 //                        A prompt that opens goes into the bottom row if that has
 //                        room for it, leftmost first, else the next row up, and so
 //                        on; a row is added above the top only when no row has room.
@@ -115,10 +119,12 @@
 //                        the rows; goTo empties the area, so it has no rows.
 //                        Developer readouts: each open prompt also has radius (0 when
 //                        none) and distance (edit distance from the normalised input).
-//                        timing: { speed, unit, waitLeftMs, atStop }: the pace in effect, as a
-//                        speed in steps per second and its unit (c or t; both null only before the first op runs at a restart), and the time left in the wait the reveal is at
-//                        (null when it is not at a wait), both scaled by the speed
-//                        multiplier; atStop is whether the reveal is at a stop.
+//                        timing: { units, waitLeftMs, atStop }: units lists every declared
+//                        unit in declaration order as { suffix, rate, mate, late }, each
+//                        setting in gaps per second as written (null for inf), not scaled
+//                        by the speed multiplier; waitLeftMs is the time left in the wait
+//                        the reveal is at, in clock ms scaled by the multiplier (null when
+//                        it is not at a wait). atStop is whether the reveal is at a stop.
 //                        ended: the reveal is at a stop with no prompts open, so the
 //                        game is over (input then does nothing). runtimeWarnings:
 //                        [{ line, message }] for a prompt opened while the input was

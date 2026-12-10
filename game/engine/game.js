@@ -217,9 +217,9 @@ export class Game {
     };
   }
 
-  // Every unit's three settings in declaration order (gaps per second, null
-  // for inf), the time left in the wait the reveal is at, both
-  // scaled by the multiplier, and whether the reveal is at a stop.
+  // Every unit's three settings in declaration order (gaps per second as
+  // written, null for inf), the time left in the wait the reveal is at (scaled
+  // by the multiplier), and whether the reveal is at a stop.
   #timing() {
     const op = this.#program.ops[this.#pc];
     const inWait = !this.#waiting && !this.#stopped && op?.kind === 'wait';
@@ -359,7 +359,7 @@ export class Game {
   }
 
   // Applies an op that acts at once and the same way whether the reveal or a
-  // snap reaches it: scene, close, clear, set and unset. Returns false for
+  // snap reaches it: scene, proc, close, clear, set and unset. Returns false for
   // any other op, leaving it to the caller.
   #applyInstant(op) {
     switch (op.kind) {
@@ -808,13 +808,13 @@ function linesOf(prose) {
   return prose === '' ? [] : prose.split(LINE_BREAK);
 }
 
-// A copy of a register of declared units (suffix -> { rate, mate, late }), so
-// settings changed in play never touch the program's.
 // A setting in ms per gap as gaps per second, null for no gap.
 function perSecond(msPerGap) {
   return msPerGap === 0 ? null : Number((1000 / msPerGap).toPrecision(6));
 }
 
+// A copy of a register of declared units (suffix -> { rate, mate, late }), so
+// settings changed in play never touch the program's.
 function copyRegister(register) {
   return new Map([...register].map(([suffix, settings]) => [suffix, { ...settings }]));
 }

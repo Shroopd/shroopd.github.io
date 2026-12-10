@@ -260,7 +260,8 @@ function warnUnits(ops, declared, hits, warnings) {
 // Follows the ops from the top of the script, as the game start does, with
 // every flag unset (set and unset take effect on the way), so each
 // conditional jump is decided, up to where the game first reveals anything (an op
-// whose kind has the endsOpeningPace fact, the end of the script, or an op
+// whose kind has the endsOpeningPace fact, except an empty text: see endsAt;
+// the end of the script, or an op
 // already visited: a jump loop). Returns the register of the declared units after the
 // settings met on the way, starting from their defaults. A stop counts because
 // a match there could reveal its destination.
