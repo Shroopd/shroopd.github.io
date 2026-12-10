@@ -107,6 +107,13 @@ test('a scene that a match enters with nothing open is a start in play, so its p
   );
 });
 
+test('a scene reached only by an unreachable closeothers prompt is select-only, so its neighbors come from the points in play', () => {
+  assertErrors(
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a radius=3 jump b\nprompt p0 [lorem ipsum] b\nscene b\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
+    [[4, /p2.*unreachable.*p1/i]],
+  );
+});
+
 test('neighbors sharing an id are an error on the line of the later one', () => {
   assertErrors('ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a\nprompt p1 [item two] a\n[Lorem.] stop', [
     [2, /p1.*same id.*line 1/i],
