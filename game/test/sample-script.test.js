@@ -7,8 +7,8 @@ import { load } from '../engine/engine.js';
 // feature scenes (with a few helper scenes they send the player on to) each
 // lead back to it. See ticket 08.
 const FEATURE_SCENES = [
-  't_rate', 't_units', 't_waits', 't_stop', 't_inherit', 't_radius', 't_fallback', 't_keep',
-  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_skip_snap', 't_texts', 't_lines', 't_overlap', 't_flags',
+  't_rate', 't_mate', 't_late', 't_coincide', 't_zerowidth', 't_units', 't_waits', 't_stop', 't_inherit', 't_radius', 't_fallback', 't_keep',
+  't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_skip_snap', 't_overlap', 't_flags',
   't_clear', 't_escapes', 't_ending',
 ];
 const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b'];
@@ -59,32 +59,25 @@ test('the ending scene is an ending, and no other scene is', async () => {
   assert.deepEqual(ending, [ENDING]);
 });
 
-test('the texts scene shows its first row at the times its label gives', async () => {
-  const { game } = await loadRoom();
-  game.goTo('t_texts');
-  // Row 1: A at +1 s, B at +2 s, C at +3 s, each whole.
-  const shown = () => game.view().lines.at(-1);
-  game.tick(999);
-  assert.equal(shown(), '');
-  game.tick(1);
-  assert.equal(shown(), 'A');
-  game.tick(1000);
-  assert.equal(shown(), 'AB');
-  game.tick(1000);
-  assert.equal(game.view().lines.at(-3), 'ABC');
-});
-
-test('the lines scene shows its first row at the times its label gives', async () => {
-  const { game } = await loadRoom();
-  game.goTo('t_lines');
-  // Row 1: A at +1 s, B at +2 s, C at +3 s, each line whole with its new line.
-  const rows = (n) => game.view().lines.slice(-n);
-  game.tick(999);
-  assert.deepEqual(rows(1), ['']);
-  game.tick(1);
-  assert.deepEqual(rows(1), ['A']);
-  game.tick(1000);
-  assert.deepEqual(rows(2), ['A', 'B']);
-  game.tick(1000);
-  assert.equal(rows(3)[0], 'C');
-});
+// Each new-unit scene's first row, at the times its label gives (ms from the scene's start):
+// the demo row (the line starting with A) must be exactly the text given.
+const ROWS = [
+  ['t_rate', [[0, 'A'], [999, 'A'], [1000, 'A~~B'], [1999, 'A~~B'], [2000, 'A~~B~~C']]],
+  ['t_mate', [[0, 'A^'], [999, 'A^'], [1000, 'A^^'], [1999, 'A^^'], [2000, 'A^^^B']]],
+  ['t_late', [[0, 'A%%'], [999, 'A%%'], [1000, 'A%%B%%'], [1999, 'A%%B%%'], [2000, 'A%%B%%C']]],
+  ['t_coincide', [[0, 'A'], [999, 'A'], [1000, 'A@B']]],
+  ['t_zerowidth', [[0, 'A'], [999, 'A'], [1000, 'A$B']]],
+];
+for (const [scene, times] of ROWS) {
+  test(`the ${scene} scene shows its first row at the times its label gives`, async () => {
+    const { game } = await loadRoom();
+    game.goTo(scene);
+    let now = 0;
+    for (const [ms, text] of times) {
+      game.tick(ms - now);
+      now = ms;
+      const row = game.view().lines.filter((line) => line.startsWith('A')).at(0);
+      assert.equal(row, text, `at ${ms} ms`);
+    }
+  });
+}

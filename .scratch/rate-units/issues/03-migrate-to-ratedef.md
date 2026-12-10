@@ -4,11 +4,11 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Every test script uses declared units: `rate Nc` becomes a `ratedef c /./s` with the speed on `rate`, `mate` and `late`, or whatever the test really needs.
-- [ ] The whole-text (`t`) tests and the line-step tests are rewritten as declared-unit cases, or removed where the behavior is gone. Cases that rely on the old meaning of `late` are rewritten too.
-- [ ] `debug.adv` and browser QA's placeholder script declare their units. `debug.adv`'s `t` and `l` feature scenes are replaced by scenes for `rate`, `mate` and `late`, two units at one point, and a zero-width hit, with labels giving expected times. It loads with no warnings.
-- [ ] `story.adv` is NOT touched here (it moves in 05).
-- [ ] All tests and browser QA pass.
-- [ ] Placeholder text only.
+- [x] Every test script uses declared units: `rate Nc` becomes a `ratedef c /./s` with the speed on `rate`, `mate` and `late`, or whatever the test really needs.
+- [x] The whole-text (`t`) tests and the line-step tests are rewritten as declared-unit cases, or removed where the behavior is gone. Cases that rely on the old meaning of `late` are rewritten too.
+- [x] `debug.adv` and browser QA's placeholder script declare their units. `debug.adv`'s `t` and `l` feature scenes are replaced by scenes for `rate`, `mate` and `late`, two units at one point, and a zero-width hit, with labels giving expected times. It loads with no warnings.
+- [x] `story.adv` is NOT touched here (it moves in 05).
+- [x] All tests and browser QA pass.
+- [x] Placeholder text only.

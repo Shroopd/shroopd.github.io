@@ -23,35 +23,35 @@ const assertWarnings = (script, expected) => {
 
 test('a prompt always matched first by an unconditional neighbor is truly unreachable: an error on its line', () => {
   assertErrors(
-    'rate 1000000000c scene a prompt p1 [item one] a radius=3\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a radius=3\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
     [[2, /p2.*unreachable.*p1/i]],
   );
 });
 
 test('a prompt that is also open where its dominating neighbor is closed can be reached: a warning, not an error', () => {
   assertWarnings(
-    'rate 1000000000c scene a prompt p1 [item one] a radius=3\nprompt p2 [item onx] a radius=1\n[Lorem.] close p1 [Ipsum.] stop',
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a radius=3\nprompt p2 [item onx] a radius=1\n[Lorem.] close p1 [Ipsum.] stop',
     [[2, /p2.*p1.*matches first/i]],
   );
 });
 
 test('a truly unreachable prompt whose neighbor depends on a condition is downgraded to a warning', () => {
   assertWarnings(
-    'rate 1000000000c scene a set flag_1 prompt p1 [item one] a radius=3 if=flag_1\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
+    'ratedef c /./s mate=1000000000 scene a set flag_1 prompt p1 [item one] a radius=3 if=flag_1\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
     [[2, /p2.*unreachable.*p1.*condition/i]],
   );
 });
 
 test('a truly unreachable prompt is an error when only an unrelated prompt depends on a condition', () => {
   assertErrors(
-    'rate 1000000000c scene a set flag_1 prompt p1 [item one] a radius=3 prompt p3 [item three] a if=flag_1\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
+    'ratedef c /./s mate=1000000000 scene a set flag_1 prompt p1 [item one] a radius=3 prompt p3 [item three] a if=flag_1\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
     [[2, /p2.*unreachable.*p1/i]],
   );
 });
 
 test('prompts that are never open together do not shadow each other', () => {
   assertWarnings(
-    'rate 1000000000c scene a prompt p1 [item one] a radius=3 [Lorem.] close p1 prompt p2 [item one] a [Ipsum.] stop',
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a radius=3 [Lorem.] close p1 prompt p2 [item one] a [Ipsum.] stop',
     [],
   );
 });
@@ -78,7 +78,7 @@ test('a prompt left open by a closeothers=false match is a neighbor of the promp
 test('a prompt opened during a skip and left open is a neighbor of the prompts the destination opens, but not of the snapping prompt', () => {
   assertErrors(
     [
-      'rate 1000000000c scene a prompt r [item one] b radius=3 closeothers=false skip=land [Lorem.] close r',
+      'ratedef c /./s mate=1000000000 scene a prompt r [item one] b radius=3 closeothers=false skip=land [Lorem.] close r',
       'prompt q [item onx] a radius=3 land r [Ipsum.] stop',
       'scene b',
       'prompt s [item one] a radius=1',
@@ -90,7 +90,7 @@ test('a prompt opened during a skip and left open is a neighbor of the prompts t
 
 test('scene select alone does not make a prompt reachable: a scene entered in play only by jumps keeps its neighbors', () => {
   assertErrors(
-    'rate 1000000000c scene a set flag_1 prompt p1 [item one] a radius=3 jump b if=flag_1 scene b\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
+    'ratedef c /./s mate=1000000000 scene a set flag_1 prompt p1 [item one] a radius=3 jump b if=flag_1 scene b\nprompt p2 [item onx] a radius=1\n[Lorem.] stop',
     [[2, /p2.*unreachable.*p1/i]],
   );
 });
@@ -98,7 +98,7 @@ test('scene select alone does not make a prompt reachable: a scene entered in pl
 test('a scene that a match enters with nothing open is a start in play, so its prompts can be reached there', () => {
   assertWarnings(
     [
-      'rate 1000000000c scene a prompt p0 [lorem ipsum] b prompt p1 [item one] a radius=3 [Ipsum.] jump b',
+      'ratedef c /./s mate=1000000000 scene a prompt p0 [lorem ipsum] b prompt p1 [item one] a radius=3 [Ipsum.] jump b',
       'scene b',
       'prompt p2 [item onx] a radius=1',
       '[Lorem.] stop',
@@ -108,48 +108,48 @@ test('a scene that a match enters with nothing open is a start in play, so its p
 });
 
 test('neighbors sharing an id are an error on the line of the later one', () => {
-  assertErrors('rate 1000000000c scene a prompt p1 [item one] a\nprompt p1 [item two] a\n[Lorem.] stop', [
+  assertErrors('ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a\nprompt p1 [item two] a\n[Lorem.] stop', [
     [2, /p1.*same id.*line 1/i],
   ]);
 });
 
 test('prompts sharing an id that are never open together are fine', () => {
   assertWarnings(
-    'rate 1000000000c scene a prompt p1 [item one] a [Lorem.] close p1\nprompt p1 [item two] a\n[Ipsum.] stop',
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a [Lorem.] close p1\nprompt p1 [item two] a\n[Ipsum.] stop',
     [],
   );
 });
 
 test('prompts sharing an id that are open together only depending on a condition get a warning', () => {
   assertWarnings(
-    'rate 1000000000c scene a set flag_1 prompt p1 [item one] a if=flag_1\nprompt p1 [item two] a if=!flag_1 prompt p2 [lorem ipsum] a\n[Lorem.] stop',
+    'ratedef c /./s mate=1000000000 scene a set flag_1 prompt p1 [item one] a if=flag_1\nprompt p1 [item two] a if=!flag_1 prompt p2 [lorem ipsum] a\n[Lorem.] stop',
     [[2, /p1.*same id.*line 1.*condition/i]],
   );
 });
 
 test('a prompt that starts with a neighbor gets a warning: typing it straight through matches the neighbor first', () => {
-  assertWarnings('rate 1000000000c scene a prompt p1 [item] a\nprompt p2 [Item One] a\n[Lorem.] stop', [
+  assertWarnings('ratedef c /./s mate=1000000000 scene a prompt p1 [item] a\nprompt p2 [Item One] a\n[Lorem.] stop', [
     [2, /typing.*p2.*p1/i],
   ]);
 });
 
 test('typing straight through warns when a prefix comes within a neighbor\'s radius', () => {
   assertWarnings(
-    'rate 1000000000c scene a prompt p1 [item on] a radius=1\nprompt p2 [item one xyz] a\n[Lorem.] stop',
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item on] a radius=1\nprompt p2 [item one xyz] a\n[Lorem.] stop',
     [[2, /typing.*p2.*p1/i]],
   );
 });
 
 test('typing straight through is fine when the prompt itself matches first, nearer than the neighbor', () => {
   // "item o" is within both radii, but nearer to p2, so p2 wins.
-  assertWarnings('rate 1000000000c scene a prompt p1 [item two] a radius=2\nprompt p2 [item on] a radius=1\n[Lorem.] stop', []);
+  assertWarnings('ratedef c /./s mate=1000000000 scene a prompt p1 [item two] a radius=2\nprompt p2 [item on] a radius=1\n[Lorem.] stop', []);
 });
 
 test('a prompt already reported as unreachable is not also reported for typing straight through', () => {
-  assertErrors('rate 1000000000c scene a prompt p1 [item one] a radius=1\nprompt p2 [item one] a\n[Lorem.] stop', [
+  assertErrors('ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a radius=1\nprompt p2 [item one] a\n[Lorem.] stop', [
     [2, /p2.*unreachable.*p1/i],
   ]);
-  assertWarnings('rate 1000000000c scene a prompt p1 [item one] a radius=1\nprompt p2 [item one] a\n[Lorem.] close p1 [Ipsum.] stop', [
+  assertWarnings('ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a radius=1\nprompt p2 [item one] a\n[Lorem.] close p1 [Ipsum.] stop', [
     [2, /p2.*shadowed.*p1/i],
   ]);
 });
@@ -157,7 +157,7 @@ test('a prompt already reported as unreachable is not also reported for typing s
 test('a prompt that keeps the input warns when its destination opens a prompt within the sum of their radii', () => {
   assertWarnings(
     [
-      'rate 1000000000c scene a prompt p1 [item one] b radius=2 clear=false [Lorem.] stop',
+      'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] b radius=2 clear=false [Lorem.] stop',
       'scene b [Ipsum.] jump c',
       'scene c prompt p2 [item two] a radius=1 [Dolor.] stop',
     ].join('\n'),
@@ -167,11 +167,11 @@ test('a prompt that keeps the input warns when its destination opens a prompt wi
 
 test('kept input is fine when the next prompt is farther than the sum of the radii, or the input is cleared', () => {
   assertWarnings(
-    'rate 1000000000c scene a prompt p1 [item one] b radius=1 clear=false [Lorem.] stop scene b prompt p2 [item two] a radius=1 [Ipsum.] stop',
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] b radius=1 clear=false [Lorem.] stop scene b prompt p2 [item two] a radius=1 [Ipsum.] stop',
     [],
   );
   assertWarnings(
-    'rate 1000000000c scene a prompt p1 [item one] b radius=2 [Lorem.] stop scene b prompt p2 [item two] a radius=1 [Ipsum.] stop',
+    'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] b radius=2 [Lorem.] stop scene b prompt p2 [item two] a radius=1 [Ipsum.] stop',
     [],
   );
 });
@@ -179,7 +179,7 @@ test('kept input is fine when the next prompt is farther than the sum of the rad
 test('kept input only concerns prompts the destination opens before a wait', () => {
   assertWarnings(
     [
-      'rate 1000000000c scene a prompt p1 [item one] b radius=2 clear=false [Lorem.] stop',
+      'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] b radius=2 clear=false [Lorem.] stop',
       'scene b prompt p2 [lorem ipsum] c [Ipsum.] stop',
       'scene c prompt p3 [item two] a radius=1 [Dolor.] stop',
     ].join('\n'),
@@ -190,7 +190,7 @@ test('kept input only concerns prompts the destination opens before a wait', () 
 test('kept input also concerns prompts the destination opens after a timed wait', () => {
   assertWarnings(
     [
-      'rate 1000000000c scene a prompt p1 [item one] b radius=2 clear=false [Lorem.] stop',
+      'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] b radius=2 clear=false [Lorem.] stop',
       'scene b [Ipsum.] wait 2s',
       'prompt p2 [item two] a radius=1 [Dolor.] stop',
     ].join('\n'),
@@ -201,7 +201,7 @@ test('kept input also concerns prompts the destination opens after a timed wait'
 test('after a fallback the kept input is the exact text, so only the next prompt\'s radius counts', () => {
   assertWarnings(
     [
-      'rate 1000000000c scene a prompt p1 [item one] c radius=2 fallback=b clear=false [Lorem.] stop',
+      'ratedef c /./s mate=1000000000 scene a prompt p1 [item one] c radius=2 fallback=b clear=false [Lorem.] stop',
       'scene b prompt p2 [itam one] a radius=1 prompt p3 [item two] a radius=2 [Ipsum.] stop',
       'scene c [Dolor.] close all stop',
     ].join('\n'),
@@ -212,7 +212,7 @@ test('after a fallback the kept input is the exact text, so only the next prompt
 test('the neighbor check treats a prompt with no skip setting as skip=close, and skip=off as not snapping', () => {
   const script = (setting) =>
     [
-      `rate 1000000000c scene a prompt r [item one] b radius=3 closeothers=false${setting} [Lorem.]`,
+      `ratedef c /./s mate=1000000000 scene a prompt r [item one] b radius=3 closeothers=false${setting} [Lorem.]`,
       'prompt q [item onx] a radius=3 close r [Ipsum.] stop',
       'scene b',
       'prompt s [item one] a radius=1',

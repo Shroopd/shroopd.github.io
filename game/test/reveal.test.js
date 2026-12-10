@@ -4,7 +4,7 @@ import { play } from './helpers.js';
 import { load } from '../engine/engine.js';
 
 test('rate in characters per second gives each gap its share of a second', () => {
-  const game = play('rate 1000000000c scene a rate 4c [Lorem ipsum.] stop');
+  const game = play('ratedef c /./s mate=1000000000 scene a rate 4c mate 4c late 4c [Lorem ipsum.] stop');
   game.tick(999);
   assert.equal(game.view().prose, 'Lor');
   game.tick(1);
@@ -14,7 +14,7 @@ test('rate in characters per second gives each gap its share of a second', () =>
 });
 
 test('the reveal flows past a scene and the pace carries on', () => {
-  const game = play('rate 1000000000c scene a rate 10c [Lorem ] scene b [ipsum.] stop');
+  const game = play('ratedef c /./s mate=1000000000 scene a rate 10c mate 10c late 10c [Lorem ] scene b [ipsum.] stop');
   game.tick(599);
   assert.equal(game.view().prose, 'Lorem');
   assert.equal(game.view().scene, 'a');
@@ -26,13 +26,13 @@ test('the reveal flows past a scene and the pace carries on', () => {
 });
 
 test('the game starts at the top of the script, before any scene', () => {
-  const game = play('rate 1000000000c [Lorem.] scene a [Ipsum.] stop');
+  const game = play('ratedef c /./s mate=1000000000 [Lorem.] scene a [Ipsum.] stop');
   assert.equal(game.view().prose, 'Lorem.Ipsum.');
   assert.equal(game.view().scene, 'a');
 });
 
 test('a stop with no prompts open ends the game and the reveal', () => {
-  const game = play('rate 1000000000c scene a rate 10c [Lorem.] stop [Ipsum.] stop');
+  const game = play('ratedef c /./s mate=1000000000 scene a rate 10c mate 10c late 10c [Lorem.] stop [Ipsum.] stop');
   game.tick(500);
   assert.equal(game.view().ended, false);
   game.tick(100);
@@ -42,110 +42,67 @@ test('a stop with no prompts open ends the game and the reveal', () => {
 });
 
 test('a stop with a prompt open halts the reveal without ending the game', () => {
-  const game = play('rate 1000000000c scene a prompt p1 [item one] a [Lorem.] stop [Ipsum.] stop');
+  const game = play('ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a [Lorem.] stop [Ipsum.] stop');
   game.tick(100000);
   assert.equal(game.view().prose, 'Lorem.');
   assert.equal(game.view().ended, false);
 });
 
 test('close all stop ends the game whatever prompts were open', () => {
-  const game = play('rate 1000000000c scene a prompt p1 [item one] a prompt p2 [item two] a [Lorem.] close all stop');
+  const game = play('ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a prompt p2 [item two] a [Lorem.] close all stop');
   assert.deepEqual(game.view().prompts, []);
   assert.equal(game.view().ended, true);
 });
 
 test('a jump continues the reveal from the named scene', () => {
-  const game = play('rate 1000000000c scene a [Lorem.] jump c scene b [Ipsum.] stop scene c [Dolor.] stop');
+  const game = play('ratedef c /./s mate=1000000000 scene a [Lorem.] jump c scene b [Ipsum.] stop scene c [Dolor.] stop');
   assert.equal(game.view().prose, 'Lorem.Dolor.');
   assert.equal(game.view().scene, 'c');
   assert.equal(game.view().ended, true);
 });
 
 test('Windows line endings never reach the prose', () => {
-  const game = play('rate 1000000000c scene a\r\n[Lorem.\r\nIpsum.]\r\nstop');
+  const game = play('ratedef c /./s mate=1000000000 scene a\r\n[Lorem.\r\nIpsum.]\r\nstop');
   assert.ok(!JSON.stringify(game.view()).includes('\\r'));
 });
 
 test('load error lines count Windows line endings once', () => {
-  const { errors } = load('rate 1000000000c scene a\r\n[Lorem.]\r\nlorem stop');
+  const { errors } = load('ratedef c /./s mate=1000000000 scene a\r\n[Lorem.]\r\nlorem stop');
   assert.deepEqual(errors.map((e) => e.line), [3]);
 });
 
-test('at t, each text is one step shown whole, with one gap between steps', () => {
-  const game = play('rate 2t [Lorem] [ipsum] [dolor] stop');
+test('a unit with a rate only: each hit is a step shown whole, with one gap between steps', () => {
+  const game = play('ratedef w /[A-Za-z]+/ rate=2 [Lorem ] [ipsum ] [dolor] stop');
   assert.equal(game.view().prose, '');
   game.tick(499);
   assert.equal(game.view().prose, '');
   game.tick(1);
-  assert.equal(game.view().prose, 'Lorem');
+  assert.equal(game.view().prose, 'Lorem ');
   game.tick(499);
-  assert.equal(game.view().prose, 'Lorem');
+  assert.equal(game.view().prose, 'Lorem ');
   game.tick(1);
-  assert.equal(game.view().prose, 'Loremipsum');
+  assert.equal(game.view().prose, 'Lorem ipsum ');
   game.tick(500);
-  assert.equal(game.view().prose, 'Loremipsumdolor');
+  assert.equal(game.view().prose, 'Lorem ipsum dolor');
 });
 
-test('at t, an empty text is a step like any other', () => {
-  const game = play('rate 1t [A] [] [B] stop');
-  game.tick(1000);
-  assert.equal(game.view().prose, 'A');
-  game.tick(1000);
-  assert.equal(game.view().prose, 'A');
-  game.tick(999);
-  assert.equal(game.view().prose, 'A');
-  game.tick(1);
-  assert.equal(game.view().prose, 'AB');
-});
-
-test('at t, a text ending in a line break shows its new line in the same step', () => {
-  const game = play('rate 1t [A\n] [B] stop');
-  game.tick(999);
-  assert.deepEqual(game.view().lines, []);
-  game.tick(1);
-  assert.deepEqual(game.view().lines, ['A', '']);
-  game.tick(1000);
-  assert.deepEqual(game.view().lines, ['A', 'B']);
-});
-
-test('late at t differs from rate only in the gap at its position', () => {
-  const rate = play('rate 1t [A] rate 4t [B] [C] stop');
-  const late = play('rate 1t [A] late 4t [B] [C] stop');
-  rate.tick(1000);
-  late.tick(1000);
-  assert.equal(rate.view().prose, 'A');
-  assert.equal(late.view().prose, 'A');
-  rate.tick(250);
-  late.tick(250);
-  assert.equal(rate.view().prose, 'AB');
-  assert.equal(late.view().prose, 'A');
-  late.tick(750);
-  assert.equal(late.view().prose, 'AB');
-  rate.tick(250);
-  late.tick(250);
-  assert.equal(rate.view().prose, 'ABC');
-  assert.equal(late.view().prose, 'ABC');
-});
-
-test('the pace unit switches between texts, c to t and back', () => {
-  const game = play('rate 10c [ab] rate 1t [cd] rate 10c [ef] stop');
-  game.tick(200);
+test('two units set at once give the pace between texts, each at its own points', () => {
+  const game = play('ratedef c /./s mate=10\nratedef w /[A-Z]/ rate=1\n[ab] [Cd] stop');
+  game.tick(100);
   assert.equal(game.view().prose, 'ab');
   game.tick(999);
   assert.equal(game.view().prose, 'ab');
   game.tick(1);
-  assert.equal(game.view().prose, 'abcd');
-  game.tick(99);
-  assert.equal(game.view().prose, 'abcd');
-  game.tick(1);
-  assert.equal(game.view().prose, 'abcde');
+  assert.equal(game.view().prose, 'abC');
+  game.tick(100);
+  assert.equal(game.view().prose, 'abCd');
 });
 
-test('a wait at t replaces the gap it sits in', () => {
-  const game = play('rate 1t [A] wait 3s [B] stop');
+test('a wait at a gap point replaces the gap it sits in', () => {
+  const game = play('ratedef c /./s mate=1\n[A] wait 3s [B] stop');
   game.tick(1000);
   assert.equal(game.view().prose, 'A');
-  game.tick(2999);
+  game.tick(1999);
   assert.equal(game.view().prose, 'A');
   game.tick(1);
   assert.equal(game.view().prose, 'AB');

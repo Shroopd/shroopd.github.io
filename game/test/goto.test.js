@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { play } from './helpers.js';
 
 const SCRIPT =
-  'rate 1000000000c scene a title=[Title A] [Aaaa] set flag_1 prompt p1 [item one] b stop ' +
-  'scene b [Bbbb] wait 1s scene c rate 10c [Cccccc] wait 1s close all stop';
+  'ratedef c /./s mate=1000000000 scene a title=[Title A] [Aaaa] set flag_1 prompt p1 [item one] b stop ' +
+  'scene b [Bbbb] wait 1s scene c rate 10c mate 10c late 10c [Cccccc] wait 1s close all stop';
 
 test('goTo keeps the flags; prose is cleared, no prompts, empty input', () => {
   const game = play(SCRIPT);
@@ -23,8 +23,8 @@ test('goTo keeps the flags; prose is cleared, no prompts, empty input', () => {
 });
 
 test('goTo(scene) starts at the opening pace, whatever pace was in effect', () => {
-  const game = play('rate 2c scene a rate 1c [Aa] stop scene b [Bb] late 1c [Cc] stop');
-  game.tick(1000);
+  const game = play('ratedef c /./s rate=2 mate=2\nscene a [A] rate 1c mate 1c [a] stop scene b [Bb] mate 1c [Cc] stop');
+  game.tick(500);
   assert.equal(game.view().prose, 'A');
   game.goTo('b');
   assert.equal(game.view().prose, '');
@@ -51,7 +51,7 @@ test('goTo works after the game has ended, and clears pending time', () => {
 });
 
 test('goTo with no argument restarts at the top of the script, before any scene', () => {
-  const game = play('rate 1000000000c [Lorem.] set flag_1 stop scene a [Ipsum.] close all stop');
+  const game = play('ratedef c /./s mate=1000000000 [Lorem.] set flag_1 stop scene a [Ipsum.] close all stop');
   game.setFlag('flag_1', false);
   game.goTo('a');
   game.goTo();
@@ -85,7 +85,7 @@ test('scenes(query) keeps scenes whose name or title contains the query, ignorin
 
 test('a scene whose first instruction jumps on a flag takes the branch for a flag set before goTo', () => {
   const game = play(
-    'rate 1000000000c scene a [Aaaa] set flag_1 stop scene b jump d if=flag_1 [Bbbb] stop scene d [Dddd] stop',
+    'ratedef c /./s mate=1000000000 scene a [Aaaa] set flag_1 stop scene b jump d if=flag_1 [Bbbb] stop scene d [Dddd] stop',
   );
   game.goTo('b');
   assert.equal(game.view().scene, 'd');
@@ -93,7 +93,7 @@ test('a scene whose first instruction jumps on a flag takes the branch for a fla
 });
 
 test('goTo() sets every flag false even when flags are kept by goTo(scene)', () => {
-  const game = play('rate 1000000000c scene a [Aaaa] jump b if=flag_1 stop scene b [Bbbb] stop');
+  const game = play('ratedef c /./s mate=1000000000 scene a [Aaaa] jump b if=flag_1 stop scene b [Bbbb] stop');
   game.setFlag('flag_1', true);
   game.goTo('b');
   assert.equal(game.view().flags.flag_1, true);

@@ -26,10 +26,10 @@ const GAME_DIR = join(import.meta.dirname, '..');
 const LONG_PROMPT = 'item with a deliberately longer name here';
 const WRAPPED_TEXT = Array.from({ length: 60 }, () => 'lorem ipsum dolor').join(' ');
 
-// The script chooses an opening pace, as every script must; this one is fast enough
+// The script declares its unit; this one is fast enough
 // to show text at once, so the checks below need not wait for it.
 const PLACEHOLDER_SCRIPT = `
-rate 1000000000c
+ratedef c /./s mate=1000000000
 scene scene_a title=[Scene A]
 [Lorem A.]
 jump scene_b if=flag_1
@@ -53,7 +53,7 @@ stop
 
 scene scene_d title=[Scene D]
 prompt d1 [item one] scene_b
-rate 20c
+rate 20c mate 20c late 20c
 [Lorem D.]
 wait 5s
 [Ipsum D.]
@@ -334,9 +334,9 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
       const readout = () => page(`document.querySelector('.debug-panel-timing').textContent`);
-      await until(async () => (await readout()) === 'Pace 1000000000 characters per second; at a stop', `the stop readout (was "${await readout()}")`);
+      await until(async () => (await readout()) === 'Pace none; at a stop', `the stop readout (was "${await readout()}")`);
       await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene D').click()`);
-      await until(async () => /^Pace 20 characters per second; wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
+      await until(async () => /^Pace none; wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
       await page(`document.getElementById('debug-panel-toggle').click()`);
     });
 
@@ -384,14 +384,14 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await send('Page.navigate', { url: `${url}?script=debug` });
       await until(async () => (await proseText()).includes('debug start:'), 'debug.adv to load', 8000);
       const count = await page(`document.querySelectorAll('.prompt').length`);
-      assert(count === 21, `expected 21 prompts at debug_start, found ${count}`);
+      assert(count === 23, `expected 23 prompts at debug_start, found ${count}`);
       await page(`document.querySelector('.input').focus()`);
       await send('Input.insertText', { text: 'overlap' });
       await until(async () => (await proseText()).includes('overlapping prompts.'), 'the overlap scene', 8000);
       await until(async () => (await page(`[...document.querySelectorAll('.prompt')].some((p) => p.textContent.includes('back'))`)), 'the back prompt', 8000);
       await page(`document.querySelector('.input').focus()`);
       await send('Input.insertText', { text: 'back' });
-      await until(async () => (await page(`document.querySelectorAll('.prompt').length`)) === 21, 'debug_start prompts again', 8000);
+      await until(async () => (await page(`document.querySelectorAll('.prompt').length`)) === 23, 'debug_start prompts again', 8000);
     });
 
     await check('the ending in the debug room hides the input', async () => {
