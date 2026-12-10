@@ -48,7 +48,7 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | `slip s1` | A late skip: spends the gap where it sits (the gap before the next character, measured there) first, then skips to `land s1`. |
 | `snap s1` | Like `skip s1`, but spends each `wait` it meets: the text before the wait shows at once, the wait runs on the clock (prompts can match during it), then the snap carries on to `land s1`. |
 | `slap s1` | A late snap: spends the gap where it sits first, then snaps to `land s1`. |
-| `land s1` | Where a fast-forward for `s1` stops: a prompt `s1` with `skip=land`, a `skip s1`, `slip s1`, `snap s1` or `slap s1`. One `land s1` serves all of them. It takes no time. (`snapstop` is gone: it is a load error that says to write `land`.) |
+| `land s1` | Where a fast-forward for `s1` stops: a prompt `s1` with `skip=land`, a `skip s1`, `slip s1`, `snap s1` or `slap s1`. One `land s1` serves all of them. It takes no time. |
 
 `close all stop` ends the game: see [Endings](#endings).
 
@@ -72,7 +72,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 
 ### Chains
 
-`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump`, `call`, `return`, `scene` or `proc`. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `snapstop` and other prompts are inside the entrance. A named prompt with a condition still counts.
+`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump`, `call`, `return`, `scene` or `proc`. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `land` and other prompts are inside the entrance. A named prompt with a condition still counts.
 
 ```
 scene room_a

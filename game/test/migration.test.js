@@ -10,33 +10,28 @@ function assertErrors(script, expected) {
   errors.forEach((e, i) => assert.match(e.message, expected[i][1]));
 }
 
-test('an undeclared c is an error that says the old c is now a ratedef with all three settings', () => {
-  for (const word of ['rate', 'mate', 'late']) {
-    assertErrors(`[a]\n${word} 20c\nstop`, [[2, /ratedef c \/\.\/s.*rate.*mate.*late/]]);
-  }
-});
-
-test('an undeclared l is an error that says the old l is now a unit on \n with rate and mate', () => {
-  for (const word of ['rate', 'mate', 'late']) {
-    assertErrors(`[a]\n${word} 2l\nstop`, [[2, /unit on \n.*rate.*mate/]]);
-  }
-});
-
-test('an undeclared t is an error that says whole-text steps are gone', () => {
-  for (const word of ['rate', 'mate', 'late']) {
-    assertErrors(`[a]\n${word} 2t\nstop`, [[2, /whole-text steps are gone/]]);
+test('an undeclared c, l or t is the general undeclared-unit error, with no migration hint', () => {
+  for (const s of ['c', 'l', 't']) {
+    for (const word of ['rate', 'mate', 'late']) {
+      assertErrors(`[a]\n${word} 2${s}\nstop`, [[2, new RegExp(`no unit with the suffix "${s}" is declared \\(write ratedef first\\)$`)]]);
+    }
   }
 });
 
 test('an undeclared infc, and any other undeclared suffix, is an error with its line', () => {
-  assertErrors('[a]\nrate infc\nstop', [[2, /ratedef c/]]);
+  assertErrors('[a]\nrate infc\nstop', [[2, /no unit with the suffix "c"/]]);
   assertErrors('[a]\nrate 5x\nstop', [[2, /no unit with the suffix "x"/]]);
 });
 
-test('the migration errors do not fire when the unit is declared', () => {
+test('declared units named c, l and t load and pace as declared', () => {
   for (const s of ['c', 'l', 't']) {
     assert.deepEqual(load(`ratedef ${s} /./s mate=5\nrate 20${s} [a] stop`).errors, []);
   }
+  const script = 'ratedef c /./\nratedef l /\\n+/ rate=5\nratedef p /[,.?!]/ late 5p\nmate 30c\n[ab, c\nd] stop';
+  assert.deepEqual(load(script).errors, []);
+  const game = play(script);
+  game.tick(100000);
+  assert.equal(game.view().prose, 'ab, c\nd');
 });
 
 test('a script with no settings reveals everything up to the first wait or stop at once', () => {

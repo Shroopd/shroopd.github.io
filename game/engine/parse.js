@@ -139,19 +139,18 @@ class Reader {
   // A time operand in seconds: 2s or 0.05s. Returns { value, unit, line }.
   time(what) {
     const next = this.#operand(`time for ${what}`);
-    const match = /^(\d+(?:\.\d+)?|\.\d+)([cs]?)$/.exec(next.value);
+    const match = /^(\d+(?:\.\d+)?|\.\d+)(s?)$/.exec(next.value);
     if (!match) {
-      throw new ScriptError(`Bad time "${next.value}" for ${what}: write a number zero or more with a unit, like 20c or 0.05s`, next.line);
+      throw new ScriptError(`Bad time "${next.value}" for ${what}: write a number zero or more with a unit, like 2s or 0.05s`, next.line);
     }
     if (match[2] === '') {
-      throw new ScriptError(`The time "${next.value}" for ${what} needs a unit: c (characters per second) or s (seconds)`, next.line);
+      throw new ScriptError(`The time "${next.value}" for ${what} needs a unit: s (seconds)`, next.line);
     }
     return { value: Number(match[1]), unit: match[2], line: next.line };
   }
 
   // A pace operand: a speed with a declared unit's suffix, like 20c (20 per
-  // second), or infc for no gap. A bare number and the old seconds (0.5s) are read
-  // only to say what to write instead. Returns { value, unit, line } with
+  // second), or infc for no gap. Returns { value, unit, line } with
   // value above zero.
   pace(what) {
     const next = this.#operand(`pace for ${what}`);
@@ -159,7 +158,7 @@ class Reader {
       new ScriptError(`Bad pace "${next.value}" for ${what}: write a speed and a unit suffix, like ${what} 20c (20 per second), or ${what} infc for no gap`, next.line);
     const infinite = /^inf([a-z]+)$/.exec(next.value);
     if (infinite) {
-      if (infinite[1] === 's' || infinite[1] === 'inf') throw bad();
+      if (infinite[1] === 'inf') throw bad();
       return { value: 0, unit: infinite[1], inf: true, line: next.line };
     }
     const match = /^(\d+(?:\.\d+)?|\.\d+)([A-Za-z]*)$/.exec(next.value);
@@ -171,10 +170,6 @@ class Reader {
     }
     if (unit === '') {
       throw new ScriptError(`${what} ${next.value} needs a unit: write the suffix of a declared unit, like ${what} ${shortNumber(number)}c`, next.line);
-    }
-    if (unit === 's') {
-      const c = shortNumber(1 / number);
-      throw new ScriptError(`Seconds per gap is gone: write a speed per second with a declared unit's suffix, like ${what} ${c}c`, next.line);
     }
     if (!/^[a-z]+$/.test(unit)) throw bad();
     return { value: number, unit, inf: false, line: next.line };

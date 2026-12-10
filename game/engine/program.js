@@ -234,22 +234,14 @@ function checkChains(ops, labels, promptIds, errors) {
   }
 }
 
-// Checks what each rate, mate and late op sets: a unit that is declared. For c,
-// l and t, the old built-in units, the error says how to migrate.
-const MIGRATION = {
-  c: 'the old c is now ratedef c /./s, with rate, mate and late all at that speed',
-  l: 'the old l is now a unit on \n (a line break), with rate and mate',
-  t: 'whole-text steps are gone',
-};
-
+// Checks what each rate, mate and late op sets: a unit that is declared.
 function resolveSettings(ops, units, errors) {
   for (const op of ops) {
     if (op.kind !== 'rate' && op.kind !== 'late' && op.kind !== 'mate') continue;
     if (units.has(op.unit)) continue;
-    const hint = Object.hasOwn(MIGRATION, op.unit) ? `: ${MIGRATION[op.unit]}` : ' (write ratedef first)';
     errors.push({
-      line: op.line,
-      message: `Bad pace for ${op.kind}: no unit with the suffix "${op.unit}" is declared${hint}`,
+      line: op.unitLine,
+      message: `Bad pace for ${op.kind}: no unit with the suffix "${op.unit}" is declared (write ratedef first)`,
     });
   }
 }

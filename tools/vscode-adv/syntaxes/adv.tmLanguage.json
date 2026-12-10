@@ -94,7 +94,7 @@
     },
     "instruction": {
       "name": "keyword.control.adv",
-      "match": "\\b(?:all|call|clear|jump|late|mate|proc|prompt|rate|ratedef|return|scene|set|skip|slip|slap|snap|snapstop|land|stop|unset|wait|close)\\b"
+      "match": "\\b(?:all|call|clear|jump|late|mate|proc|prompt|rate|ratedef|return|scene|set|skip|slip|slap|snap|land|stop|unset|wait|close)\\b"
     }
   }
 }
