@@ -569,9 +569,9 @@ export class Game {
   // With `step`, the walk is one step: it also ends just before the next
   // character whose gap is longer than 0 (see #declaredGap; the step's first
   // character is exempt, its gap having been spent by the caller). It takes a
-  // setting without touching the gap, since a step has no gap inside it. A skip
-  // or snap met on the way runs and ends the step; so does a slip or slap, but
-  // one with a gap to spend where it sits ends the step before it.
+  // setting without touching the gap, since a step has no gap inside it. A
+  // skip, slip, snap or slap met on the way ends the step before it, and the
+  // reveal loop runs it.
   #fastForward(isStop, onPrompt, spendWaits, step = false) {
     const ops = this.#program.ops;
     const { chars: stream, texts } = this.#program.stream;
@@ -582,12 +582,10 @@ export class Game {
       if (isStop(op)) return;
       const fast = factsOf(op.kind).fastForward;
       if (fast) {
-        // A fast-forward passes the instruction; a step ends at it.
+        // A fast-forward passes the instruction; a step ends before it, for
+        // the main loop to run (it keeps the gap owed, or spends it for a slip
+        // or slap).
         if (!step) continue;
-        if (this.#gapDue && fast.gapFirst && this.#gapAfter(this.#pc) > 0) return;
-        this.#gapDue = false;
-        this.#pc++;
-        this.#commandFastForward(op);
         return;
       }
       switch (op.kind) {
