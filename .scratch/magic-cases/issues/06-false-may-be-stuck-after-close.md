@@ -1,6 +1,6 @@
 # 06: False "may be stuck" warning after a close
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** none
 

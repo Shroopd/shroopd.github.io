@@ -1,6 +1,6 @@
 # Spec: Magic cases (whole-engine cleanup review)
 
-Status: needs-triage
+Status: resolved
 
 A review of the whole engine (2026-12-09) for **magic case handlers**: code that treats one case as an exception to a rule, so someone who remembers the rule but not the exception is surprised. Four reviews ran (reuse, simplification, efficiency, altitude), and every behaviour claim was checked against the code. Reproductions are in `.repro/magic-cases.mjs`, quoted in the tickets that use them.
 
@@ -20,19 +20,19 @@ The engine mostly holds a fact about each instruction (does time pass here, does
 
 | # | Ticket | Status |
 |---|--------|--------|
-| 01 | One table of per-instruction facts | ready-for-agent |
-| 02 | Shared helpers for conditions, labels, destinations, calls | ready-for-agent |
-| 03 | Is an empty text a text? | needs-triage |
-| 04 | Does time pass at slip and slap for the neighbor checks? | needs-triage |
-| 05 | Skip and snap inside a step drop the owed gap | needs-triage |
-| 06 | False "may be stuck" warning after a close | ready-for-agent |
-| 07 | Empty input: one test, and documented | ready-for-agent |
-| 08 | Exceptions the public docs don't mention | needs-triage |
-| 09 | closeothers pre-scan in the flow analysis | needs-triage |
-| 10 | Redundant special cases and dead code | ready-for-agent |
-| 11 | Docs and comments that drifted from the code | ready-for-agent |
-| 12 | Page redraw work per frame | ready-for-agent |
-| 13 | Old-syntax compatibility shims | needs-triage |
+| 01 | One table of per-instruction facts | resolved |
+| 02 | Shared helpers for conditions, labels, destinations, calls | resolved |
+| 03 | Is an empty text a text? | resolved |
+| 04 | Does time pass at slip and slap for the neighbor checks? | resolved |
+| 05 | Skip and snap inside a step drop the owed gap | resolved |
+| 06 | False "may be stuck" warning after a close | resolved |
+| 07 | Empty input: one test, and documented | resolved |
+| 08 | Exceptions the public docs don't mention | resolved |
+| 09 | closeothers pre-scan in the flow analysis | resolved |
+| 10 | Redundant special cases and dead code | resolved |
+| 11 | Docs and comments that drifted from the code | resolved |
+| 12 | Page redraw work per frame | resolved |
+| 13 | Old-syntax compatibility shims | resolved |
 
 ## Checked and left alone (deliberate and documented)
 

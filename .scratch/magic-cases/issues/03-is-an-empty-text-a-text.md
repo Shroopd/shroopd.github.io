@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (after it, the change is one field in the table of instruction facts)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 

@@ -1,6 +1,6 @@
 # 12: Page redraw work per frame
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** none (`main.js` only, apart from the engine signal below)
 

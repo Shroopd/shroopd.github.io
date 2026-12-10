@@ -1,6 +1,6 @@
 # 02: Prefactor: shared helpers for conditions, labels, destinations and calls
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** 01
 

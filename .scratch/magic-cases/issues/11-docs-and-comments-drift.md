@@ -1,6 +1,6 @@
 # 11: Docs and comments that drifted from the code
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** 01, 02 (they move some of the code these comments describe)
 

@@ -1,6 +1,6 @@
 # 01: Prefactor: one table of per-instruction facts
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** none
 

@@ -1,6 +1,6 @@
 # 07: Empty input: one test, and documented
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** none
 

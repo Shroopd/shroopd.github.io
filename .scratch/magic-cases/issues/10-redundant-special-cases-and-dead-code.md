@@ -1,6 +1,6 @@
 # 10: Redundant special cases and dead code
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** 02 (same files)
 
