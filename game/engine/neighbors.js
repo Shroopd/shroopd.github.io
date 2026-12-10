@@ -38,6 +38,7 @@
 //
 // Internal to the engine: tests never look at its output.
 
+import { nextOps } from './flow.js';
 import { levenshtein, normalise, promptDistance } from './text.js';
 
 // Returns { errors, warnings }.
@@ -162,14 +163,8 @@ function openedBeforeWait(ops, scenes, start) {
     const i = work.pop();
     if (i >= ops.length || seen.has(i)) continue;
     seen.add(i);
-    const op = ops[i];
-    if (op.kind === 'stop') continue;
-    if (op.kind === 'prompt') opened.push(op);
-    if (op.kind === 'jump') {
-      work.push(scenes.get(op.target));
-      if (!op.condition) continue;
-    }
-    work.push(i + 1);
+    if (ops[i].kind === 'prompt') opened.push(ops[i]);
+    for (const [next] of nextOps(ops, scenes, i, [])) work.push(next);
   }
   return opened;
 }

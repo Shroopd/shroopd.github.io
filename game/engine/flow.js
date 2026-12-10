@@ -92,7 +92,7 @@ export function analyseFlow(ops, scenes) {
       for (const p of state.open) {
         const prompt = ops[p];
         if (prompt.closeothers !== false) continue; // its destination starts with nothing open
-        const kept = keptAfterCommit(ops, i, state, prompt);
+        const kept = keptAfterCommit(ops, scenes, i, state, prompt);
         for (const target of [prompt.destination, prompt.fallback]) {
           if (target === undefined) continue;
           if (kept.open.size === 0) startsInPlay.add(scenes.get(target));
@@ -160,33 +160,58 @@ const NOTHING_OPEN = { open: new Set(), certain: new Set(), mayBeEmpty: true };
 // Follows the flow from one source to a fixed point. Returns a Map from op
 // index to the state just before that op.
 function follow(ops, scenes, start, init) {
+  // One state per point and calling context, joined only within the same
+  // context. Each entry is [index, state]; the context is always empty for now.
   const states = new Map();
-  const work = [[start, init]];
+  const work = [[start, NO_CONTEXT, init]];
   while (work.length > 0) {
-    const [i, incoming] = work.pop();
-    const old = states.get(i);
+    const [i, context, incoming] = work.pop();
+    const key = pointKey(i, context);
+    const old = states.get(key);
     const state = old ? join(old, incoming) : incoming;
     if (old && sameState(old, state)) continue;
-    states.set(i, state);
-    for (const next of successors(ops, scenes, i, state)) work.push(next);
+    states.set(key, state);
+    for (const next of successors(ops, scenes, i, context, state)) work.push(next);
   }
-  return states;
+  return [...states].map(([key, state]) => [pointOf(key), state]);
 }
 
-// Where the reveal can go from op i, as [index, state] pairs.
-function successors(ops, scenes, i, state) {
+// The calling context: the stack of pending return points. Empty until calls
+// exist.
+const NO_CONTEXT = [];
+
+function pointKey(i, context) {
+  return context.length === 0 ? i : `${i}|${context.join(',')}`;
+}
+
+function pointOf(key) {
+  return typeof key === 'number' ? key : Number(key.slice(0, key.indexOf('|')));
+}
+
+// Where the reveal can go next from op i with the calling context `context`,
+// as [index, context] pairs: the one shared step for the flow analysis, the
+// skip walk and the neighbor checks. A stop goes nowhere on its own; a
+// conditional jump lists its target, then the op after it.
+export function nextOps(ops, scenes, i, context) {
   if (i >= ops.length) return [];
   const op = ops[i];
   switch (op.kind) {
     case 'stop':
       return [];
     case 'jump': {
-      const target = [scenes.get(op.target), state];
-      return op.condition ? [target, [i + 1, state]] : [target];
+      const target = [scenes.get(op.target), context];
+      return op.condition ? [target, [i + 1, context]] : [target];
     }
     default:
-      return [[i + 1, apply(ops, i, state)]];
+      return [[i + 1, context]];
   }
+}
+
+// Where the reveal can go from op i, as [index, context, state] triples.
+function successors(ops, scenes, i, context, state) {
+  if (i >= ops.length) return [];
+  const out = apply(ops, i, state);
+  return nextOps(ops, scenes, i, context).map(([at, ctx]) => [at, ctx, out]);
 }
 
 // The effect of op i on which prompts are open. Only prompt and close
@@ -217,17 +242,17 @@ function closeId(ops, state, id) {
 
 // The prompts still open when a prompt with closeothers=false commits at
 // point i: its skip (if any) runs first, then it closes.
-function keptAfterCommit(ops, i, state, prompt) {
-  const snapped = prompt.skip !== 'off' ? skipFrom(ops, i, state, prompt) : state;
+function keptAfterCommit(ops, scenes, i, state, prompt) {
+  const snapped = prompt.skip !== 'off' ? skipFrom(ops, scenes, i, state, prompt) : state;
   return closeId(ops, snapped, prompt.id);
 }
 
 // The open prompts after a snap from point i: the snap reveals forward,
 // opening and closing prompts, until the prompt's own close (or a close all)
 // or land, or a stop or a jump that is taken.
-function skipFrom(ops, i, state, prompt) {
+function skipFrom(ops, scenes, i, state, prompt) {
   const ends = [];
-  for (; i < ops.length; i++) {
+  while (i < ops.length) {
     const op = ops[i];
     if (op.kind === 'stop') break;
     if (op.kind === 'close' && prompt.skip === 'close' && (op.all || op.id === prompt.id)) break;
@@ -235,9 +260,10 @@ function skipFrom(ops, i, state, prompt) {
     if (op.kind === 'jump') {
       if (!op.condition) break;
       ends.push(state);
-      continue;
+    } else {
+      state = apply(ops, i, state);
     }
-    state = apply(ops, i, state);
+    i = nextOps(ops, scenes, i, NO_CONTEXT).at(-1)[0];
   }
   ends.push(state);
   return ends.reduce(join);

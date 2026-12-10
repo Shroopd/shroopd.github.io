@@ -4,10 +4,10 @@
 
 **Blocked by:** rate-units 05 (build order, see `.scratch/unified-build/spec.md`).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The flow analysis keeps a separate state per point and calling context (the context being the stack of pending return points). States are joined only within the same context, and the per-start source cap still bounds the work.
-- [ ] The flow analysis's successor step, its fast-forward walk (what a skip runs past) and the neighbor checks' walk behind the kept-input check (up to a stop) all move through one shared next-op function instead of stepping `i + 1` themselves.
-- [ ] `flow.states(i)` and `flow.reached(i)` keep their meaning for callers: states from every context at a point are listed together.
-- [ ] No load error, warning or runtime behavior changes. Every existing test passes unchanged, and `debug.adv` still loads with no warnings.
-- [ ] No new instruction, name or glossary term is added.
+- [x] The flow analysis keeps a separate state per point and calling context (the context being the stack of pending return points). States are joined only within the same context, and the per-start source cap still bounds the work.
+- [x] The flow analysis's successor step, its fast-forward walk (what a skip runs past) and the neighbor checks' walk behind the kept-input check (up to a stop) all move through one shared next-op function instead of stepping `i + 1` themselves.
+- [x] `flow.states(i)` and `flow.reached(i)` keep their meaning for callers: states from every context at a point are listed together.
+- [x] No load error, warning or runtime behavior changes. Every existing test passes unchanged, and `debug.adv` still loads with no warnings.
+- [x] No new instruction, name or glossary term is added.
