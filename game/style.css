@@ -160,6 +160,11 @@ body {
   background: var(--background);
 }
 
+/* No focus ring: the input's own border already marks it. */
+.input:focus {
+  outline: none;
+}
+
 /* Kept to the space right of the column, so it does not cover it. */
 .menu {
   position: fixed;

@@ -58,7 +58,7 @@ The scene graph (in the dialog the debug panel opens) is an `svg` drawn by the v
 | `prompt-closing` | `li.prompt` | A prompt that has just closed | For 300 ms of game clock time after it closes (`MARK_MS`), then the element is removed |
 | `input-row` | `div` in `.input-area` | The input prefix and the input, the frame's width; the input is the frame's bottom cell, with square corners | Shown while the game has not ended; hidden after an end tag |
 | `input-prefix` | `span` in `.input-row` | Hook for text before the input; empty, so it shows nothing until text is added (in the HTML or with `::before`) | Always inside the input row |
-| `input` | `input` in `.input-row` | The player's typed input box | Shown while the game has not ended; disabled after an end tag |
+| `input` | `input` in `.input-row` | The player's typed input box; no focus ring, only its border | Shown while the game has not ended; disabled after an end tag |
 | `menu` | `div#menu` | The options area, top right, kept to the space right of the game column | Shown once the page has loaded |
 | `menu-toggle` | `button` in `.menu` | Opens and closes the options panel | Always inside the menu |
 | `menu-panel` | `div#menu-panel` | The options panel body | Shown only while expanded via `.menu-toggle` |
