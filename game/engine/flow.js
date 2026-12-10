@@ -77,10 +77,6 @@ export function analyseFlow(ops, labels) {
 
   // Starts with nothing open that play (not only scene select) can reach.
   const startsInPlay = new Set([0]);
-  for (const op of ops) {
-    if (op.kind !== 'prompt' || op.closeothers === false) continue;
-    for (const target of destinations(op)) startsInPlay.add(labels.get(target));
-  }
 
   addSource(0, NO_CONTEXT, NOTHING_OPEN);
   ops.forEach((op, i) => {
@@ -100,32 +96,31 @@ export function analyseFlow(ops, labels) {
         const prompt = ops[p];
         const targets = destinations(prompt);
         const toProc = targets.some((t) => isProc(ops, labels, t));
-        if (prompt.closeothers === false || toProc) {
-          // A match goes on from its destination with the calls pending as the
-          // fast-forward the match runs leaves them. A scene drops them.
-          const ends = prompt.skip !== 'off' ? skipFrom(ops, labels, i, context, state, prompt) : [{ state, context }];
-          for (const target of targets) {
-            const at = labels.get(target);
-            if (ops[at].kind === 'scene') {
-              if (prompt.closeothers !== false) continue; // its destination starts with nothing open
-              const kept = closeId(ops, ends.map((e) => e.state).reduce(join), prompt.id);
-              if (kept.open.size === 0) startsInPlay.add(at);
-              addSource(at, NO_CONTEXT, kept);
+        // A match goes on from its destination with the calls pending as the
+        // fast-forward the match runs leaves them. A scene drops them. Only a
+        // match that keeps prompts open or goes to a proc needs where it ends.
+        const needsEnds = prompt.closeothers === false || toProc;
+        const ends = !needsEnds ? [] : prompt.skip !== 'off' ? skipFrom(ops, labels, i, context, state, prompt) : [{ state, context }];
+        for (const target of targets) {
+          const at = labels.get(target);
+          if (ops[at].kind === 'scene') {
+            const kept = prompt.closeothers !== false ? NOTHING_OPEN : closeId(ops, ends.map((e) => e.state).reduce(join), prompt.id);
+            if (kept.open.size === 0) startsInPlay.add(at);
+            addSource(at, NO_CONTEXT, kept);
+            continue;
+          }
+          for (const end of ends) {
+            if (!arrivals.has(p)) arrivals.set(p, new Map());
+            arrivals.get(p).set(end.context.join(','), end.context);
+            if (end.context.length === 0) {
+              if (lingers) {
+                report(prompt.line, `Prompt "${prompt.id}" can go to proc "${target}" with no call pending: a proc is reached only inside a call`);
+              }
               continue;
             }
-            for (const end of ends) {
-              if (!arrivals.has(p)) arrivals.set(p, new Map());
-              arrivals.get(p).set(end.context.join(','), end.context);
-              if (end.context.length === 0) {
-                if (lingers) {
-                  report(prompt.line, `Prompt "${prompt.id}" can go to proc "${target}" with no call pending: a proc is reached only inside a call`);
-                }
-                continue;
-              }
-              const kept = prompt.closeothers !== false ? NOTHING_OPEN : closeId(ops, end.state, prompt.id);
-              if (kept.open.size === 0) startsInPlay.add(at);
-              addSource(at, end.context, kept);
-            }
+            const kept = prompt.closeothers !== false ? NOTHING_OPEN : closeId(ops, end.state, prompt.id);
+            if (kept.open.size === 0) startsInPlay.add(at);
+            addSource(at, end.context, kept);
           }
         }
       }
