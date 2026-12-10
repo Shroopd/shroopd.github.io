@@ -279,6 +279,11 @@ export class Game {
           break;
         case 'slip':
         case 'slap':
+          // The gap at this position is spent first.
+          if (this.#gapDue) {
+            if (!this.#spend(this.#gapAfter(this.#pc))) return;
+            this.#gapDue = false;
+          }
           this.#pc++;
           this.#commandFastForward(op);
           break;
@@ -310,6 +315,17 @@ export class Game {
       longest = Math.max(longest, this.#units.get(unit)[side]);
     }
     return longest;
+  }
+
+  // The gap where the op at `index` sits: the gap before the next character
+  // in script order (0 when there is none).
+  #gapAfter(index) {
+    const { chars, texts } = this.#program.stream;
+    for (let i = index + 1; i < this.#program.ops.length; i++) {
+      const span = texts.get(i);
+      if (span) return span.start < chars.length ? this.#declaredGap(span.start) : 0;
+    }
+    return 0;
   }
 
   // Spends ms of the budget, if the budget has that much. Returns whether it
@@ -533,8 +549,8 @@ export class Game {
   // character whose gap is longer than 0 (see #declaredGap; the step's first
   // character is exempt, its gap having been spent by the caller). It takes a
   // setting without touching the gap, since a step has no gap inside it. A skip
-  // or snap met on the way runs (a slip or slap as a skip or snap, as there is
-  // no gap there) and ends the step.
+  // or snap met on the way runs and ends the step; so does a slip or slap, but
+  // one with a gap to spend where it sits ends the step before it.
   #fastForward(isStop, onPrompt, spendWaits, step = false) {
     const ops = this.#program.ops;
     const { chars: stream, texts } = this.#program.stream;
@@ -590,6 +606,9 @@ export class Game {
         case 'snap':
         case 'slap':
           if (step) {
+            const here = op.kind === 'slip' || op.kind === 'slap' ? this.#gapAfter(this.#pc) : 0;
+            if (this.#gapDue && here > 0) return;
+            this.#gapDue = false;
             this.#pc++;
             const fast = op.kind === 'snap' || op.kind === 'slap' ? 'snap' : 'skip';
             this.#commandFastForward({ kind: fast, id: op.id });

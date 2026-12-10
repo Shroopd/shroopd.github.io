@@ -62,3 +62,28 @@ test('a late no longer ends an entrance, so a chain can reach a prompt after it'
   ].join('\n');
   assert.deepEqual(load(script).errors, []);
 });
+
+test('a slip spends the gap where it sits, then skips; at a point with no gap it is a skip', () => {
+  const gap = play('ratedef u /x/ rate=1\n[a] slip s1 [x] wait 5s [y] land s1 [b] stop');
+  assert.equal(gap.view().prose, 'a');
+  gap.tick(999);
+  assert.equal(gap.view().prose, 'a');
+  gap.tick(1);
+  assert.equal(gap.view().prose, 'axyb');
+  const none = play('ratedef u /q/ rate=1\n[a] slip s1 [x] wait 5s [y] land s1 [b] stop');
+  assert.equal(none.view().prose, 'axyb');
+});
+
+test('a slap spends the gap where it sits, then snaps; at a point with no gap it is a snap', () => {
+  const gap = play('ratedef u /x/ rate=1\n[a] slap s1 [x] wait 5s [y] land s1 [b] stop');
+  gap.tick(999);
+  assert.equal(gap.view().prose, 'a');
+  gap.tick(1);
+  assert.equal(gap.view().prose, 'ax');
+  gap.tick(5000);
+  assert.equal(gap.view().prose, 'axyb');
+  const none = play('ratedef u /q/ rate=1\n[a] slap s1 [x] wait 5s [y] land s1 [b] stop');
+  assert.equal(none.view().prose, 'ax');
+  none.tick(5000);
+  assert.equal(none.view().prose, 'axyb');
+});

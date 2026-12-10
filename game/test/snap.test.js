@@ -278,11 +278,9 @@ test('skip shows the stretch up to its land with the text before it, and the nex
   assert.equal(at(game, 1), 'ABC');
 });
 
-test('slip met in a step acts as a skip: there is no gap inside a step', () => {
-  const game = play('ratedef c /./s scene a rate 1c mate 1c late 1c [A] slip s1 [B] land s1 [C] stop');
+test('slip met in a step acts as a skip where there is no gap', () => {
+  const game = play('ratedef c /./s rate=1 scene a [A] slip s1 [B] land s1 [C] stop');
   assert.equal(at(game, 999), '');
-  assert.equal(at(game, 1), 'AB');
-  assert.equal(at(game, 999), 'AB');
   assert.equal(at(game, 1), 'ABC');
 });
 
@@ -366,11 +364,10 @@ test('a snap spends each wait it meets: the text before shows at once, the wait 
   assert.equal(at(game, 1), 'ABCD');
 });
 
-test('slap met in a step acts as a snap: there is no gap inside a step', () => {
-  const game = play('ratedef c /./s scene a rate 1c mate 1c late 1c slap s1 [A] wait 2s [B] land s1 [C] stop');
+test('slap met in a step acts as a snap where there is no gap', () => {
+  const game = play('ratedef c /./s scene a slap s1 [A] wait 2s [B] land s1 [C] stop');
   assert.equal(game.view().prose, 'A');
-  assert.equal(at(game, 2000), 'AB');
-  assert.equal(at(game, 1000), 'ABC');
+  assert.equal(at(game, 2000), 'ABC');
 });
 
 test('a snap with no wait behaves as a skip', () => {
