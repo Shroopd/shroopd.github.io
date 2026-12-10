@@ -166,3 +166,15 @@ test('text in a proc no call reaches is reported unreachable', () => {
   const result = load(UNITS + 'scene room_a stop proc proc_a [lorem] return');
   assert.ok(result.warnings.some((w) => /unreachable/i.test(w.message)));
 });
+
+test('a cycle of calls is a load error even in a proc no call reaches', () => {
+  const direct = errorsOf('scene room_a stop proc proc_a call proc_a return');
+  assert.ok(direct.some((e) => /cycle/i.test(e.message) && e.line === 2));
+  const indirect = errorsOf('scene room_a stop\nproc proc_a call proc_b return\nproc proc_b call proc_a return');
+  assert.ok(indirect.some((e) => /cycle/i.test(e.message) && e.line === 3));
+  assert.ok(indirect.some((e) => /cycle/i.test(e.message) && e.line === 4));
+});
+
+test('a cycle through a jump between procs is a load error', () => {
+  assert.ok(hasError('scene room_a stop proc proc_a jump proc_b proc proc_b call proc_a return', /cycle/i));
+});

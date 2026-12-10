@@ -85,6 +85,7 @@ export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
     }
   }
 
+  if (errors.length === 0) checkCallCycles(ops, labels, errors);
   checkChains(ops, labels, promptIds, errors);
 
   checkFlags(ops, warnings);
@@ -178,6 +179,48 @@ export function entrance(ops, labels, name) {
     found.push(ops[i]);
   }
   return found;
+}
+
+// A call that can nest a call to a proc already pending is an error, found on
+// the static graph of procs before any walk, so it holds in unreachable code
+// too. A proc's own ops run from its label to the next label. Proc A has an
+// edge to proc B when A calls B or jumps (or has a prompt destination or
+// fallback) to B: the jump keeps the calls pending, so what B calls nests
+// inside A's call. A call is on a cycle when its proc can be reached again from
+// the proc it calls.
+function checkCallCycles(ops, labels, errors) {
+  const edges = new Map(); // proc name -> Set of proc names
+  const calls = []; // { op, owner }
+  let owner = null;
+  for (const op of ops) {
+    if (op.kind === 'scene') owner = null;
+    if (op.kind === 'proc') {
+      owner = op.name;
+      edges.set(owner, new Set());
+    }
+    if (owner === null) continue;
+    const targets = op.kind === 'call' ? [op.target] : destinations(op);
+    for (const target of targets) {
+      if (ops[labels.get(target)].kind === 'proc') edges.get(owner).add(target);
+    }
+    if (op.kind === 'call') calls.push({ op, owner });
+  }
+  const reaches = (from, to) => {
+    const seen = new Set([from]);
+    const work = [from];
+    while (work.length > 0) {
+      const at = work.pop();
+      if (at === to) return true;
+      for (const next of edges.get(at)) if (!seen.has(next)) (seen.add(next), work.push(next));
+    }
+    return false;
+  };
+  for (const { op, owner: from } of calls) {
+    if (ops[labels.get(op.target)].kind !== 'proc') continue;
+    if (reaches(op.target, from)) {
+      errors.push({ line: op.line, message: `This call to proc "${op.target}" is part of a cycle of calls: calls can't nest in a cycle` });
+    }
+  }
 }
 
 // `chain=<id>` must name a prompt id that exists, and that opens in the
