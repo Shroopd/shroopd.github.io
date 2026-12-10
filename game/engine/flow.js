@@ -190,8 +190,11 @@ export function analyseFlow(ops, labels) {
 // Most separate sources kept per start point before the rest are joined.
 const MAX_SOURCES_PER_START = 8;
 
-// A state of the analysis. open and certain hold indices of prompt ops.
-const NOTHING_OPEN = { open: new Set(), certain: new Set(), mayBeEmpty: true };
+// A state of the analysis. open and certain hold indices of prompt ops. routes
+// keeps, for deciding mayBeEmpty after a close, the smallest open sets of the
+// routes joined here (a route whose open set holds another's is never the one
+// that empties first).
+const NOTHING_OPEN = { open: new Set(), certain: new Set(), routes: [new Set()], mayBeEmpty: true };
 
 // Follows the flow from one source to a fixed point. Returns a list of
 // [op index, calling context, state just before that op].
@@ -299,7 +302,9 @@ function apply(ops, i, state) {
     const open = new Set(state.open).add(i);
     const certain = new Set(state.certain);
     if (!op.condition && others.length === 0) certain.add(i);
-    return { open, certain, mayBeEmpty: op.condition ? state.mayBeEmpty : false };
+    const added = state.routes.map((r) => new Set(r).add(i));
+    const routes = minimal(op.condition ? [...state.routes, ...added] : added);
+    return { open, certain, routes, mayBeEmpty: routes.some((r) => r.size === 0) };
   }
   if (op.kind === 'close') return closeId(ops, state, op.all ? null : op.id);
   return state;
@@ -309,9 +314,9 @@ function apply(ops, i, state) {
 function closeId(ops, state, id) {
   const closes = (p) => id === null || ops[p].id === id;
   const open = new Set([...state.open].filter((p) => !closes(p)));
-  if (open.size === state.open.size) return state;
   const certain = new Set([...state.certain].filter((p) => !closes(p)));
-  return { open, certain, mayBeEmpty: state.mayBeEmpty || certain.size === 0 };
+  const routes = minimal(state.routes.map((r) => new Set([...r].filter((p) => !closes(p)))));
+  return { open, certain, routes, mayBeEmpty: routes.some((r) => r.size === 0) };
 }
 
 // The open prompts after a snap from point i with calling context `context`:
@@ -370,19 +375,45 @@ function join(a, b) {
   return {
     open: new Set([...a.open, ...b.open]),
     certain: new Set([...a.certain].filter((p) => b.certain.has(p))),
+    routes: minimal([...a.routes, ...b.routes]),
     mayBeEmpty: a.mayBeEmpty || b.mayBeEmpty,
   };
 }
 
+// Most route sets kept apart; past it they are merged into their common part,
+// which can only make an empty route look more likely.
+const MAX_ROUTES = 8;
+
+// The sets of the list that no other set of it is a subset of, without repeats.
+function minimal(sets) {
+  const subset = (x, y) => x.size <= y.size && [...x].every((p) => y.has(p));
+  const kept = sets.filter((s, i) => !sets.some((t, j) => j !== i && subset(t, s) && (t.size < s.size || j < i)));
+  if (kept.length <= MAX_ROUTES) return kept;
+  return [new Set([...kept[0]].filter((p) => kept.every((r) => r.has(p))))];
+}
+
 // Whether a joined state is unchanged. Joining only adds to open, removes
-// from certain and turns mayBeEmpty on, so sizes tell.
+// from certain and turns mayBeEmpty on, so sizes tell; routes can change
+// without them, so it is compared by content.
 function sameState(a, b) {
-  return a.open.size === b.open.size && a.certain.size === b.certain.size && a.mayBeEmpty === b.mayBeEmpty;
+  return (
+    a.open.size === b.open.size &&
+    a.certain.size === b.certain.size &&
+    a.mayBeEmpty === b.mayBeEmpty &&
+    routesKey(a) === routesKey(b)
+  );
+}
+
+function routesKey(state) {
+  return state.routes
+    .map((r) => [...r].sort((x, y) => x - y).join(','))
+    .sort()
+    .join(';');
 }
 
 function keyOf(state) {
   const sorted = (set) => [...set].sort((x, y) => x - y).join(',');
-  return `${sorted(state.open)}/${sorted(state.certain)}/${state.mayBeEmpty}`;
+  return `${sorted(state.open)}/${sorted(state.certain)}/${state.mayBeEmpty}/${routesKey(state)}`;
 }
 
 // The line an op ends on.

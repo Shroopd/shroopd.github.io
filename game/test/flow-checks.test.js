@@ -204,3 +204,17 @@ test('an error inside a proc called from several places is reported once per lin
   );
   assert.deepEqual(errors.map((e) => e.line), [5]);
 });
+
+test('a close on routes that each have a different prompt open does not make the stop look stuck', () => {
+  assertWarnings(
+    'ratedef c /./s mate=1000000000 scene a set flag_1 unset flag_1 call pa stop\nproc pa jump pb if=flag_1 prompt p1 [item one] a prompt p4 [item four] a jump pc\nproc pb prompt p2 [item two] a jump pc\nproc pc close p4 [Lorem.] stop\nscene z prompt p3 [item three] a stop',
+    [],
+  );
+});
+
+test('a close that empties one of two routes with different prompts open still may leave a stop stuck', () => {
+  assertWarnings(
+    'ratedef c /./s mate=1000000000 scene a set flag_1 unset flag_1 call pa stop\nproc pa jump pb if=flag_1 prompt p1 [item one] a jump pc\nproc pb prompt p2 [item two] a jump pc\nproc pc close p1 [Lorem.] stop',
+    [[4, /stop.*no prompts open.*stuck/i]],
+  );
+});
