@@ -190,6 +190,7 @@ export class Game {
       prose: this.#prose,
       transcriptId: this.#transcriptId,
       lines: this.#lines(),
+      runs: this.#lines().map((line) => (line === '' ? [] : [{ text: line, style: null }])),
       input: this.#input,
       prompts: this.#open.map((p) => ({
         id: p.id,

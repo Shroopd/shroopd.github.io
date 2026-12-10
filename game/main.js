@@ -383,7 +383,7 @@ function draw(game) {
     const from = continues ? drawnScreenLines : 0;
     drawnProse = view.prose;
     drawnTranscriptId = view.transcriptId;
-    drawLines(view.lines, continues);
+    drawLines(view.lines, view.runs, continues);
     // Only the page knows where text wraps, so it tells the engine how many
     // screen lines the transcript grew by, and the engine may give up empty
     // prompt rows to match before the prompt list is drawn.
@@ -455,10 +455,11 @@ function draw(game) {
   return view;
 }
 
-// Brings the drawn lines to the given ones. When the transcript continues and
-// the old lines are still the start of the new ones (the last old line may have
-// grown), only that line's element is updated and the new lines are appended.
-function drawLines(lines, continues) {
+// Brings the drawn lines to the given ones, each drawn from its runs. When the
+// transcript continues and the old lines are still the start of the new ones
+// (the last old line may have grown), only that line's element is updated and
+// the new lines are appended.
+function drawLines(lines, runs, continues) {
   const keep = drawnLines.length - 1; // lines before the last one cannot change
   const extendsDrawn = continues && keep >= 0 && lines.length > keep && drawnLines.slice(0, keep).every((text, i) => text === lines[i]) && lines[keep].startsWith(drawnLines[keep]);
   if (!extendsDrawn) {
@@ -474,8 +475,16 @@ function drawLines(lines, continues) {
       lineEls[i] = el;
       proseEl.append(el);
     }
-    if (el.textContent !== lines[i]) el.textContent = lines[i];
+    if (el.textContent !== lines[i]) el.replaceChildren(...runs[i].map(runElement));
   }
   lineEls.length = lines.length;
   drawnLines = lines;
+}
+
+// The element of one run of a line.
+function runElement(run) {
+  const el = document.createElement('span');
+  el.className = 'run';
+  el.textContent = run.text;
+  return el;
 }

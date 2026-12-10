@@ -103,6 +103,24 @@ test('clear wipes the revealed prose as the character before it appears', () => 
   assert.deepEqual(game.view().lines, ['B']);
 });
 
+test('the view gives each screen line as its runs, with no runs for an empty line', () => {
+  assert.deepEqual(play('ratedef c /./s mate=1000000000 prompt p1 [item one] a stop scene a [Lorem.] stop').view().runs, []);
+  assert.deepEqual(run('ratedef c /./s mate=1000000000 [Lorem.] [ Ipsum.\n\nDolor.\n] stop').runs, [
+    [{ text: 'Lorem. Ipsum.', style: null }],
+    [],
+    [{ text: 'Dolor.', style: null }],
+    [],
+  ]);
+});
+
+test('runs start over with the transcript on a clear', () => {
+  const game = play('ratedef c /./s rate=10 mate=10 late=10 [A.] clear [B.] stop');
+  game.tick(200);
+  assert.deepEqual(game.view().runs, []);
+  game.tick(100);
+  assert.deepEqual(game.view().runs, [[{ text: 'B', style: null }]]);
+});
+
 test('after a clear the transcript is empty until new text is revealed, which starts the first line', () => {
   const game = play('ratedef c /./s mate=1000000000 [A.\nB.] clear prompt p1 [item one] b stop scene b [C.\nD.] stop');
   assert.deepEqual(game.view().lines, []);

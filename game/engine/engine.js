@@ -63,7 +63,10 @@
 //                        newlines; lines: the same split into screen lines. A line
 //                        ends only at a line break in a text (ADR 0003, ADR 0005). A line
 //                        break starts its new line at once, empty until text arrives
-//                        on it ([] when the transcript is empty).
+//                        on it ([] when the transcript is empty). runs: the same
+//                        lines again, each as its runs [{ text, style }], adjacent
+//                        text with the same style being one run (style null when
+//                        unstyled); an empty line has no runs.
 //                        transcriptId: a number that changes whenever the transcript starts over (a`clear`,
 //                        goTo, restart) and never when text is added, so the page can tell a
 //                        transcript that grew from a new one without comparing prose.
