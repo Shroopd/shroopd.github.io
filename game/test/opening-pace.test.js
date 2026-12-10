@@ -54,3 +54,24 @@ test('the opening pace keeps every unit, and a go-to starts every one at it', ()
   game.tick(100);
   assert.equal(game.view().prose, 'ab;c');
 });
+
+test('the opening pace follows the start of the game into a proc called before the first reveal, and back out', () => {
+  const game = play('ratedef c /./s\ncall proc_a\n[ab] stop\nproc proc_a rate 10c mate 10c return');
+  game.goTo();
+  assert.equal(game.view().prose, '');
+  game.tick(99);
+  assert.equal(game.view().prose, '');
+  game.tick(1);
+  assert.equal(game.view().prose, 'a');
+});
+
+test('the opening pace counts settings in a proc after a conditional call, decided by the flags set on the way', () => {
+  const game = play(
+    'ratedef c /./s\nset flag_1 call proc_a if=flag_1\n[ab] stop\nproc proc_a rate 10c mate 10c return',
+  );
+  game.goTo();
+  game.tick(99);
+  assert.equal(game.view().prose, '');
+  game.tick(1);
+  assert.equal(game.view().prose, 'a');
+});

@@ -55,7 +55,7 @@ export function checkNeighbors(ops, labels, flow) {
     if (where.some((state) => !state.selectOnly)) where = where.filter((state) => !state.selectOnly);
     checkDominated(prompt, where, errors, warnings);
     checkTypedThrough(prompt, where, warnings);
-    if (prompt.clear === false) checkKeptInput(prompt, ops, labels, warnings);
+    if (prompt.clear === false) checkKeptInput(prompt, ops, labels, flow, warnings);
   }
 
   return { errors, warnings };
@@ -137,12 +137,16 @@ function checkTypedThrough(b, where, warnings) {
   }
 }
 
-function checkKeptInput(p, ops, labels, warnings) {
+function checkKeptInput(p, ops, labels, flow, warnings) {
   const reported = new Set();
   const targets = [[p.destination, p.radius]];
   if (p.fallback !== undefined) targets.push([p.fallback, 0]);
   for (const [target, slack] of targets) {
-    for (const q of openedBeforeWait(ops, labels, labels.get(target))) {
+    // A proc target runs in the calls pending where the match arrives, so a
+    // return can leave it for the caller's prompts; a scene starts with none.
+    const at = labels.get(target);
+    const contexts = ops[at].kind === 'proc' ? flow.arrivals(p) : [[]];
+    for (const q of contexts.flatMap((context) => openedBeforeWait(ops, labels, at, context))) {
       if (reported.has(q) || promptDistance(p.text, q.text) > slack + q.radius) continue;
       reported.add(q);
       warnings.push({
@@ -155,11 +159,12 @@ function checkKeptInput(p, ops, labels, warnings) {
 
 // The prompt ops the reveal can reach from op `start` before a stop,
 // following fall-through (past a wait), jumps (both ways for a conditional
-// one) and calls into procs. A return goes back only to a call met on the way.
-function openedBeforeWait(ops, labels, start) {
+// one) and calls into procs. A return goes back to a call met on the way, or else to a call
+// pending at the start (`startContext`).
+function openedBeforeWait(ops, labels, start, startContext) {
   const seen = new Set();
   const opened = [];
-  const work = [[start, []]];
+  const work = [[start, startContext]];
   while (work.length > 0) {
     const [i, context] = work.pop();
     const key = `${i}|${context.join(',')}`;

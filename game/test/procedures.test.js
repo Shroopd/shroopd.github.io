@@ -178,3 +178,21 @@ test('a cycle of calls is a load error even in a proc no call reaches', () => {
 test('a cycle through a jump between procs is a load error', () => {
   assert.ok(hasError('scene room_a stop proc proc_a jump proc_b proc proc_b call proc_a return', /cycle/i));
 });
+
+test('loading a script with a proc called from many sites, through several levels of procs, stays fast', () => {
+  const lines = [];
+  const SITES = 150;
+  for (let i = 0; i < SITES; i++) {
+    // Each site has its own prompt open, so each call is a separate route.
+    lines.push(`scene room_${i} prompt p_${i} [item_${i}] room_${(i + 1) % SITES} call proc_a [lorem ${i}] stop`);
+  }
+  lines.push('proc proc_a prompt q_a [quux] room_0 call proc_b call proc_b if=flag_1 [ipsum] return');
+  lines.push('proc proc_b call proc_c call proc_c if=flag_1 return');
+  lines.push('proc proc_c call proc_d call proc_d if=flag_1 return');
+  lines.push('proc proc_d set flag_1 [dolor] return');
+  const started = performance.now();
+  const result = load(UNITS + lines.join('\n'));
+  const elapsed = performance.now() - started;
+  assert.deepEqual(result.errors, []);
+  assert.ok(elapsed < 10000, `load took ${elapsed} ms`);
+});

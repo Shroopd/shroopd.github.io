@@ -224,3 +224,57 @@ test('the neighbor check treats a prompt with no skip setting as skip=close, and
   assert.deepEqual(found(' skip=close'), found(''));
   assert.deepEqual(found(' skip=off'), []);
 });
+
+const U = 'ratedef c /./s mate=1000000000\n';
+
+test('a proc prompt sharing an id with the caller prompt open at the call is an error, only for those calls', () => {
+  assertErrors(U + 'scene room_a prompt p1 [item one] room_a call proc_a stop\nscene room_b call proc_a stop\nproc proc_a prompt p1 [item two] room_b [lorem] return', [
+    [4, /same id/i],
+  ]);
+});
+
+test('a proc prompt sharing an id is fine when no call has the caller prompt open', () => {
+  assertWarnings(U + 'scene room_a call proc_a stop\nscene room_b prompt p2 [item two] room_a call proc_a stop\nproc proc_a prompt p1 [item one] room_a [lorem] return', []);
+});
+
+test('a proc prompt dominated by the caller prompt open at the call is unreachable, and a clash shows only for that call', () => {
+  assertWarnings(
+    U + 'scene room_a prompt p1 [item one] room_b radius=9 call proc_a stop\nscene room_b call proc_a stop\nproc proc_a prompt p2 [item two] room_a [lorem] return',
+    [[4, /shadowed/i]],
+  );
+  assertErrors(
+    U + 'scene room_a prompt p1 [item one] room_a radius=9 call proc_a stop\nproc proc_a prompt p2 [item two] room_a [lorem] return',
+    [[3, /unreachable/i]],
+  );
+});
+
+test('typing a proc prompt through comes within the radius of the caller prompt open at the call', () => {
+  assertWarnings(
+    U + 'scene room_a prompt p1 [item] room_a call proc_a stop\nproc proc_a prompt p2 [item two] room_a [lorem] return',
+    [[3, /letter by letter/i]],
+  );
+});
+
+test('kept input follows a return out of a proc destination to the prompts opened after the call', () => {
+  assertWarnings(
+    U +
+      [
+        'scene room_a call proc_a prompt p2 [item two] room_a radius=1 [Dolor.] stop',
+        'proc proc_a prompt p1 [item one] proc_b radius=2 clear=false [Lorem.] stop',
+        'proc proc_b return',
+      ].join('\n'),
+    [[3, /p1.*keeps the input.*p2.*line 2/i]],
+  );
+});
+
+test('kept input through a returning proc destination is fine when the prompt after the call is far enough', () => {
+  assertWarnings(
+    U +
+      [
+        'scene room_a call proc_a prompt p2 [lorem ipsum] room_a radius=1 [Dolor.] stop',
+        'proc proc_a prompt p1 [item one] proc_b radius=2 clear=false [Lorem.] stop',
+        'proc proc_b return',
+      ].join('\n'),
+    [],
+  );
+});

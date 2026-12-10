@@ -50,6 +50,7 @@ export function analyseFlow(ops, labels) {
   const queue = [];
   const perStart = new Map(); // start index and calling context -> how many separate sources
   const widened = new Map(); // start index and calling context -> the one joined source past the cap
+  const arrivals = new Map(); // prompt op index -> calling contexts a match to a proc destination arrives in
   const problems = new Map(); // `line|message` -> { line, message }: each reported once
   const report = (line, message) => problems.set(`${line}|${message}`, { line, message });
   const addSource = (start, context, state) => {
@@ -114,6 +115,8 @@ export function analyseFlow(ops, labels) {
               continue;
             }
             for (const end of ends) {
+              if (!arrivals.has(p)) arrivals.set(p, new Map());
+              arrivals.get(p).set(end.context.join(','), end.context);
               if (end.context.length === 0) {
                 if (lingers) {
                   report(prompt.line, `Prompt "${prompt.id}" can go to proc "${target}" with no call pending: a proc is reached only inside a call`);
@@ -168,6 +171,9 @@ export function analyseFlow(ops, labels) {
 
   const flow = {
     endings,
+    // The calling contexts a match of prompt op `prompt` can arrive in at a
+    // proc destination or fallback (the pending calls when its fast-forward ends).
+    arrivals: (prompt) => [...(arrivals.get(ops.indexOf(prompt))?.values() ?? [])],
     reached: (i) => atPoint[i].length > 0,
     states: (i) =>
       atPoint[i].map((s) => ({

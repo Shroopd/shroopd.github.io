@@ -161,3 +161,46 @@ test('a script with many closeothers=false prompts carried between scenes loads 
   assert.deepEqual(errors, []);
   assert.ok(elapsed < 1000, `load took ${elapsed.toFixed(0)} ms`);
 });
+
+const UNITS = 'ratedef c /./s mate=1000000000\n';
+
+test('a stop in a proc called with no prompts open on every route is an ending, not stuck', () => {
+  assertWarnings(
+    UNITS + 'scene room_a call proc_a\nscene room_b call proc_a\nproc proc_a [lorem] stop',
+    [],
+  );
+});
+
+test('a stop in a proc called with a prompt open on every route is not stuck', () => {
+  assertWarnings(
+    UNITS + 'scene room_a prompt p1 [item_1] room_a call proc_a\nscene room_b prompt p2 [item_2] room_a call proc_a\nproc proc_a [lorem] stop',
+    [],
+  );
+});
+
+test('a stop in a proc called with prompts open on one route and none on another gets the stuck warning, once', () => {
+  assertWarnings(
+    UNITS + 'scene room_a prompt p1 [item_1] room_a call proc_a\nscene room_b call proc_a\nscene room_c call proc_a\nproc proc_a [lorem] stop',
+    [[5, /stop.*no prompts open.*stuck/i]],
+  );
+});
+
+test('text in a proc reached by no call is unreachable, one reached by a call is not', () => {
+  assertWarnings(UNITS + 'scene room_a call proc_a stop\nproc proc_a [lorem] return\nproc proc_b [ipsum] return', [
+    [4, /unreachable/i],
+  ]);
+});
+
+test('a warning inside a proc called from several places is reported once per line', () => {
+  assertWarnings(
+    UNITS + 'scene room_a call proc_a call proc_a\nscene room_b call proc_a stop\nproc proc_a set flag_1 [c] return',
+    [[4, /never checked/i]],
+  );
+});
+
+test('an error inside a proc called from several places is reported once per line', () => {
+  const { errors } = load(
+    UNITS + 'scene room_a call proc_a stop\nscene room_b call proc_a stop\nscene room_c call proc_a stop\nproc proc_a [lorem]',
+  );
+  assert.deepEqual(errors.map((e) => e.line), [5]);
+});
