@@ -196,3 +196,60 @@ test('loading a script with a proc called from many sites, through several level
   assert.deepEqual(result.errors, []);
   assert.ok(elapsed < 10000, `load took ${elapsed} ms`);
 });
+
+// pendingCalls: most recent first, { proc, returnLine }; the lines are those of the call instructions.
+const pending = (script) => play(UNITS + script).view().pendingCalls;
+
+test('pendingCalls is empty with no call pending, and lists nested calls most recent first', () => {
+  assert.deepEqual(pending('scene room_a [A1] stop'), []);
+  const game = play(
+    UNITS + 'scene room_a\ncall proc_a\n[A2] stop\nproc proc_a\ncall proc_b\n[P2] return\nproc proc_b\n[Q1] stop',
+  );
+  assert.deepEqual(game.view().pendingCalls, [
+    { proc: 'proc_b', returnLine: 6 },
+    { proc: 'proc_a', returnLine: 3 },
+  ]);
+});
+
+test('a return takes its call off pendingCalls', () => {
+  const game = play(
+    UNITS + 'scene room_a\ncall proc_a\n[A2] stop\nproc proc_a\ncall proc_b\n[P2] stop\nproc proc_b\nprompt p1 [item_1] proc_c\nstop\nproc proc_c\nreturn',
+  );
+  assert.deepEqual(game.view().pendingCalls.map((c) => c.proc), ['proc_b', 'proc_a']);
+  game.setInput('item_1');
+  game.tick(10);
+  assert.deepEqual(game.view().pendingCalls.map((c) => c.proc), ['proc_a']);
+});
+
+test('a call stays pending after a match to a proc label, and a match to a scene drops it', () => {
+  const script =
+    'scene room_a call proc_a [A] stop proc proc_a prompt p1 [item_1] proc_b prompt p2 [item_2] room_b stop proc proc_b [B] stop scene room_b [R] stop';
+  const game = play(UNITS + script);
+  assert.equal(game.view().pendingCalls.length, 1);
+  game.setInput('item_1');
+  game.tick(10);
+  assert.equal(game.view().scene, 'proc_b');
+  assert.deepEqual(game.view().pendingCalls.map((c) => c.proc), ['proc_a']);
+  const other = play(UNITS + script);
+  other.setInput('item_2');
+  other.tick(10);
+  assert.equal(other.view().scene, 'room_b');
+  assert.deepEqual(other.view().pendingCalls, []);
+});
+
+test('goTo a scene drops the pending calls', () => {
+  const game = play(UNITS + 'scene room_a call proc_a stop proc proc_a [P] stop scene room_b [B] stop');
+  assert.equal(game.view().pendingCalls.length, 1);
+  game.goTo('room_b');
+  game.tick(10);
+  assert.deepEqual(game.view().pendingCalls, []);
+});
+
+test('view().scene names the proc while in it and the scene again after return', () => {
+  const game = play(UNITS + 'scene room_a call proc_a [A] stop proc proc_a [P] return');
+  game.tick(10);
+  assert.equal(game.view().scene, 'room_a');
+  const stay = play(UNITS + 'scene room_a call proc_a [A] stop proc proc_a [P] stop');
+  stay.tick(10);
+  assert.equal(stay.view().scene, 'proc_a');
+});

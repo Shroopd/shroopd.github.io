@@ -280,11 +280,16 @@ function drawDebugPanel(view) {
     ),
   ];
   const timing = timingReadout(view.timing);
-  const key = JSON.stringify([lines, timing, view.runtimeWarnings]);
+  const calls = view.pendingCalls.map((c) => `${c.proc}: returns to line ${c.returnLine}`);
+  const key = JSON.stringify([lines, timing, view.runtimeWarnings, calls]);
   if (key !== drawnDebugPanel) {
     drawnDebugPanel = key;
     debugPanelEl.querySelector('.debug-panel-prompts').replaceChildren(...listItems(lines));
     debugPanelEl.querySelector('.debug-panel-timing').textContent = timing;
+    debugPanelEl.querySelector('.debug-panel-pending-heading').hidden = calls.length === 0;
+    const pendingEl = debugPanelEl.querySelector('.debug-panel-pending-calls');
+    pendingEl.hidden = calls.length === 0;
+    pendingEl.replaceChildren(...(calls.length > 0 ? listItems(calls) : []));
     debugPanelEl.querySelector('.debug-panel-runtime-warnings').replaceChildren(
       ...listItems(view.runtimeWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
     );

@@ -39,6 +39,7 @@ prompt d_overlap [overlap] t_overlap
 prompt d_flags [flags] t_flags
 prompt d_clear [clear] t_clear
 prompt d_escapes [escapes] t_escapes
+prompt d_procs [procedures] t_procs
 prompt d_ending [ending] t_ending
 stop
 
@@ -280,6 +281,51 @@ this line is on the next screen line\n]
 land l53
 prompt back [back] debug_start
 stop
+
+scene t_procs title=[procedures]
+skip l55 [procedures. Lines appear in this order: the caller line before the call, the outer proc entered, the nested proc entered, the outer proc after the nested return, then the prompts first and second and leave. The debug panel lists the pending calls most recent first: while the nested proc runs it lists nested then outer, and then only outer.
+] land l55
+prompt back [back] debug_start
+skip l56 [caller line before the call
+] land l56
+call p_outer
+skip l57 [caller line after the return: shown only after first or second was typed, and the debug panel then lists no pending calls
+] land l57
+stop
+
+scene t_procs_left title=[procedures left]
+skip l58 [leaving for a scene: the leave prompt was typed inside the proc, this scene is shown, and the debug panel lists no pending calls
+] land l58
+prompt back [back] debug_start
+stop
+
+proc p_outer title=[outer proc]
+skip l59 [outer proc entered
+] land l59
+call p_inner
+skip l60 [outer proc after the nested return
+] land l60
+prompt pr1 [first] p_first closeothers=false
+prompt pr2 [second] p_second closeothers=false
+prompt pr3 [leave] t_procs_left
+stop
+
+proc p_inner title=[nested proc]
+skip l61 [nested proc entered, then it returns
+] land l61
+return
+
+proc p_first title=[first branch]
+close pr1 close pr2 close pr3
+skip l62 [first branch inside the proc, then it returns to the caller
+] land l62
+return
+
+proc p_second title=[second branch]
+close pr1 close pr2 close pr3
+skip l63 [second branch inside the proc, then it returns to the caller
+] land l63
+return
 
 scene t_ending title=[ending]
 skip l54 [ending. close all stop was reached from its own prompt. The input is hidden and only the menu remains. The scene graph draws this scene as a rounded box. There is no back prompt: use the menu to restart.\n] land l54

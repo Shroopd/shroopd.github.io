@@ -26,13 +26,14 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 4. The debug panel (Options, "Debug panel") shows the scene list, search narrows it, and a scene button jumps there.
 5. The debug panel opens the scene graph dialog; a click on a box changes nothing, the current scene is marked, and Close closes the dialog. The Options menu has no Scene select button.
 5b. The scene graph draws a proc box (class `proc`) and marks it as the current place while a call is pending.
+5c. The debug panel lists the pending calls (proc and return line, most recent first) while a call is pending, and the list and its heading are hidden when none is.
 5a. Going to a scene from the debug panel keeps a flag toggled beforehand.
 6. Wrapped transcript text gives up empty prompt rows (one long line that wraps over many screen lines).
 7. In a 1600px-wide window, the speed slider keeps its left edge as the slider moves between its lowest, a middle and its highest value.
 8. The debug panel's timing readout shows the pace, the time left in a wait, and that the reveal is at a stop.
 9. `?script=debug` loads `debug.adv`.
 10. While `story.adv` doesn't exist, the page falls back to `debug.adv`.
-11. The debug room lists 23 prompts at `debug_start`, a prompt opens its scene, and `back` returns.
+11. The debug room lists 24 prompts at `debug_start`, a prompt opens its scene, and `back` returns.
 12. The debug room's ending hides the input.
 13. A hand-over (`chain=`) keeps the matched prompt's `<li>` in the same row and column for the named prompt, with `prompt-chained` (and neither `prompt-opening` nor `prompt-closing`) while the mark lasts; the default styling of `prompt-chained` is plain.
 
@@ -42,7 +43,7 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 - The current scene's box is highlighted in the graph (`scene-graph-current`).
 - Keystrokes typed in the menu, debug panel and scene graph do not reach the game input.
 - Prompt rows keep their place and column; opening, closing and hand-over marks animate (a transition on `prompt-chained` runs on the kept element); the highlight shows as input nears a prompt.
-- Debug panel readouts: prompt radius and distance, runtime and load warnings, flag checkboxes, prompt packing mode select.
+- Debug panel readouts: prompt radius and distance, pending calls (heading and list hidden when none), runtime and load warnings, flag checkboxes, prompt packing mode select.
 - At an ending (a stop with no prompts open, such as `close all stop`) the input row is hidden and the menu still works.
 - An ending's scene is drawn as a rounded box in the scene graph.
 - Scrolling: the transcript follows new text, stays put when scrolled up, and snaps back on a keystroke.

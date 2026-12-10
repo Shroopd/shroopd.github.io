@@ -1,6 +1,6 @@
 # Spec: Procedures
 
-Status: ready-for-agent
+Status: resolved
 
 > **Reconciled 2026-12-09** (`.scratch/unified-build/spec.md`): built after scene-graph-display-only and rate-units. Scene select is gone, so every mention of it below is dropped; the gap and opening-pace stories follow the declared-units pace.
 

@@ -9,9 +9,9 @@ import { load } from '../engine/engine.js';
 const FEATURE_SCENES = [
   't_rate', 't_mate', 't_late', 't_coincide', 't_zerowidth', 't_units', 't_waits', 't_stop', 't_inherit', 't_radius', 't_fallback', 't_keep',
   't_closeothers', 't_snap_close', 't_snap_marker', 't_snap_stop', 't_snap_command', 't_skip_snap', 't_overlap', 't_flags',
-  't_clear', 't_escapes', 't_ending',
+  't_clear', 't_escapes', 't_procs', 't_ending',
 ];
-const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b'];
+const HELPER_SCENES = ['t_inherit_b', 't_hit', 't_hit_fallback', 't_keep_b', 't_closeothers_b', 't_flags_b', 't_procs_left'];
 const ENDING = 't_ending';
 
 async function loadRoom() {

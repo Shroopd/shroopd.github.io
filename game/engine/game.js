@@ -58,7 +58,7 @@ export class Game {
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #scene = null;
-  #calls = []; // return points (op indices) of the pending calls, the latest last
+  #calls = []; // the pending calls, the latest last: { index (the return point, an op index), proc, line (of the call) }
   #waiting = false; // the reveal is at a stop
   #stopped = false; // the reveal ran off the end of the script, or ran away
   #runtimeWarnings = []; // { line, message }, kept until goTo
@@ -202,6 +202,7 @@ export class Game {
       promptRows: this.#area.rows,
       promptMode: this.#area.mode,
       scene: this.#scene,
+      pendingCalls: this.#calls.map((c) => ({ proc: c.proc, returnLine: c.line })).reverse(),
       ended: this.#ended(),
       flags: Object.fromEntries(this.#flags),
       timing: this.#timing(),
@@ -307,7 +308,7 @@ export class Game {
           break;
         case 'return':
           if (this.#holds(op.condition) && this.#calls.length > 0) {
-            const index = this.#calls.pop();
+            const { index } = this.#calls.pop();
             this.#scene = this.#sceneAt(index);
             this.#goToOp(index);
           } else {
@@ -631,13 +632,13 @@ export class Game {
         case 'call':
           // Neither a call nor a return ends a fast-forward or a step.
           if (this.#holds(op.condition)) {
-            this.#calls.push(this.#pc + 1);
+            this.#calls.push({ index: this.#pc + 1, proc: op.target, line: op.line });
             this.#pc = this.#program.labels.get(op.target) - 1;
           }
           break;
         case 'return':
           if (this.#holds(op.condition) && this.#calls.length > 0) {
-            this.#pc = this.#calls.pop() - 1;
+            this.#pc = this.#calls.pop().index - 1;
             this.#scene = this.#sceneAt(this.#pc + 1);
           }
           break;
@@ -770,7 +771,7 @@ export class Game {
 
   // A call that is taken: remembers the op after it and goes to the proc.
   #callTo(op) {
-    this.#calls.push(this.#pc + 1);
+    this.#calls.push({ index: this.#pc + 1, proc: op.target, line: op.line });
     this.#goToOp(this.#program.labels.get(op.target));
   }
 

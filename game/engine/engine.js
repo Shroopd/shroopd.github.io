@@ -20,6 +20,10 @@
 //                        any scene, with every flag false: this is Restart. Throws RangeError for an
 //                        unknown scene or a proc name (procs are not scenes), and every
 //                        pending call is dropped.
+//   game.view().pendingCalls  the pending calls, most recent first: [{ proc, returnLine }], the proc
+//                        called and the line of the `call` the matching return goes back after;
+//                        empty when none is pending. view().scene names the last label passed,
+//                        a scene or a proc.
 //   game.scenes()      every scene (no procs) in script order: [{ name, title }], title being
 //                        the name when the scene has none (for the debug panel)
 //   game.graph()       the script as a graph of scenes and procs, for the scene graph, built
