@@ -16,6 +16,7 @@
 // methods of Game listed there.
 
 import { sceneGraph } from './graph.js';
+import { factsOf } from './instructions.js';
 import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK } from './parse.js';
@@ -253,6 +254,17 @@ export class Game {
         this.#stopped = true;
         continue;
       }
+      const fast = factsOf(op.kind).fastForward;
+      if (fast) {
+        // A gapFirst one spends the gap at this position first.
+        if (fast.gapFirst && this.#gapDue) {
+          if (!this.#spend(this.#gapAfter(this.#pc))) return;
+          this.#gapDue = false;
+        }
+        this.#pc++;
+        this.#commandFastForward(op);
+        continue;
+      }
       switch (op.kind) {
         case 'text':
           if (!this.#stepFrom()) return;
@@ -279,21 +291,6 @@ export class Game {
           break;
         case 'land': // only a fast-forward looks at these
           this.#pc++;
-          break;
-        case 'skip':
-        case 'snap':
-          this.#pc++;
-          this.#commandFastForward(op);
-          break;
-        case 'slip':
-        case 'slap':
-          // The gap at this position is spent first.
-          if (this.#gapDue) {
-            if (!this.#spend(this.#gapAfter(this.#pc))) return;
-            this.#gapDue = false;
-          }
-          this.#pc++;
-          this.#commandFastForward(op);
           break;
         case 'jump':
           if (this.#holds(op.condition)) {
@@ -496,7 +493,7 @@ export class Game {
   // in the normal reveal, so one that the kept input matches ends it there,
   // as the commit has moved the reveal on.
   #commandFastForward(op) {
-    if (op.kind === 'snap' || op.kind === 'slap') {
+    if (factsOf(op.kind).fastForward.spendsWaits) {
       this.#snapping = op.id;
       return;
     }
@@ -582,6 +579,16 @@ export class Game {
       if (step) this.#endHandOverIfLeft();
       const op = ops[this.#pc];
       if (isStop(op)) return;
+      const fast = factsOf(op.kind).fastForward;
+      if (fast) {
+        // A fast-forward passes the instruction; a step ends at it.
+        if (!step) continue;
+        if (this.#gapDue && fast.gapFirst && this.#gapAfter(this.#pc) > 0) return;
+        this.#gapDue = false;
+        this.#pc++;
+        this.#commandFastForward(op);
+        return;
+      }
       switch (op.kind) {
         case 'text': {
           const { start, end: textEnd } = texts.get(this.#pc);
@@ -640,20 +647,6 @@ export class Game {
           if (this.#holds(op.condition) && this.#calls.length > 0) {
             this.#pc = this.#calls.pop().index - 1;
             this.#scene = this.#sceneAt(this.#pc + 1);
-          }
-          break;
-        case 'skip':
-        case 'slip':
-        case 'snap':
-        case 'slap':
-          if (step) {
-            const here = op.kind === 'slip' || op.kind === 'slap' ? this.#gapAfter(this.#pc) : 0;
-            if (this.#gapDue && here > 0) return;
-            this.#gapDue = false;
-            this.#pc++;
-            const fast = op.kind === 'snap' || op.kind === 'slap' ? 'snap' : 'skip';
-            this.#commandFastForward({ kind: fast, id: op.id });
-            return;
           }
           break;
         case 'land':

@@ -39,6 +39,7 @@
 // Internal to the engine: tests never look at its output.
 
 import { nextOps } from './flow.js';
+import { factsOf } from './instructions.js';
 import { levenshtein, normalise, promptDistance } from './text.js';
 
 // Returns { errors, warnings }.
@@ -65,15 +66,10 @@ export function checkNeighbors(ops, labels, flow) {
 function matchPoints(ops, flow) {
   const points = [];
   ops.forEach((op, i) => {
-    if (!timePasses(op)) return;
+    if (!factsOf(op.kind).timePasses) return;
     points.push(...flow.states(i));
   });
   return points;
-}
-
-// Call and return take no time.
-function timePasses(op) {
-  return op.kind === 'text' || op.kind === 'wait' || op.kind === 'stop';
 }
 
 function checkSharedId(prompt, states, errors, warnings) {

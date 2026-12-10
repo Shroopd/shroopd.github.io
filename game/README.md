@@ -63,7 +63,7 @@ Without `node` on PATH: `"/c/Program Files/nodejs/node.exe" check.js`. It runs t
 
 An instruction is handled in several modules. Work through this list; the names are the engine's own functions, found by searching for `op.kind`, so search again for new branches before trusting it.
 
-- Register it: add an entry to `INSTRUCTIONS` in `engine/instructions.js`. Its function reads the operands and settings through the parser's reader (`name`, `time`, `text`, `takeWord`, `settings`) and returns an op with a `kind`, or throws `ScriptError`. Its name becomes reserved, and `INSTRUCTION_NAMES` picks it up (the editor grammar's test reads that list).
+- Register it: add an entry to `INSTRUCTIONS` in `engine/instructions.js`, and its facts to `FACTS` there (read through `factsOf(kind)`: `lingers` and `timePasses` say where input can match, `endsEntrance` and `endsOpeningPace` where those scans stop, `fastForward` for a skip-like kind). No other module keeps a list of kind names for these; `test/instruction-facts.test.js` pins them. Its function reads the operands and settings through the parser's reader (`name`, `time`, `text`, `takeWord`, `settings`) and returns an op with a `kind`, or throws `ScriptError`. Its name becomes reserved, and `INSTRUCTION_NAMES` picks it up (the editor grammar's test reads that list).
 - `parse()` in `engine/parse.js` tokenizes and calls the registry, then pushes the op. It only needs a change for a new kind of operand.
 - `compile()` in `engine/program.js`, with its helpers:
   - `checkFlags`: flag reads and writes.
@@ -72,7 +72,7 @@ An instruction is handled in several modules. Work through this list; the names 
 - `Game` in `engine/game.js`:
   - `#run`: the reveal loop, a `switch` on op kind that throws on an unhandled kind; instant ops fall through to `#applyInstant`. Decide whether the op spends time (as `wait` does, through `#spend`) and how it touches `#gapDue` and `#units`.
   - `#timing`: the readout, if the op makes the reveal wait.
-  - `#fastForward`, `#snapOn`: what a skip or snap does when it reaches the op.
+  - `#fastForward`, `#snapOn`: what a skip or snap does when it reaches the op (the fast-forward kinds come from the registry's facts).
   - `#openPrompt`, `#matchOnOpen`, `#commit`, `#closePrompts`: only if the instruction touches prompts.
   - `scenes()` and `goTo()`: only if the instruction touches scenes.
 - `analyseFlow()` in `engine/flow.js`, which follows every route through the ops:
@@ -81,7 +81,6 @@ An instruction is handled in several modules. Work through this list; the names 
   - `keptAfterCommit` and `skipFrom`: input kept after a commit, and what a skip runs past.
   - the checks in `analyseFlow` itself (a stop that may be stuck, endings, unreachable text, running off the end).
 - `checkNeighbors()` in `engine/neighbors.js`:
-  - `timePasses`: does time pass at the op? This decides where input can match.
   - `openedBeforeWait`: the walk behind the kept-input check (`checkKeptInput`), up to a stop.
   - `checkSharedId`, `checkDominated`, `checkTypedThrough`: only if the instruction touches prompts.
 - `sceneGraph()` in `engine/graph.js`: whether the op is an edge, or ends a route. `mermaid-graph.js` only reads the resulting nodes and edges.

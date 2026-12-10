@@ -4,6 +4,7 @@
 // Internal to the engine: tests never look at program output.
 
 import { analyseFlow } from './flow.js';
+import { factsOf } from './instructions.js';
 import { checkNeighbors } from './neighbors.js';
 import { reservations } from './reservation.js';
 import { findGapPoints } from './units.js';
@@ -72,12 +73,12 @@ export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
   }
 
   const landIds = new Set(ops.filter((op) => op.kind === 'land').map((op) => op.id));
-  const fastIds = new Set(ops.filter((op) => FAST_FORWARDS.has(op.kind)).map((op) => op.id));
+  const fastIds = new Set(ops.filter((op) => factsOf(op.kind).fastForward).map((op) => op.id));
   for (const op of ops) {
     if (op.kind === 'land' && !promptIds.has(op.id) && !fastIds.has(op.id)) {
       errors.push({ line: op.line, message: `land ${op.id}, but no prompt, skip, slip, snap or slap has the id "${op.id}"` });
     }
-    if (FAST_FORWARDS.has(op.kind) && !landIds.has(op.id)) {
+    if (factsOf(op.kind).fastForward && !landIds.has(op.id)) {
       errors.push({ line: op.line, message: `${op.kind} ${op.id}, but there is no land ${op.id}` });
     }
     if (op.kind === 'prompt' && op.skip === 'land' && !landIds.has(op.id)) {
@@ -161,21 +162,11 @@ function destinations(op) {
 }
 
 // The ops of a scene's or proc's entrance: those after its label op, in op order, up
-// to (not including) the first text, wait, stop, skip, slip, snap, slap, jump, call, return or label. A plain
+// to (not including) the first op whose kind ends an entrance (see factsOf). A plain
 // scan of the ops, not the flow analysis.
-const ENTRANCE_END = new Set(['text', 'wait', 'stop', 'skip', 'slip', 'snap', 'slap', 'jump', 'scene', 'proc', 'call', 'return']);
-
-// Whether an op ends an entrance. The settings take no time, so none does.
-function endsEntrance(op) {
-  return ENTRANCE_END.has(op.kind);
-}
-
-// The fast-forward instructions: each runs to the land with its id.
-const FAST_FORWARDS = new Set(['skip', 'slip', 'snap', 'slap']);
-
 export function entrance(ops, labels, name) {
   const found = [];
-  for (let i = labels.get(name) + 1; i < ops.length && !endsEntrance(ops[i]); i++) {
+  for (let i = labels.get(name) + 1; i < ops.length && !factsOf(ops[i].kind).endsEntrance; i++) {
     found.push(ops[i]);
   }
   return found;
@@ -284,9 +275,9 @@ function warnUnits(ops, declared, hits, warnings) {
 
 // Follows the ops from the top of the script, as the game start does, with
 // every flag unset (set and unset take effect on the way), so each
-// conditional jump is decided, up to where the game first reveals anything (a
-// text, wait, snap, slap, stop, the end of the script, or an op already
-// visited: a jump loop). Returns the register of the declared units after the
+// conditional jump is decided, up to where the game first reveals anything (an op
+// whose kind has the endsOpeningPace fact, the end of the script, or an op
+// already visited: a jump loop). Returns the register of the declared units after the
 // settings met on the way, starting from their defaults. A stop counts because
 // a match there could reveal its destination.
 function openingPaceOf(ops, labels, units) {
@@ -298,20 +289,13 @@ function openingPaceOf(ops, labels, units) {
     const op = ops[i];
     if (!op || visited.has(i)) return register;
     visited.add(i);
+    if (factsOf(op.kind).endsOpeningPace) return register;
     switch (op.kind) {
       case 'rate':
       case 'late':
       case 'mate':
         register.get(op.unit)[op.kind] = op.msPerGap;
         break;
-      case 'text':
-      case 'wait':
-      case 'skip':
-      case 'slip':
-      case 'snap':
-      case 'slap':
-      case 'stop':
-        return register;
       case 'set':
         flags.add(op.flag);
         break;
