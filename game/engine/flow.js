@@ -35,6 +35,7 @@
 //
 // Internal to the engine: tests never look at analysis output.
 
+import { factsOf } from './instructions.js';
 import { firstVisibleLine } from './parse.js';
 
 // Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
@@ -96,7 +97,7 @@ export function analyseFlow(ops, labels) {
       // Only a point where the reveal lingers (text, a wait, a stop) lets a
       // prompt match, so only there is a proc destination with no call pending
       // an error.
-      const lingers = i < ops.length && LINGERS.has(ops[i].kind);
+      const lingers = i < ops.length && factsOf(ops[i].kind).lingers;
       for (const p of state.open) {
         const prompt = ops[p];
         const targets = [prompt.destination, prompt.fallback].filter((t) => t !== undefined);
@@ -185,9 +186,6 @@ export function analyseFlow(ops, labels) {
   };
   return { errors, warnings, flow };
 }
-
-// The points where the reveal lingers, so input can match.
-const LINGERS = new Set(['text', 'wait', 'stop', 'slip', 'slap']);
 
 // Most separate sources kept per start point before the rest are joined.
 const MAX_SOURCES_PER_START = 8;
