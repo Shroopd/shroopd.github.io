@@ -185,6 +185,37 @@ export const INSTRUCTION_NAMES = Object.keys(INSTRUCTIONS);
 // Words that can't be used as names: the instruction names, and `all`.
 export const RESERVED = [...INSTRUCTION_NAMES, 'all'];
 
+// Facts about each op kind that other modules read, so none keeps its own
+// list of kind names. A kind with no entry has none of them. `text` is an op
+// kind but not an instruction, so it is here too.
+//   lingers: the reveal stays here, so input can match (flow analysis).
+//   timePasses: the neighbor checks treat input as matching here. Kept apart
+//     from `lingers`: they disagree at slip and slap (ticket 04 decides).
+//   endsEntrance: ends a scene's or proc's entrance scan.
+//   endsOpeningPace: ends the walk for the opening pace.
+//   fastForward: the op runs a fast-forward to the land with its id.
+//     gapFirst: spends the gap where it sits first. spendsWaits: spends each
+//     wait it meets instead of passing it.
+const FAST = (gapFirst, spendsWaits) => ({ gapFirst, spendsWaits });
+const FACTS = {
+  text: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
+  wait: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
+  stop: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
+  skip: { endsEntrance: true, endsOpeningPace: true, fastForward: FAST(false, false) },
+  slip: { lingers: true, endsEntrance: true, endsOpeningPace: true, fastForward: FAST(true, false) },
+  snap: { endsEntrance: true, endsOpeningPace: true, fastForward: FAST(false, true) },
+  slap: { lingers: true, endsEntrance: true, endsOpeningPace: true, fastForward: FAST(true, true) },
+  jump: { endsEntrance: true },
+  scene: { endsEntrance: true },
+  proc: { endsEntrance: true },
+  call: { endsEntrance: true },
+  return: { endsEntrance: true },
+};
+
+// The facts of an op kind (an empty object for a kind with none).
+export function factsOf(kind) {
+  return FACTS[kind] ?? {};
+}
 const SKIP_VALUES = ['close', 'land', 'off'];
 
 const NAME = /^[A-Za-z0-9_]+$/;

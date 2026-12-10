@@ -1,4 +1,4 @@
-// The running game. Time moves only through tick(); input only through
+﻿// The running game. Time moves only through tick(); input only through
 // setInput(). Instructions act at the moment the reveal reaches them.
 //
 // The pace model (ADR 0005): live text is characters alternating with gaps.
@@ -16,6 +16,7 @@
 // methods of Game listed there.
 
 import { sceneGraph } from './graph.js';
+import { factsOf } from './instructions.js';
 import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK } from './parse.js';
@@ -46,7 +47,10 @@ export class Game {
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
   #prose = '';
+  #transcriptId = 0; // changes whenever the transcript starts over (clear, goTo), never when text is added
+  #linesOfProse = { prose: '', lines: [] }; // the lines of the prose, split once per change
   #input = '';
+  #distances = new Map(); // open prompt -> its distance from the input as it stands, filled as asked and dropped when the input changes
   #open = []; // open prompts (their ops), in opening order
   #opening = new Map(); // id of a prompt that just opened -> ms of ticks since
   #closing = new Map(); // id of a prompt that just closed -> { prompt, ms of ticks since }
@@ -89,7 +93,7 @@ export class Game {
 
   setInput(text) {
     if (this.#ended()) return;
-    this.#input = text;
+    this.#changeInput(text);
     const winner = this.#winner();
     if (winner) {
       // Typing moves the distance by one at a time, so only a paste can land
@@ -144,7 +148,8 @@ export class Game {
     this.#clearMarks();
     if (scene === undefined) for (const name of this.#flags.keys()) this.#flags.set(name, false);
     this.#prose = '';
-    this.#input = '';
+    this.#transcriptId++;
+    this.#changeInput('');
     this.#open = [];
     this.#handOver = null;
     this.#area.clear();
@@ -182,7 +187,8 @@ export class Game {
   view() {
     return {
       prose: this.#prose,
-      lines: linesOf(this.#prose),
+      transcriptId: this.#transcriptId,
+      lines: this.#lines(),
       input: this.#input,
       prompts: this.#open.map((p) => ({
         id: p.id,
@@ -253,6 +259,17 @@ export class Game {
         this.#stopped = true;
         continue;
       }
+      const fast = factsOf(op.kind).fastForward;
+      if (fast) {
+        // A gapFirst one spends the gap at this position first.
+        if (fast.gapFirst && this.#gapDue) {
+          if (!this.#spend(this.#gapAfter(this.#pc))) return;
+          this.#gapDue = false;
+        }
+        this.#pc++;
+        this.#commandFastForward(op);
+        continue;
+      }
       switch (op.kind) {
         case 'text':
           if (!this.#stepFrom()) return;
@@ -279,21 +296,6 @@ export class Game {
           break;
         case 'land': // only a fast-forward looks at these
           this.#pc++;
-          break;
-        case 'skip':
-        case 'snap':
-          this.#pc++;
-          this.#commandFastForward(op);
-          break;
-        case 'slip':
-        case 'slap':
-          // The gap at this position is spent first.
-          if (this.#gapDue) {
-            if (!this.#spend(this.#gapAfter(this.#pc))) return;
-            this.#gapDue = false;
-          }
-          this.#pc++;
-          this.#commandFastForward(op);
           break;
         case 'jump':
           if (this.#holds(op.condition)) {
@@ -371,6 +373,7 @@ export class Game {
         return true;
       case 'clear':
         this.#prose = '';
+        this.#transcriptId++;
         return true;
       case 'set':
       case 'unset':
@@ -447,7 +450,7 @@ export class Game {
     this.#endHandOver();
     const opened = [];
     this.#skipOnMatch(prompt, opened);
-    if (prompt.clear !== false) this.#input = '';
+    if (prompt.clear !== false) this.#changeInput('');
     const others = prompt.closeothers !== false;
     this.#closePrompts((p) => p === prompt || others);
     this.#rememberDistances();
@@ -496,7 +499,7 @@ export class Game {
   // in the normal reveal, so one that the kept input matches ends it there,
   // as the commit has moved the reveal on.
   #commandFastForward(op) {
-    if (op.kind === 'snap' || op.kind === 'slap') {
+    if (factsOf(op.kind).fastForward.spendsWaits) {
       this.#snapping = op.id;
       return;
     }
@@ -582,6 +585,16 @@ export class Game {
       if (step) this.#endHandOverIfLeft();
       const op = ops[this.#pc];
       if (isStop(op)) return;
+      const fast = factsOf(op.kind).fastForward;
+      if (fast) {
+        // A fast-forward passes the instruction; a step ends at it.
+        if (!step) continue;
+        if (this.#gapDue && fast.gapFirst && this.#gapAfter(this.#pc) > 0) return;
+        this.#gapDue = false;
+        this.#pc++;
+        this.#commandFastForward(op);
+        return;
+      }
       switch (op.kind) {
         case 'text': {
           const { start, end: textEnd } = texts.get(this.#pc);
@@ -640,20 +653,6 @@ export class Game {
           if (this.#holds(op.condition) && this.#calls.length > 0) {
             this.#pc = this.#calls.pop().index - 1;
             this.#scene = this.#sceneAt(this.#pc + 1);
-          }
-          break;
-        case 'skip':
-        case 'slip':
-        case 'snap':
-        case 'slap':
-          if (step) {
-            const here = op.kind === 'slip' || op.kind === 'slap' ? this.#gapAfter(this.#pc) : 0;
-            if (this.#gapDue && here > 0) return;
-            this.#gapDue = false;
-            this.#pc++;
-            const fast = op.kind === 'snap' || op.kind === 'slap' ? 'snap' : 'skip';
-            this.#commandFastForward({ kind: fast, id: op.id });
-            return;
           }
           break;
         case 'land':
@@ -735,9 +734,30 @@ export class Game {
     this.#previousDistance = new Map(this.#open.map((p) => [p, this.#distance(p)]));
   }
 
-  // Edit distance from the input to this prompt's text, both normalised.
+  // The only place the input changes, so the distances worked out for the old
+  // input are dropped here.
+  #changeInput(text) {
+    this.#input = text;
+    this.#distances.clear();
+  }
+
+  // Edit distance from the input to this prompt's text, both normalised, worked
+  // out once per input.
   #distance(prompt) {
-    return promptDistance(this.#input, prompt.text);
+    let distance = this.#distances.get(prompt);
+    if (distance === undefined) {
+      distance = promptDistance(this.#input, prompt.text);
+      this.#distances.set(prompt, distance);
+    }
+    return distance;
+  }
+
+  // The prose split into screen lines, split again only when it changed.
+  #lines() {
+    if (this.#linesOfProse.prose !== this.#prose) {
+      this.#linesOfProse = { prose: this.#prose, lines: linesOf(this.#prose) };
+    }
+    return [...this.#linesOfProse.lines];
   }
 
   // Whether the input is exactly this prompt's text, ignoring case and outer
