@@ -8,6 +8,8 @@ import { checkNeighbors } from './neighbors.js';
 import { reservations } from './reservation.js';
 import { findGapPoints } from './units.js';
 
+// program.scenes maps each scene name to its op index; program.labels does the
+// same for scenes and procs together (one namespace).
 // Returns { program, errors, warnings }. program.flow is the flow analysis
 // (see flow.js), or null when the script had other errors, because flow
 // through a broken script means little. program.endings holds the indices of
@@ -23,7 +25,8 @@ import { findGapPoints } from './units.js';
 export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
   const errors = [];
   const warnings = [];
-  const scenes = new Map();
+  const scenes = new Map(); // scene name -> op index
+  const labels = new Map(); // scene and proc names -> op index: one namespace
   const flags = new Set();
   const units = new Map(declared.map((unit) => [unit.suffix, unit]));
   resolveSettings(ops, units, errors);
@@ -34,19 +37,30 @@ export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
   }
 
   ops.forEach((op, index) => {
-    if (op.kind !== 'scene') return;
-    if (scenes.has(op.name)) {
-      errors.push({ line: op.line, message: `Duplicate scene name "${op.name}"` });
+    if (op.kind !== 'scene' && op.kind !== 'proc') return;
+    const other = labels.get(op.name);
+    if (other !== undefined) {
+      const message =
+        ops[other].kind === op.kind
+          ? `Duplicate ${op.kind} name "${op.name}"`
+          : `The name "${op.name}" is used by both a scene and a proc`;
+      errors.push({ line: op.line, message });
     } else {
-      scenes.set(op.name, index);
+      labels.set(op.name, index);
+      if (op.kind === 'scene') scenes.set(op.name, index);
     }
   });
 
   for (const op of ops) {
     for (const target of destinations(op)) {
-      if (!scenes.has(target)) {
+      if (!labels.has(target)) {
         errors.push({ line: op.line, message: `Unknown destination "${target}"` });
       }
+    }
+    if (op.kind === 'call' && labels.has(op.target) && ops[labels.get(op.target)].kind !== 'proc') {
+      errors.push({ line: op.line, message: `call ${op.target}, but "${op.target}" is a scene: call takes a proc` });
+    } else if (op.kind === 'call' && !labels.has(op.target)) {
+      errors.push({ line: op.line, message: `Unknown proc "${op.target}"` });
     }
   }
 
@@ -71,30 +85,30 @@ export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
     }
   }
 
-  checkChains(ops, scenes, promptIds, errors);
+  checkChains(ops, labels, promptIds, errors);
 
   checkFlags(ops, warnings);
 
   let flow = null;
   if (checkFlow && errors.length === 0) {
-    const analysis = analyseFlow(ops, scenes);
+    const analysis = analyseFlow(ops, labels);
     errors.push(...analysis.errors);
     warnings.push(...analysis.warnings);
     flow = analysis.flow;
-    const neighbors = checkNeighbors(ops, scenes, flow);
+    const neighbors = checkNeighbors(ops, labels, flow);
     errors.push(...neighbors.errors);
     warnings.push(...neighbors.warnings);
   }
 
   let openingPace = defaultRegister(units);
-  if (checkFlow && errors.length === 0) openingPace = openingPaceOf(ops, scenes, units);
+  if (checkFlow && errors.length === 0) openingPace = openingPaceOf(ops, labels, units);
 
   const endings = flow ? flow.endings : new Set();
   const reserved = reservations(ops);
   const stream = textStream(ops);
   const { points, hits } = findGapPoints(stream.chars, declared);
   warnUnits(ops, declared, hits, warnings);
-  const program = { ops, scenes, flags: [...flags], flow, endings, reserved, openingPace, stream };
+  const program = { ops, scenes, labels, flags: [...flags], flow, endings, reserved, openingPace, stream };
   program.units = defaultRegister(units);
   program.gapPoints = points;
   return { program, errors, warnings };
@@ -145,10 +159,10 @@ function destinations(op) {
   return [];
 }
 
-// The ops of a scene's entrance: those after its `scene` op, in op order, up
-// to (not including) the first text, wait, stop, skip, slip, snap, slap, jump or scene. A plain
+// The ops of a scene's or proc's entrance: those after its label op, in op order, up
+// to (not including) the first text, wait, stop, skip, slip, snap, slap, jump, call, return or label. A plain
 // scan of the ops, not the flow analysis.
-const ENTRANCE_END = new Set(['text', 'wait', 'stop', 'skip', 'slip', 'snap', 'slap', 'jump', 'scene']);
+const ENTRANCE_END = new Set(['text', 'wait', 'stop', 'skip', 'slip', 'snap', 'slap', 'jump', 'scene', 'proc', 'call', 'return']);
 
 // Whether an op ends an entrance. The settings take no time, so none does.
 function endsEntrance(op) {
@@ -158,9 +172,9 @@ function endsEntrance(op) {
 // The fast-forward instructions: each runs to the land with its id.
 const FAST_FORWARDS = new Set(['skip', 'slip', 'snap', 'slap']);
 
-export function entrance(ops, scenes, name) {
+export function entrance(ops, labels, name) {
   const found = [];
-  for (let i = scenes.get(name) + 1; i < ops.length && !endsEntrance(ops[i]); i++) {
+  for (let i = labels.get(name) + 1; i < ops.length && !endsEntrance(ops[i]); i++) {
     found.push(ops[i]);
   }
   return found;
@@ -168,15 +182,15 @@ export function entrance(ops, scenes, name) {
 
 // `chain=<id>` must name a prompt id that exists, and that opens in the
 // entrance of the prompt's destination or of its fallback.
-function checkChains(ops, scenes, promptIds, errors) {
+function checkChains(ops, labels, promptIds, errors) {
   for (const op of ops) {
     if (op.kind !== 'prompt' || op.chain === undefined) continue;
     if (!promptIds.has(op.chain)) {
       errors.push({ line: op.line, message: `chain=${op.chain}, but no prompt has the id "${op.chain}"` });
       continue;
     }
-    const targets = destinations(op).filter((name) => scenes.has(name));
-    const opens = targets.some((name) => entrance(ops, scenes, name).some((o) => o.kind === 'prompt' && o.id === op.chain));
+    const targets = destinations(op).filter((name) => labels.has(name));
+    const opens = targets.some((name) => entrance(ops, labels, name).some((o) => o.kind === 'prompt' && o.id === op.chain));
     if (!opens) {
       errors.push({
         line: op.line,
@@ -232,10 +246,11 @@ function warnUnits(ops, declared, hits, warnings) {
 // visited: a jump loop). Returns the register of the declared units after the
 // settings met on the way, starting from their defaults. A stop counts because
 // a match there could reveal its destination.
-function openingPaceOf(ops, scenes, units) {
+function openingPaceOf(ops, labels, units) {
   const flags = new Set();
   const visited = new Set();
   const register = defaultRegister(units);
+  const calls = []; // return points of the pending calls
   for (let i = 0; ; ) {
     const op = ops[i];
     if (!op || visited.has(i)) return register;
@@ -263,7 +278,25 @@ function openingPaceOf(ops, scenes, units) {
       case 'jump': {
         const on = !op.condition || flags.has(op.condition.flag) !== op.condition.negated;
         if (on) {
-          i = scenes.get(op.target);
+          i = labels.get(op.target);
+          if (ops[i].kind === 'scene') calls.length = 0;
+          continue;
+        }
+        break;
+      }
+      case 'call': {
+        const on = !op.condition || flags.has(op.condition.flag) !== op.condition.negated;
+        if (on) {
+          calls.push(i + 1);
+          i = labels.get(op.target);
+          continue;
+        }
+        break;
+      }
+      case 'return': {
+        const on = !op.condition || flags.has(op.condition.flag) !== op.condition.negated;
+        if (on && calls.length > 0) {
+          i = calls.pop();
           continue;
         }
         break;

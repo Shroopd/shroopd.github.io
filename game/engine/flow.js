@@ -44,30 +44,33 @@ import { firstVisibleLine } from './parse.js';
 // that source. `flow.reached(index)` says whether any source reaches it.
 // `flow.endings` is the Set of indices of the stops that are endings: reached
 // with no prompt open on every route.
-export function analyseFlow(ops, scenes) {
+export function analyseFlow(ops, labels) {
   const atPoint = Array.from({ length: ops.length + 1 }, () => []);
   const seen = new Set();
   const queue = [];
-  const perStart = new Map(); // start index -> how many separate sources
-  const widened = new Map(); // start index -> the one joined source past the cap
-  const addSource = (at, state) => {
-    const key = `${at}|${keyOf(state)}`;
+  const perStart = new Map(); // start index and calling context -> how many separate sources
+  const widened = new Map(); // start index and calling context -> the one joined source past the cap
+  const problems = new Map(); // `line|message` -> { line, message }: each reported once
+  const report = (line, message) => problems.set(`${line}|${message}`, { line, message });
+  const addSource = (start, context, state) => {
+    const where = pointKey(start, context);
+    const key = `${where}|${keyOf(state)}`;
     if (seen.has(key)) return;
     seen.add(key);
-    const count = perStart.get(at) ?? 0;
+    const count = perStart.get(where) ?? 0;
     if (count < MAX_SOURCES_PER_START) {
-      perStart.set(at, count + 1);
-      queue.push([at, state]);
+      perStart.set(where, count + 1);
+      queue.push([start, context, state]);
       return;
     }
     // Past the cap, further sources at this start are joined into one, so
     // the number of sources stays bounded however many sets of prompts
     // closeothers=false can carry around.
-    const old = widened.get(at);
+    const old = widened.get(where);
     const joined = old ? join(old, state) : state;
     if (old && sameState(old, joined)) return;
-    widened.set(at, joined);
-    queue.push([at, joined]);
+    widened.set(where, joined);
+    queue.push([start, context, joined]);
   };
 
   // Starts with nothing open that play (not only scene select) can reach.
@@ -75,28 +78,53 @@ export function analyseFlow(ops, scenes) {
   for (const op of ops) {
     if (op.kind !== 'prompt' || op.closeothers === false) continue;
     for (const target of [op.destination, op.fallback]) {
-      if (target !== undefined) startsInPlay.add(scenes.get(target));
+      if (target !== undefined) startsInPlay.add(labels.get(target));
     }
   }
 
-  addSource(0, NOTHING_OPEN);
+  addSource(0, NO_CONTEXT, NOTHING_OPEN);
   ops.forEach((op, i) => {
-    if (op.kind === 'scene') addSource(i, NOTHING_OPEN);
+    if (op.kind === 'scene') addSource(i, NO_CONTEXT, NOTHING_OPEN);
   });
 
   while (queue.length > 0) {
-    const [start, init] = queue.shift();
+    const [start, startContext, init] = queue.shift();
     const fresh = init.open.size === 0 ? start : null; // a start with nothing open
-    for (const [i, state] of follow(ops, scenes, start, init)) {
+    for (const [i, context, state] of follow(ops, labels, start, startContext, init, report)) {
       atPoint[i].push({ ...state, fresh });
+      // Only a point where the reveal lingers (text, a wait, a stop) lets a
+      // prompt match, so only there is a proc destination with no call pending
+      // an error.
+      const lingers = i < ops.length && LINGERS.has(ops[i].kind);
       for (const p of state.open) {
         const prompt = ops[p];
-        if (prompt.closeothers !== false) continue; // its destination starts with nothing open
-        const kept = keptAfterCommit(ops, scenes, i, state, prompt);
-        for (const target of [prompt.destination, prompt.fallback]) {
-          if (target === undefined) continue;
-          if (kept.open.size === 0) startsInPlay.add(scenes.get(target));
-          addSource(scenes.get(target), kept);
+        const targets = [prompt.destination, prompt.fallback].filter((t) => t !== undefined);
+        const toProc = targets.some((t) => ops[labels.get(t)].kind === 'proc');
+        if (prompt.closeothers === false || toProc) {
+          // A match goes on from its destination with the calls pending as the
+          // fast-forward the match runs leaves them. A scene drops them.
+          const ends = prompt.skip !== 'off' ? skipFrom(ops, labels, i, context, state, prompt) : [{ state, context }];
+          for (const target of targets) {
+            const at = labels.get(target);
+            if (ops[at].kind === 'scene') {
+              if (prompt.closeothers !== false) continue; // its destination starts with nothing open
+              const kept = closeId(ops, ends.map((e) => e.state).reduce(join), prompt.id);
+              if (kept.open.size === 0) startsInPlay.add(at);
+              addSource(at, NO_CONTEXT, kept);
+              continue;
+            }
+            for (const end of ends) {
+              if (end.context.length === 0) {
+                if (lingers) {
+                  report(prompt.line, `Prompt "${prompt.id}" can go to proc "${target}" with no call pending: a proc is reached only inside a call`);
+                }
+                continue;
+              }
+              const kept = prompt.closeothers !== false ? NOTHING_OPEN : closeId(ops, end.state, prompt.id);
+              if (kept.open.size === 0) startsInPlay.add(at);
+              addSource(at, end.context, kept);
+            }
+          }
         }
       }
     }
@@ -104,6 +132,7 @@ export function analyseFlow(ops, scenes) {
 
   const errors = [];
   const warnings = [];
+  errors.push(...problems.values());
 
   if (atPoint[ops.length].length > 0) {
     errors.push({
@@ -151,67 +180,108 @@ export function analyseFlow(ops, scenes) {
   return { errors, warnings, flow };
 }
 
+// The points where the reveal lingers, so input can match.
+const LINGERS = new Set(['text', 'wait', 'stop', 'slip', 'slap']);
+
 // Most separate sources kept per start point before the rest are joined.
 const MAX_SOURCES_PER_START = 8;
 
 // A state of the analysis. open and certain hold indices of prompt ops.
 const NOTHING_OPEN = { open: new Set(), certain: new Set(), mayBeEmpty: true };
 
-// Follows the flow from one source to a fixed point. Returns a Map from op
-// index to the state just before that op.
-function follow(ops, scenes, start, init) {
+// Follows the flow from one source to a fixed point. Returns a list of
+// [op index, calling context, state just before that op].
+function follow(ops, labels, start, startContext, init, report) {
   // One state per point and calling context, joined only within the same
-  // context. Each entry is [index, state]; the context is always empty for now.
+  // context.
   const states = new Map();
-  const work = [[start, NO_CONTEXT, init]];
+  const work = [[start, startContext, init]];
   while (work.length > 0) {
     const [i, context, incoming] = work.pop();
     const key = pointKey(i, context);
     const old = states.get(key);
-    const state = old ? join(old, incoming) : incoming;
-    if (old && sameState(old, state)) continue;
-    states.set(key, state);
-    for (const next of successors(ops, scenes, i, context, state)) work.push(next);
+    const state = old ? join(old[2], incoming) : incoming;
+    if (old && sameState(old[2], state)) continue;
+    states.set(key, [i, context, state]);
+    for (const next of successors(ops, labels, i, context, state, report)) work.push(next);
   }
-  return [...states].map(([key, state]) => [pointOf(key), state]);
+  return [...states.values()];
 }
 
-// The calling context: the stack of pending return points. Empty until calls
-// exist.
+// The calling context: the stack of pending return points, as op indices,
+// the latest last. A jump or match to a scene drops it.
 const NO_CONTEXT = [];
 
 function pointKey(i, context) {
-  return context.length === 0 ? i : `${i}|${context.join(',')}`;
+  return context.length === 0 ? `${i}` : `${i}|${context.join(',')}`;
 }
 
-function pointOf(key) {
-  return typeof key === 'number' ? key : Number(key.slice(0, key.indexOf('|')));
+// Whether a call at `op` would nest a call to a proc that is already pending.
+function callsCycle(ops, context, op) {
+  return context.some((back) => ops[back - 1].target === op.target);
 }
 
 // Where the reveal can go next from op i with the calling context `context`,
-// as [index, context] pairs: the one shared step for the flow analysis, the
-// skip walk and the neighbor checks. A stop goes nowhere on its own; a
-// conditional jump lists its target, then the op after it.
-export function nextOps(ops, scenes, i, context) {
+// as [index, context, falls] triples: the one shared step for the flow
+// analysis, the skip walk and the neighbor checks. `falls` is true for the
+// step to the next op when the op does not take its own jump, call or return.
+// A stop goes nowhere on its own; a conditional jump, call or return lists
+// what it does when taken, then the op after it. A return with no call pending
+// goes nowhere (the flow analysis reports it).
+export function nextOps(ops, labels, i, context) {
   if (i >= ops.length) return [];
   const op = ops[i];
+  const fall = [i + 1, context, true];
+  const maybe = (taken) => (op.condition ? [...taken, fall] : taken);
   switch (op.kind) {
     case 'stop':
       return [];
     case 'jump': {
-      const target = [scenes.get(op.target), context];
-      return op.condition ? [target, [i + 1, context]] : [target];
+      const at = labels.get(op.target);
+      return maybe([[at, ops[at].kind === 'proc' ? context : NO_CONTEXT, false]]);
     }
+    case 'call':
+      return maybe([[labels.get(op.target), [...context, i + 1], false]]);
+    case 'return':
+      return maybe(context.length === 0 ? [] : [[context.at(-1), context.slice(0, -1), false]]);
     default:
-      return [[i + 1, context]];
+      return [fall];
   }
 }
 
-// Where the reveal can go from op i, as [index, context, state] triples.
-function successors(ops, scenes, i, context, state) {
+// Where the reveal can go from op i, as [index, context, state] triples,
+// reporting the routes that are load errors (and not following them).
+function successors(ops, labels, i, context, state, report) {
   if (i >= ops.length) return [];
+  const op = ops[i];
+  if (op.kind === 'return' && context.length === 0) {
+    report(op.line, 'This return can be reached with no call pending: a return needs a call to go back to');
+  }
   const out = apply(ops, i, state);
-  return nextOps(ops, scenes, i, context).map(([at, ctx]) => [at, ctx, out]);
+  const found = [];
+  for (const [at, ctx, falls] of nextOps(ops, labels, i, context)) {
+    const label = ops[at];
+    // Flowing on (a fall-through, or a return to the op after its call) into a label.
+    const flows = falls || op.kind === 'return';
+    if (flows && label?.kind === 'proc') {
+      report(label.line, `The reveal can flow into proc "${label.name}" from the text above: a proc is reached only by a call (end the route above with stop, jump or return)`);
+      continue;
+    }
+    if (flows && label?.kind === 'scene' && ctx.length > 0) {
+      report(label.line, `The reveal inside a call can flow on past scene "${label.name}": leave a proc with return, jump or a prompt`);
+      continue;
+    }
+    if (op.kind === 'jump' && label.kind === 'proc' && ctx.length === 0) {
+      report(op.line, `This jump can reach proc "${label.name}" with no call pending: a proc is reached only inside a call`);
+      continue;
+    }
+    if (op.kind === 'call' && !falls && callsCycle(ops, context, op)) {
+      report(op.line, `This call to proc "${op.target}" can nest a call to the same proc: calls can't form a cycle`);
+      continue;
+    }
+    found.push([at, ctx, out]);
+  }
+  return found;
 }
 
 // The effect of op i on which prompts are open. Only prompt and close
@@ -240,33 +310,54 @@ function closeId(ops, state, id) {
   return { open, certain, mayBeEmpty: state.mayBeEmpty || certain.size === 0 };
 }
 
-// The prompts still open when a prompt with closeothers=false commits at
-// point i: its skip (if any) runs first, then it closes.
-function keptAfterCommit(ops, scenes, i, state, prompt) {
-  const snapped = prompt.skip !== 'off' ? skipFrom(ops, scenes, i, state, prompt) : state;
-  return closeId(ops, snapped, prompt.id);
-}
-
-// The open prompts after a snap from point i: the snap reveals forward,
-// opening and closing prompts, until the prompt's own close (or a close all)
-// or land, or a stop or a jump that is taken.
-function skipFrom(ops, scenes, i, state, prompt) {
-  const ends = [];
-  while (i < ops.length) {
+// The open prompts after a snap from point i with calling context `context`:
+// the snap reveals forward, opening and closing prompts, and following calls
+// and returns, until the prompt's own close (or a close all) or land, or a
+// stop or a jump that is taken. Returns the ways it can end, each
+// { state, context }, with the calling context where it ends.
+function skipFrom(ops, labels, start, context, state, prompt) {
+  const seen = new Map(); // point -> the joined state there
+  const ends = new Map(); // calling context -> { state, context }
+  const end = (st, ctx) => {
+    const key = ctx.join(',');
+    const old = ends.get(key);
+    ends.set(key, { state: old ? join(old.state, st) : st, context: ctx });
+  };
+  const work = [[start, context, state]];
+  while (work.length > 0) {
+    const [i, ctx, incoming] = work.pop();
+    const key = pointKey(i, ctx);
+    const old = seen.get(key);
+    const st = old ? join(old, incoming) : incoming;
+    if (old && sameState(old, st)) continue;
+    seen.set(key, st);
     const op = ops[i];
-    if (op.kind === 'stop') break;
-    if (op.kind === 'close' && prompt.skip === 'close' && (op.all || op.id === prompt.id)) break;
-    if (op.kind === 'land' && prompt.skip === 'land' && op.id === prompt.id) break;
-    if (op.kind === 'jump') {
-      if (!op.condition) break;
-      ends.push(state);
-    } else {
-      state = apply(ops, i, state);
+    if (
+      !op ||
+      op.kind === 'stop' ||
+      (op.kind === 'close' && prompt.skip === 'close' && (op.all || op.id === prompt.id)) ||
+      (op.kind === 'land' && prompt.skip === 'land' && op.id === prompt.id)
+    ) {
+      end(st, ctx);
+      continue;
     }
-    i = nextOps(ops, scenes, i, NO_CONTEXT).at(-1)[0];
+    if (op.kind === 'jump') {
+      end(st, ctx);
+      if (op.condition) work.push([i + 1, ctx, st]);
+      continue;
+    }
+    if (op.kind === 'return' && ctx.length === 0) {
+      end(st, ctx);
+      if (op.condition) work.push([i + 1, ctx, st]);
+      continue;
+    }
+    const out = apply(ops, i, st);
+    for (const [at, next, falls] of nextOps(ops, labels, i, ctx)) {
+      if (op.kind === 'call' && !falls && callsCycle(ops, ctx, op)) continue;
+      work.push([at, next, out]);
+    }
   }
-  ends.push(state);
-  return ends.reduce(join);
+  return [...ends.values()];
 }
 
 function join(a, b) {

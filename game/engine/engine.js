@@ -18,8 +18,9 @@
 //                        late doesn't. goTo() with no argument
 //                        starts at the top of the script, which may come before
 //                        any scene, with every flag false: this is Restart. Throws RangeError for an
-//                        unknown scene.
-//   game.scenes()      every scene in script order: [{ name, title }], title being
+//                        unknown scene or a proc name (procs are not scenes), and every
+//                        pending call is dropped.
+//   game.scenes()      every scene (no procs) in script order: [{ name, title }], title being
 //                        the name when the scene has none (for the debug panel)
 //   game.graph()       the script as a graph of scenes, for scene select, built
 //                        afresh on each call: { nodes, edges }. nodes: a start node
@@ -33,7 +34,7 @@
 //                        unconditional jump, since nothing after that is reached.
 //                        A scene node whose edges end at a stop that is an ending
 //                        (reached with no prompt open on every route) also has
-//                        ending: true.
+//                        ending: true. Procs are left out of the graph for now.
 //   game.tick(ms)       advance the game clock
 //   game.transcriptGrew(lines)  the page reports that the transcript grew by
 //                        `lines` screen lines as laid out, wrapping included (the

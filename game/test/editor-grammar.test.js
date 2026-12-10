@@ -30,7 +30,7 @@ test('the grammar lists exactly the engine\'s instruction names and all', () => 
 test('the grammar names the instructions that take a name', () => {
   const rule = json('syntaxes/adv.tmLanguage.json').repository['instruction-with-name'].match;
   const listed = /\(([a-z|]+)\)/.exec(rule)[1].split('|');
-  assert.deepEqual(listed.sort(), ['close', 'jump', 'land', 'prompt', 'scene', 'skip', 'slap', 'slip', 'snap']);
+  assert.deepEqual(listed.sort(), ['call', 'close', 'jump', 'land', 'proc', 'prompt', 'scene', 'skip', 'slap', 'slip', 'snap']);
   assert.ok(listed.every((name) => INSTRUCTION_NAMES.includes(name)));
   assert.deepEqual(new RegExp(rule).exec('land s1').slice(1), ['land', 's1']);
 });

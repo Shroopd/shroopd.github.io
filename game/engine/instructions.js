@@ -24,6 +24,29 @@ export const INSTRUCTIONS = {
     return op;
   },
 
+  // proc a / proc a title=[Title]: a label only a call (or a jump or match
+  // from inside a call) reaches.
+  proc(r) {
+    const op = { kind: 'proc', name: r.name('proc name') };
+    r.settings({ title: (value) => (op.title = textValue('title', value)) });
+    return op;
+  },
+
+  // call a / call a if=flag / call a if=!flag: runs proc a, then carries on
+  // after the call at its return.
+  call(r) {
+    const op = { kind: 'call', target: r.name('proc name') };
+    r.settings({ if: (value) => (op.condition = condition(value)) });
+    return op;
+  },
+
+  // return / return if=flag: goes back to just after the latest pending call.
+  return(r) {
+    const op = { kind: 'return' };
+    r.settings({ if: (value) => (op.condition = condition(value)) });
+    return op;
+  },
+
   // rate 20u: the gap at the start of each run of unit u.
   rate(r) {
     return { kind: 'rate', ...pace(r, 'rate') };

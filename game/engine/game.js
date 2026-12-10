@@ -58,6 +58,7 @@ export class Game {
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #scene = null;
+  #calls = []; // return points (op indices) of the pending calls, the latest last
   #waiting = false; // the reveal is at a stop
   #stopped = false; // the reveal ran off the end of the script, or ran away
   #runtimeWarnings = []; // { line, message }, kept until goTo
@@ -149,6 +150,7 @@ export class Game {
     this.#area.clear();
     this.#previousDistance = new Map();
     this.#scene = null;
+    this.#calls = [];
     this.#waiting = false;
     this.#stopped = false;
     this.#runtimeWarnings = [];
@@ -294,10 +296,18 @@ export class Game {
           break;
         case 'jump':
           if (this.#holds(op.condition)) {
-            this.#goToOp(this.#program.scenes.get(op.target));
+            this.#enter(op.target);
           } else {
             this.#pc++;
           }
+          break;
+        case 'call':
+          if (this.#holds(op.condition)) this.#callTo(op);
+          else this.#pc++;
+          break;
+        case 'return':
+          if (this.#holds(op.condition) && this.#calls.length > 0) this.#goToOp(this.#calls.pop());
+          else this.#pc++;
           break;
         default:
           if (!this.#applyInstant(op)) throw new Error(`Unhandled op kind "${op.kind}"`);
@@ -347,6 +357,7 @@ export class Game {
   #applyInstant(op) {
     switch (op.kind) {
       case 'scene':
+      case 'proc':
         this.#scene = op.name;
         return true;
       case 'close':
@@ -435,12 +446,13 @@ export class Game {
     this.#closePrompts((p) => p === prompt || others);
     this.#rememberDistances();
     this.#waiting = false;
-    const start = this.#program.scenes.get(destination);
+    const start = this.#program.labels.get(destination);
+    if (this.#program.ops[start].kind === 'scene') this.#calls = [];
     if (prompt.chain !== undefined) {
       // The matched prompt holds its place for the chained prompt, without a
       // closing mark, until the reveal leaves the destination's entrance.
       this.#closing.delete(prompt.id);
-      const end = start + 1 + entrance(this.#program.ops, this.#program.scenes, destination).length;
+      const end = start + 1 + entrance(this.#program.ops, this.#program.labels, destination).length;
       this.#handOver = { from: prompt.id, to: prompt.chain, start, end };
     }
     this.#goToOp(start);
@@ -606,6 +618,16 @@ export class Game {
         case 'jump':
           if (this.#holds(op.condition)) return;
           break;
+        case 'call':
+          // Neither a call nor a return ends a fast-forward or a step.
+          if (this.#holds(op.condition)) {
+            this.#calls.push(this.#pc + 1);
+            this.#pc = this.#program.labels.get(op.target) - 1;
+          }
+          break;
+        case 'return':
+          if (this.#holds(op.condition) && this.#calls.length > 0) this.#pc = this.#calls.pop() - 1;
+          break;
         case 'skip':
         case 'slip':
         case 'snap':
@@ -723,6 +745,20 @@ export class Game {
     if (!condition) return true;
     const on = this.#flags.get(condition.flag) === true;
     return condition.negated ? !on : on;
+  }
+
+  // A jump: the reveal goes to a scene (dropping every pending call) or to a
+  // proc label (keeping them).
+  #enter(name) {
+    const index = this.#program.labels.get(name);
+    if (this.#program.ops[index].kind === 'scene') this.#calls = [];
+    this.#goToOp(index);
+  }
+
+  // A call that is taken: remembers the op after it and goes to the proc.
+  #callTo(op) {
+    this.#calls.push(this.#pc + 1);
+    this.#goToOp(this.#program.labels.get(op.target));
   }
 
   // Moves the reveal to an op, dropping whatever was left of the current one.

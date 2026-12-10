@@ -32,6 +32,9 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | Instruction | Meaning |
 |---|---|
 | `scene a` / `scene a title=[Room A]` | A label that jumps and prompts can go to, and the debug panel lists. The reveal flows past it. Without a title, the debug panel shows the name. |
+| `proc a` / `proc a title=[Proc A]` | A label for a **procedure**, shared with scenes (one namespace). Only a `call` reaches it (see [Procedures](#procedures)). |
+| `call a` / `call a if=f` / `call a if=!f` | Go to proc `a`, remembering the position after the `call` (only when the condition holds; otherwise the reveal carries on). Takes no time. |
+| `return` / `return if=f` / `return if=!f` | Go back to just after the latest pending `call` (only when the condition holds). Takes no time. |
 | `ratedef u /re/flags` | Declares a **unit** with suffix `u` (lowercase letters; not `s` or `inf`) and a JavaScript regex (the engine adds `g`; `y` is an error). Optional defaults `rate=`, `mate=`, `late=` are speeds without a suffix, or `inf`; any left out start at `inf`. It works wherever it sits and leaves nothing in the reveal. See [The pace model](#the-pace-model). |
 | `rate 20u` / `mate 20u` / `late 20u` | Set one of unit `u`'s three gaps, per second (`infu` for no gap). `rate` is the gap at the start of each run of hits, `mate` at each meet inside a run, `late` at the end of each run. They take no time and act as the character before them appears. |
 | `wait 2s` | Replaces the gap it sits in with 2 s. Waits in one gap add up. Open prompts stay open during it. |
@@ -69,7 +72,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 
 ### Chains
 
-`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump` or `scene`. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `snapstop` and other prompts are inside the entrance. A named prompt with a condition still counts.
+`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump`, `call`, `return`, `scene` or `proc`. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `snapstop` and other prompts are inside the entrance. A named prompt with a condition still counts.
 
 ```
 scene room_a
@@ -148,6 +151,31 @@ ratedef c /./s mate=2
 | gap first | `slap s1` | `slip s1` |
 
 Loading fails, with the line, if `skip`, `slip`, `snap` or `slap` with an id has no `land` with it anywhere in the script, or if a `land` names nothing (no prompt, `skip`, `slip`, `snap` or `slap` has that id).
+
+## Procedures
+
+A **procedure** is a stretch of script written once and run from several places. `proc proc_a` marks it, `call proc_a` runs it, and `return` goes back to just after the latest pending `call`.
+
+```
+scene room_a
+[lorem ipsum]
+call proc_a
+[dolor sit amet]
+stop
+
+proc proc_a
+[consectetur]
+return
+```
+
+- A proc is reached only by a `call`. A proc label is not a scene: `goTo` and the scene list leave procs out, and `goTo` throws for a proc name.
+- Calls nest, and a `return` goes back to the latest pending one. `call` and `return` take no time and don't end a step: the gap is measured at the character the reveal arrives at, by its position in the script, as after a `jump`. Text after a `return` carries on on the same screen line. A fast-forward follows a `call` or `return` and keeps going.
+- A `call` or `return` whose condition fails does nothing.
+- Nothing is restored at `return`: the pace, flags, prompts and transcript stay as the proc left them. The caller's prompts stay open during the call, and prompts the proc opened stay open after it.
+- A `jump` or a match to a proc label keeps the pending calls, so a proc can branch with prompts and end each branch in `return`. A `jump` or a match to a scene drops them all. Restart and `goTo` start with none pending.
+- A `call` ends a scene's entrance.
+
+Load errors, each with the line: a `call` that names no proc (or names a scene); a cycle of calls, direct or indirect; the reveal able to flow into a proc label from the text above (a proc included); the reveal inside a call able to flow on past a `scene` label; a `jump`, prompt destination or `fallback` able to reach a proc label with no call pending; a `return` reachable with no call pending; a scene and a proc with the same name. A proc ending in `return` does not run off the end of the script.
 
 ## Load checks
 

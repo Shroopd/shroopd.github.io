@@ -1,0 +1,168 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from '../engine/engine.js';
+import { play } from './helpers.js';
+
+const UNITS = 'ratedef c /./s rate=1000000000 mate=1000000000\n';
+
+const errorsOf = (script) => load(UNITS + script).errors;
+const messages = (script) => errorsOf(script).map((e) => e.message);
+const hasError = (script, pattern) => messages(script).some((m) => pattern.test(m));
+
+// Plays to the end of the instant text and returns the prose.
+const prose = (script) => {
+  const game = play(UNITS + script);
+  game.tick(10);
+  return game.view().prose;
+};
+
+test('a call runs the proc and return carries on after the call, on the same line', () => {
+  const text = prose('scene room_a [A1] call proc_a [A2] stop proc proc_a [P1] return');
+  assert.equal(text, 'A1P1A2');
+});
+
+test('a false call condition does nothing and the reveal carries on', () => {
+  const text = prose('scene room_a [A1] call proc_a if=f [A2] stop proc proc_a [P1] return set f');
+  assert.equal(text, 'A1A2');
+  assert.equal(prose('scene room_a set f [A1] call proc_a if=!f [A2] stop proc proc_a [P1] return'), 'A1A2');
+});
+
+test('a false return condition does nothing', () => {
+  const text = prose('scene room_a call proc_a [A2] stop proc proc_a [P1] return if=f [P2] return set f');
+  assert.equal(text, 'P1P2A2');
+});
+
+test('flags set in a proc stay set after return', () => {
+  const game = play(UNITS + 'scene room_a call proc_a stop proc proc_a set f return');
+  assert.equal(game.view().flags.f, true);
+});
+
+test('calls nest and returns stack', () => {
+  const text = prose('scene room_a [A1] call proc_a [A2] stop proc proc_a [P1] call proc_b [P2] return proc proc_b [Q1] return');
+  assert.equal(text, 'A1P1Q1P2A2');
+});
+
+test('call and return take no time: the gap is measured where the reveal arrives', () => {
+  const game = play('ratedef c /./s rate=1000000000 mate=10\nscene room_a [A] call proc_a [B] stop proc proc_a [CD] return');
+  game.tick(100);
+  assert.equal(game.view().prose, 'AC');
+  game.tick(100);
+  assert.equal(game.view().prose, 'ACD');
+  game.tick(100);
+  assert.equal(game.view().prose, 'ACDB');
+});
+
+test('the caller prompts stay open during the call, and the proc prompts stay after return', () => {
+  const game = play(
+    UNITS +
+      'scene room_a prompt p1 [item_1] room_b call proc_a [A] stop proc proc_a prompt p2 [item_2] room_b return scene room_b [B] stop',
+  );
+  assert.deepEqual(game.view().prompts.map((p) => p.id), ['p1', 'p2']);
+});
+
+test('a jump to a proc keeps the pending calls; a match to a scene drops them', () => {
+  const game = play(
+    UNITS +
+      'scene room_a call proc_a [A] stop proc proc_a prompt p1 [item_1] room_b jump proc_b proc proc_b [Q] stop scene room_b [B] stop',
+  );
+  assert.equal(game.view().scene, 'proc_b');
+  game.setInput('item_1');
+  assert.equal(game.view().scene, 'room_b');
+  assert.equal(game.view().prose, 'QB');
+});
+
+test('a match to a proc label keeps the pending calls, so return goes back to the caller', () => {
+  const game = play(
+    UNITS + 'scene room_a call proc_a [A] stop proc proc_a prompt p1 [item_1] proc_b stop proc proc_b [Q] return',
+  );
+  game.setInput('item_1');
+  assert.equal(game.view().prose, 'QA');
+});
+
+test('goTo and restart start with no pending calls; goTo refuses a proc', () => {
+  const game = play(UNITS + 'scene room_a call proc_a stop proc proc_a prompt p1 [item_1] proc_b stop proc proc_b return');
+  assert.throws(() => game.goTo('proc_a'), RangeError);
+  assert.deepEqual(game.scenes().map((s) => s.name), ['room_a']);
+  game.goTo();
+  assert.equal(game.view().scene, 'proc_a');
+});
+
+test('the graph and the scene list do not break on procs', () => {
+  const game = play(UNITS + 'scene room_a call proc_a stop proc proc_a jump room_b scene room_b stop');
+  assert.deepEqual(game.graph().nodes.map((n) => n.scene), [null, 'room_a', 'room_b']);
+  assert.ok(game.graph().edges.every((e) => ['room_a', 'room_b', null].includes(e.from)));
+});
+
+test('a fast-forward carries on through call and return', () => {
+  const game = play(
+    'ratedef c /./s rate=1 mate=1 scene room_a prompt p1 [item_1] room_b skip=land [A] call proc_a [B] land p1 [Z] stop proc proc_a [P] return scene room_b [C] stop',
+  );
+  game.setInput('item_1');
+  assert.equal(game.view().prose, 'APB');
+});
+
+test('malformed proc, call and return are load errors with the line', () => {
+  assert.equal(errorsOf('scene room_a\ncall\nstop')[0].line, 3);
+  assert.equal(errorsOf('scene room_a stop\nproc\n')[0].line, 3);
+  assert.deepEqual(errorsOf('scene room_a call proc_a stop proc proc_a title=[T] return'), []);
+  assert.ok(errorsOf('scene room_a stop proc proc_a x return').length > 0);
+  assert.ok(errorsOf('scene room_a call proc_a stop proc proc_a return foo=1').length > 0);
+});
+
+test('proc, call and return are reserved names', () => {
+  assert.ok(hasError('scene call stop', /reserved/i));
+  assert.ok(hasError('scene room_a stop proc return return', /reserved/i));
+});
+
+test('scenes and procs share one namespace', () => {
+  assert.ok(hasError('scene room_a stop proc room_a return', /room_a/));
+  assert.ok(hasError('scene room_a call proc_a stop proc proc_a return proc proc_a return', /proc_a/));
+});
+
+test('call must name a proc', () => {
+  assert.ok(hasError('scene room_a call nowhere stop', /nowhere/));
+  assert.ok(hasError('scene room_a call room_a stop', /room_a/));
+});
+
+test('a cycle of calls is a load error, direct or indirect', () => {
+  assert.ok(hasError('scene room_a call proc_a stop proc proc_a call proc_a return', /cycle/i));
+  assert.ok(hasError('scene room_a call proc_a stop proc proc_a call proc_b return proc proc_b call proc_a return', /cycle/i));
+});
+
+test('the reveal flowing into a proc label is a load error', () => {
+  assert.ok(hasError('scene room_a [A] proc proc_a return', /flow/i));
+  assert.ok(hasError('scene room_a call proc_a stop proc proc_a call proc_b proc proc_b return', /flow/i));
+});
+
+test('the reveal inside a call flowing past a scene label is a load error', () => {
+  assert.ok(hasError('scene room_a call proc_a stop proc proc_a [P] scene room_b stop', /scene/i));
+});
+
+test('a jump, prompt or fallback reaching a proc label with no call pending is a load error', () => {
+  assert.ok(hasError('scene room_a jump proc_a proc proc_a return', /no call pending/i));
+  assert.ok(hasError('scene room_a prompt p1 [item_1] proc_a stop proc proc_a stop', /no call pending/i));
+  assert.ok(
+    hasError('scene room_a prompt p1 [item_1] room_b radius=1 fallback=proc_a stop scene room_b stop proc proc_a stop', /no call pending/i),
+  );
+});
+
+test('a return with no call pending is a load error', () => {
+  assert.ok(hasError('scene room_a return', /no call pending/i));
+  assert.ok(hasError('scene room_a call proc_a stop proc proc_a return scene room_b return', /no call pending/i));
+});
+
+test('a well-formed proc ending in return does not run off the end', () => {
+  assert.deepEqual(errorsOf('scene room_a call proc_a stop proc proc_a [P] return'), []);
+});
+
+test('a proc branching by prompts can end each branch in return', () => {
+  assert.deepEqual(
+    errorsOf('scene room_a call proc_a stop proc proc_a prompt p1 [item_1] proc_b stop proc proc_b return'),
+    [],
+  );
+});
+
+test('text in a proc no call reaches is reported unreachable', () => {
+  const result = load(UNITS + 'scene room_a stop proc proc_a [lorem] return');
+  assert.ok(result.warnings.some((w) => /unreachable/i.test(w.message)));
+});

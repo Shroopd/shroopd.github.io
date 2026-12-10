@@ -42,7 +42,7 @@ import { nextOps } from './flow.js';
 import { levenshtein, normalise, promptDistance } from './text.js';
 
 // Returns { errors, warnings }.
-export function checkNeighbors(ops, scenes, flow) {
+export function checkNeighbors(ops, labels, flow) {
   const errors = [];
   const warnings = [];
   const points = matchPoints(ops, flow);
@@ -55,7 +55,7 @@ export function checkNeighbors(ops, scenes, flow) {
     if (where.some((state) => !state.selectOnly)) where = where.filter((state) => !state.selectOnly);
     checkDominated(prompt, where, errors, warnings);
     checkTypedThrough(prompt, where, warnings);
-    if (prompt.clear === false) checkKeptInput(prompt, ops, scenes, warnings);
+    if (prompt.clear === false) checkKeptInput(prompt, ops, labels, warnings);
   }
 
   return { errors, warnings };
@@ -71,6 +71,7 @@ function matchPoints(ops, flow) {
   return points;
 }
 
+// Call and return take no time.
 function timePasses(op) {
   return op.kind === 'text' || op.kind === 'wait' || op.kind === 'stop';
 }
@@ -136,12 +137,12 @@ function checkTypedThrough(b, where, warnings) {
   }
 }
 
-function checkKeptInput(p, ops, scenes, warnings) {
+function checkKeptInput(p, ops, labels, warnings) {
   const reported = new Set();
   const targets = [[p.destination, p.radius]];
   if (p.fallback !== undefined) targets.push([p.fallback, 0]);
   for (const [target, slack] of targets) {
-    for (const q of openedBeforeWait(ops, scenes, scenes.get(target))) {
+    for (const q of openedBeforeWait(ops, labels, labels.get(target))) {
       if (reported.has(q) || promptDistance(p.text, q.text) > slack + q.radius) continue;
       reported.add(q);
       warnings.push({
@@ -153,18 +154,19 @@ function checkKeptInput(p, ops, scenes, warnings) {
 }
 
 // The prompt ops the reveal can reach from op `start` before a stop,
-// following fall-through (past a wait) and jumps (both ways for a conditional
-// one).
-function openedBeforeWait(ops, scenes, start) {
+// following fall-through (past a wait), jumps (both ways for a conditional
+// one) and calls into procs. A return goes back only to a call met on the way.
+function openedBeforeWait(ops, labels, start) {
   const seen = new Set();
   const opened = [];
-  const work = [start];
+  const work = [[start, []]];
   while (work.length > 0) {
-    const i = work.pop();
-    if (i >= ops.length || seen.has(i)) continue;
-    seen.add(i);
+    const [i, context] = work.pop();
+    const key = `${i}|${context.join(',')}`;
+    if (i >= ops.length || seen.has(key)) continue;
+    seen.add(key);
     if (ops[i].kind === 'prompt') opened.push(ops[i]);
-    for (const [next] of nextOps(ops, scenes, i, [])) work.push(next);
+    for (const [next, ctx] of nextOps(ops, labels, i, context)) work.push([next, ctx]);
   }
   return opened;
 }

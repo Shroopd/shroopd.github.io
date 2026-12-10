@@ -14,6 +14,7 @@
 // reveal flows on into the next scene, a `next` edge. A node whose route
 // reaches a stop that is an ending is marked `ending: true`.
 export function sceneGraph(ops, endings = new Set()) {
+  const procs = new Set(ops.filter((op) => op.kind === 'proc').map((op) => op.name));
   const nodes = [{ scene: null, title: null }];
   const edges = [];
   let from = null;
@@ -26,15 +27,24 @@ export function sceneGraph(ops, endings = new Set()) {
       flowing = true;
       return;
     }
+    if (op.kind === 'proc') {
+      // Procs are left out of the graph for now: their ops, and any edge to
+      // one, are skipped.
+      flowing = false;
+      return;
+    }
     if (!flowing) return;
     switch (op.kind) {
       case 'jump':
-        edges.push({ from, to: op.target, kind: 'jump', condition: op.condition ?? null });
+        if (!procs.has(op.target)) edges.push({ from, to: op.target, kind: 'jump', condition: op.condition ?? null });
         if (!op.condition) flowing = false;
         break;
       case 'prompt':
-        edges.push({ from, to: op.destination, kind: 'prompt', text: op.text });
-        if (op.fallback) edges.push({ from, to: op.fallback, kind: 'fallback', text: op.text });
+        if (!procs.has(op.destination)) edges.push({ from, to: op.destination, kind: 'prompt', text: op.text });
+        if (op.fallback && !procs.has(op.fallback)) edges.push({ from, to: op.fallback, kind: 'fallback', text: op.text });
+        break;
+      case 'return':
+        if (!op.condition) flowing = false;
         break;
       case 'stop':
         if (endings.has(i)) nodes[nodes.length - 1].ending = true;
