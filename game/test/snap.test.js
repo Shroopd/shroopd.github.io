@@ -194,6 +194,17 @@ test('a prompt opened in the snapped stretch within the radius of the kept input
   ]);
 });
 
+test('a prompt that opens while the input is only spaces gets no runtime warning, even within its radius', () => {
+  const game = play(
+    'ratedef c /./s mate=1000000000 scene a [Lorem.] wait 1s prompt q [a] b radius=1 [Ipsum.] wait 10s ' +
+      'scene b [Dolor.] close all stop',
+  );
+  game.setInput('   ');
+  game.tick(2000);
+  assert.deepEqual(promptIds(game), ['q']);
+  assert.deepEqual(game.view().runtimeWarnings, []);
+});
+
 test('snapped prompts that keep opening each other on the kept input are stopped by the runaway guard', () => {
   const game = play(
     'ratedef c /./s mate=1000000000 scene a prompt p [aa] a clear=false closeothers=false skip=land [Lorem.] wait 1s ' +

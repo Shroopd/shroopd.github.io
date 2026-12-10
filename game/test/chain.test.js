@@ -289,3 +289,11 @@ test('a fallback proc label with no call pending is a load error', () => {
     [[2, /no call pending/i]],
   );
 });
+
+test('an empty text [] does not end an entrance, so a chain past it loads', () => {
+  assertLoads('scene a [item_1] prompt p1 [aa] b chain=p2\nscene b [] prompt p2 [bb] a\nstop');
+});
+
+test('a text of one space still ends an entrance', () => {
+  assertErrors('scene a [item_1] prompt p1 [aa] b chain=p2\nscene b [ ] prompt p2 [bb] a\nstop', [[1, /entrance/i]]);
+});

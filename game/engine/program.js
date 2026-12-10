@@ -4,7 +4,7 @@
 // Internal to the engine: tests never look at program output.
 
 import { analyseFlow } from './flow.js';
-import { callTargets, conditionHolds, destinations, factsOf, isProc } from './instructions.js';
+import { callTargets, conditionHolds, destinations, endsAt, factsOf, isProc } from './instructions.js';
 import { checkNeighbors } from './neighbors.js';
 import { reservations } from './reservation.js';
 import { findGapPoints } from './units.js';
@@ -161,7 +161,7 @@ function checkFlags(ops, warnings) {
 // scan of the ops, not the flow analysis.
 export function entrance(ops, labels, name) {
   const found = [];
-  for (let i = labels.get(name) + 1; i < ops.length && !factsOf(ops[i].kind).endsEntrance; i++) {
+  for (let i = labels.get(name) + 1; i < ops.length && !endsAt(ops[i], 'endsEntrance'); i++) {
     found.push(ops[i]);
   }
   return found;
@@ -229,22 +229,14 @@ function checkChains(ops, labels, promptIds, errors) {
   }
 }
 
-// Checks what each rate, mate and late op sets: a unit that is declared. For c,
-// l and t, the old built-in units, the error says how to migrate.
-const MIGRATION = {
-  c: 'the old c is now ratedef c /./s, with rate, mate and late all at that speed',
-  l: 'the old l is now a unit on \n (a line break), with rate and mate',
-  t: 'whole-text steps are gone',
-};
-
+// Checks what each rate, mate and late op sets: a unit that is declared.
 function resolveSettings(ops, units, errors) {
   for (const op of ops) {
     if (op.kind !== 'rate' && op.kind !== 'late' && op.kind !== 'mate') continue;
     if (units.has(op.unit)) continue;
-    const hint = Object.hasOwn(MIGRATION, op.unit) ? `: ${MIGRATION[op.unit]}` : ' (write ratedef first)';
     errors.push({
-      line: op.line,
-      message: `Bad pace for ${op.kind}: no unit with the suffix "${op.unit}" is declared${hint}`,
+      line: op.unitLine,
+      message: `Bad pace for ${op.kind}: no unit with the suffix "${op.unit}" is declared (write ratedef first)`,
     });
   }
 }
@@ -284,7 +276,7 @@ function openingPaceOf(ops, labels, units) {
     const op = ops[i];
     if (!op || visited.has(i)) return register;
     visited.add(i);
-    if (factsOf(op.kind).endsOpeningPace) return register;
+    if (endsAt(op, 'endsOpeningPace')) return register;
     switch (op.kind) {
       case 'rate':
       case 'late':

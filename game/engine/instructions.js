@@ -85,7 +85,6 @@ export const INSTRUCTIONS = {
   // wait 2s: replaces the gap it sits in. Waits in one gap add up.
   wait(r) {
     const time = r.time('wait');
-    if (time.unit !== 's') throw new ScriptError('wait takes seconds, like 2s', time.line);
     return { kind: 'wait', ms: time.value * 1000 };
   },
 
@@ -136,9 +135,6 @@ export const INSTRUCTIONS = {
         if (!SKIP_VALUES.includes(value)) throw bad('skip must be close, land or off');
         op.skip = value;
       },
-      snap: (value) => {
-        throw bad(`snap= is now skip=: write skip=${value === 'marker' ? 'land' : value}`);
-      },
     });
     if (op.fallback !== undefined && op.radius === 0) {
       throw new ScriptError('A fallback needs a radius of 1 or more');
@@ -156,11 +152,6 @@ export const INSTRUCTIONS = {
   // skip, slip, snap or slap instruction) stops.
   land(r) {
     return { kind: 'land', id: r.name('prompt, skip, slip, snap or slap id') };
-  },
-
-  // snapstop was renamed land.
-  snapstop() {
-    throw new ScriptError('snapstop is now land: write land x');
   },
 
   // skip id: show the live text up to land id at once, passing waits.
@@ -193,9 +184,8 @@ export const RESERVED = [...INSTRUCTION_NAMES, 'all'];
 // Facts about each op kind that other modules read, so none keeps its own
 // list of kind names. A kind with no entry has none of them. `text` is an op
 // kind but not an instruction, so it is here too.
-//   lingers: the reveal stays here, so input can match (flow analysis).
-//   timePasses: the neighbor checks treat input as matching here. Kept apart
-//     from `lingers`: they disagree at slip and slap (ticket 04 decides).
+//   lingers: the reveal stays here, so time passes and input can match (the
+//     flow analysis and the neighbor checks both read it).
 //   endsEntrance: ends a scene's or proc's entrance scan.
 //   endsOpeningPace: ends the walk for the opening pace.
 //   fastForward: the op runs a fast-forward to the land with its id.
@@ -203,9 +193,9 @@ export const RESERVED = [...INSTRUCTION_NAMES, 'all'];
 //     wait it meets instead of passing it.
 const FAST = (gapFirst, spendsWaits) => ({ gapFirst, spendsWaits });
 const FACTS = {
-  text: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
-  wait: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
-  stop: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
+  text: { lingers: true, endsEntrance: true, endsOpeningPace: true },
+  wait: { lingers: true, endsEntrance: true, endsOpeningPace: true },
+  stop: { lingers: true, endsEntrance: true, endsOpeningPace: true },
   skip: { endsEntrance: true, endsOpeningPace: true, fastForward: FAST(false, false) },
   slip: { lingers: true, endsEntrance: true, endsOpeningPace: true, fastForward: FAST(true, false) },
   snap: { endsEntrance: true, endsOpeningPace: true, fastForward: FAST(false, true) },
@@ -216,6 +206,13 @@ const FACTS = {
   call: { endsEntrance: true },
   return: { endsEntrance: true },
 };
+
+// Whether an op ends an entrance or the opening-pace walk. An empty text (no
+// characters) is no text at all, as in play, so it ends neither.
+export function endsAt(op, fact) {
+  if (op.kind === 'text' && op.text === '') return false;
+  return Boolean(factsOf(op.kind)[fact]);
+}
 
 // The facts of an op kind (an empty object for a kind with none).
 export function factsOf(kind) {
@@ -276,8 +273,8 @@ export function skipEndsAt(prompt, op) {
 // The pace operand as the op's fields: the ms of script time per gap (0 for
 // inf: no gap), and the unit suffix.
 function pace(r, what) {
-  const { value, unit, inf } = r.pace(what);
-  return { msPerGap: inf ? 0 : 1000 / value, unit, inf };
+  const { value, unit, inf, line } = r.pace(what);
+  return { msPerGap: inf ? 0 : 1000 / value, unit, inf, unitLine: line };
 }
 
 // A default speed in a ratedef: a number without a suffix, or inf. Returns
@@ -307,7 +304,7 @@ export function isLowercaseSuffix(word) {
 }
 
 // Whether a suffix is taken already: s is seconds, inf is no gap.
-export function isTakenSuffix(word) {
+function isTakenSuffix(word) {
   return word === 's' || word === 'inf';
 }
 

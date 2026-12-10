@@ -48,7 +48,7 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | `slip s1` | A late skip: spends the gap where it sits (the gap before the next character, measured there) first, then skips to `land s1`. |
 | `snap s1` | Like `skip s1`, but spends each `wait` it meets: the text before the wait shows at once, the wait runs on the clock (prompts can match during it), then the snap carries on to `land s1`. |
 | `slap s1` | A late snap: spends the gap where it sits first, then snaps to `land s1`. |
-| `land s1` | Where a fast-forward for `s1` stops: a prompt `s1` with `skip=land`, a `skip s1`, `slip s1`, `snap s1` or `slap s1`. One `land s1` serves all of them. It takes no time. (`snapstop` is gone: it is a load error that says to write `land`.) |
+| `land s1` | Where a fast-forward for `s1` stops: a prompt `s1` with `skip=land`, a `skip s1`, `slip s1`, `snap s1` or `slap s1`. One `land s1` serves all of them. It takes no time. |
 
 `close all stop` ends the game: see [Endings](#endings).
 
@@ -63,7 +63,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 | Setting | Default | Meaning |
 |---|---|---|
 | `if=flag` / `if=!flag` | (none) | Only open the prompt when the flag is true / false. |
-| `radius=2` | `0` | Match when the input is this many edits away or closer. |
+| `radius=2` | `0` | Match when the input is this many edits away or closer. Empty input (nothing, or only spaces) never matches, highlights or wins, even when the radius would cover it. |
 | `fallback=name` | (none) | Where an exact paste goes instead. Needs a radius of 1 or more. |
 | `chain=id` | (none) | Name the prompt that takes over this prompt's place when it matches (see [Chains](#chains)). |
 | `clear=false` | `true` | Keep the input after matching. |
@@ -72,7 +72,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 
 ### Chains
 
-`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump`, `call`, `return`, `scene` or `proc`. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `snapstop` and other prompts are inside the entrance. A named prompt with a condition still counts.
+`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump`, `call`, `return`, `scene` or `proc`. Here a text means a text with at least one character: an empty `[]` is skipped and does not end an entrance, while `[ ]` does. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `land` and other prompts are inside the entrance. A named prompt with a condition still counts.
 
 ```
 scene room_a
@@ -97,7 +97,7 @@ Live text is characters alternating with gaps. A unit's regex is searched once o
 - **Waits.** A `wait` replaces the whole gap where it sits, whatever the units say. A `wait` inside a step splits it: the text so far shows, the wait runs, and the rest shows with no extra gap. A `stop` or a taken `jump` ends a step early.
 - **Steps carry on through instructions** the way a snap does: texts shown, flags, `clear`, prompt opens and closes applied, settings changed, `skip` and `snap` run as usual, and `slip` and `slap` act as `skip` and `snap` (there is no gap inside a step).
 - The pace (every unit's three settings) stays in effect across scenes, jumps and matches. It starts from the `ratedef` defaults.
-- A fresh start (the top of the game or Restart) begins as if an empty character had just appeared, so a leading `rate` makes a gap before the first character. Restart starts from the defaults. The debug panel's go-to (which keeps the flags) starts the scene at the **opening pace**: the settings in effect where the start of the game, with every flag unset, first reveals anything (a text, `wait`, `skip`, `slip`, `snap`, `slap` or `stop`).
+- A fresh start (the top of the game or Restart) begins as if an empty character had just appeared, so a leading `rate` makes a gap before the first character. Restart starts from the defaults. The debug panel's go-to (which keeps the flags) starts the scene at the **opening pace**: the settings in effect where the start of the game, with every flag unset, first reveals anything (a text with at least one character, so not `[]`, `wait`, `skip`, `slip`, `snap`, `slap` or `stop`).
 - The speed multiplier scales every gap and wait.
 - The debug panel's timing line lists every unit in declaration order, like `c: rate inf · mate 30/s · late inf`.
 
