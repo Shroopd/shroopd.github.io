@@ -11,9 +11,7 @@ import { findGapPoints } from './units.js';
 
 // program.scenes maps each scene name to its op index; program.labels does the
 // same for scenes and procs together (one namespace).
-// Returns { program, errors, warnings }. program.flow is the flow analysis
-// (see flow.js), or null when the script had other errors, because flow
-// through a broken script means little. program.endings holds the indices of
+// Returns { program, errors, warnings }. program.endings holds the indices of
 // the stops that are endings (see flow.js), empty without a flow analysis.
 // program.openingPace is the register of the units' settings in effect where the
 // game first reveals anything (see openingPaceOf), the defaults when the script
@@ -110,7 +108,7 @@ export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
   const stream = textStream(ops);
   const { points, hits } = findGapPoints(stream.chars, declared);
   warnUnits(ops, declared, hits, warnings);
-  const program = { ops, scenes, labels, flags: [...flags], flow, endings, reserved, openingPace, stream };
+  const program = { ops, scenes, labels, flags: [...flags], endings, reserved, openingPace, stream };
   program.units = defaultRegister(units);
   program.gapPoints = points;
   return { program, errors, warnings };
@@ -202,7 +200,6 @@ function checkCallCycles(ops, labels, errors) {
     return false;
   };
   for (const { op, owner: from } of calls) {
-    if (!isProc(ops, labels, op.target)) continue;
     if (reaches(op.target, from)) {
       errors.push({ line: op.line, message: `This call to proc "${op.target}" is part of a cycle of calls: calls can't nest in a cycle` });
     }

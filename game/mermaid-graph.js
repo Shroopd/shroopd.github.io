@@ -38,24 +38,22 @@ export function mermaidGraph(graph, startLabel) {
         lines.push(`${from} -.->|"${escape(edge.text)}"| ${to}`);
         break;
       case 'call':
-        if (edge.condition) {
-          const { flag, negated } = edge.condition;
-          lines.push(`${from} -.->|"${escape(`if ${negated ? 'not ' : ''}${flag}`)}"| ${to}`);
-        } else {
-          lines.push(`${from} -.-> ${to}`);
-        }
-        break;
       case 'jump':
-        if (edge.condition) {
-          const { flag, negated } = edge.condition;
-          lines.push(`${from} ==>|"${escape(`if ${negated ? 'not ' : ''}${flag}`)}"| ${to}`);
-        } else {
-          lines.push(`${from} ==> ${to}`);
-        }
+        lines.push(`${from} ${CONDITIONAL_ARROW[edge.kind]}${conditionLabel(edge.condition)} ${to}`);
         break;
     }
   }
   return { text: lines.join('\n'), nodes };
+}
+
+// The arrow of the edge kinds that can carry a condition.
+const CONDITIONAL_ARROW = { call: '-.->', jump: '==>' };
+
+// The label for an edge's condition (a leading "|" label), or '' for none.
+function conditionLabel(condition) {
+  if (!condition) return '';
+  const { flag, negated } = condition;
+  return `|"${escape(`if ${negated ? 'not ' : ''}${flag}`)}"|`;
 }
 
 // Writes every character but letters, digits, underscores and spaces as a

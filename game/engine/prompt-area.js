@@ -33,6 +33,8 @@
 //
 // Internal to the engine: the view gives each listed prompt its place.
 
+import { codePointCount } from './text.js';
+
 const LINE_CHARS = 66;
 const GAP_CHARS = 3;
 const MAX_CELLS = 5;
@@ -85,14 +87,14 @@ export class PromptArea {
   // prompt fits the place it has. `reserved` is the length of the longest text
   // the prompt can lead to by chaining (its own at least): the room a fresh
   // place is given.
-  open(id, text, reserved = [...text].length) {
+  open(id, text, reserved = codePointCount(text)) {
     const order = this.#opened++;
     const held = this.#find(id);
     if (held) {
       Object.assign(held.prompt, { text, closing: false, order });
       return this.#fits(held);
     }
-    this.#place({ id, text, closing: false, order, reserved: Math.max(reserved, [...text].length) });
+    this.#place({ id, text, closing: false, order, reserved: Math.max(reserved, codePointCount(text)) });
     return true;
   }
 
@@ -162,8 +164,8 @@ export class PromptArea {
   // line, as a longer-than-line prompt takes an empty row).
   #fits({ row, prompt }) {
     const { held, cells } = this.#rows[row];
-    if (this.#mode === 'cell') return sizeClass([...prompt.text].length) >= cells;
-    return fitsAt(prompt.column, [...prompt.text].length, held.filter((p) => p !== prompt));
+    if (this.#mode === 'cell') return sizeClass(codePointCount(prompt.text)) >= cells;
+    return fitsAt(prompt.column, codePointCount(prompt.text), held.filter((p) => p !== prompt));
   }
 
   // Puts a prompt in the bottom row with room for it, or a new row on top.

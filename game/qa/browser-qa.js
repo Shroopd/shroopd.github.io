@@ -157,6 +157,11 @@ async function page(expression) {
   return r.result.value;
 }
 
+// Clicks the debug panel's scene button titled `title`.
+function clickSceneButton(title) {
+  return page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === ${JSON.stringify(title)}).click()`);
+}
+
 const results = [];
 async function check(name, fn) {
   try {
@@ -327,7 +332,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await reload();
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
-      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene H').click()`);
+      await clickSceneButton('Scene H');
       await until(async () => (await proseText()).includes('Lorem P.'), 'the call to run');
       await page(`document.querySelector('.debug-panel-scene-graph').click()`);
       await until(() => page(`document.querySelectorAll('.scene-select-graph svg g.node').length >= 3`), 'the graph to draw', 15000);
@@ -341,7 +346,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
       assert(await page(`document.querySelector('.debug-panel-pending-calls').hidden && document.querySelector('.debug-panel-pending-heading').hidden`), 'the pending calls list shows with no call pending');
-      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene H').click()`);
+      await clickSceneButton('Scene H');
       await until(async () => (await proseText()).includes('Lorem P.'), 'the call to run');
       await until(() => page(`!document.querySelector('.debug-panel-pending-calls').hidden`), 'the pending calls list to show');
       const items = await page(`[...document.querySelectorAll('.debug-panel-pending-calls li')].map((li) => li.textContent)`);
@@ -355,7 +360,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       const boxes = `document.querySelectorAll('.debug-panel-flags input[type=checkbox]')`;
       assert(await page(`${boxes}.length > 0`), 'the debug room has no flag checkbox');
       await page(`(() => { const b = ${boxes}[0]; b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene B').click()`);
+      await clickSceneButton('Scene B');
       assert(await page(`${boxes}[0].checked`), 'the flag was cleared by going to a scene');
     });
 
@@ -365,7 +370,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await page(`document.getElementById('debug-panel-toggle').click()`);
       const readout = () => page(`document.querySelector('.debug-panel-timing').textContent`);
       await until(async () => (await readout()) === 'c: rate inf · mate 1000000000/s · late inf; at a stop', `the stop readout (was "${await readout()}")`);
-      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene D').click()`);
+      await clickSceneButton('Scene D');
       await until(async () => /^c: rate 20\/s · mate 20\/s · late 20\/s; wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
       await page(`document.getElementById('debug-panel-toggle').click()`);
     });
@@ -374,7 +379,7 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await reload();
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
-      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene E').click()`);
+      await clickSceneButton('Scene E');
       await page(`document.getElementById('debug-panel-toggle').click()`);
       const find = (text) => `[...document.querySelectorAll('.prompt')].find((li) => li.textContent === '${text}')`;
       await until(() => page(`!!${find('item chain one')}`), 'the first link to open');
@@ -395,10 +400,10 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await reload();
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
-      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene G').click()`);
+      await clickSceneButton('Scene G');
       const panel = () => page(`document.getElementById('debug-panel').textContent`);
       await until(async () => /g1: radius 0, distance \d+, reserved 29/.test(await panel()), `g1 to show its reserved size (panel: "${await panel()}")`);
-      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene F').click()`);
+      await clickSceneButton('Scene F');
       await until(async () => /e2: radius 0/.test(await panel()), 'e2 to open');
       assert(!/e2: radius 0, distance \d+, reserved/.test(await panel()), `e2 shows a reserved size: "${await panel()}"`);
       await page(`document.getElementById('debug-panel-toggle').click()`);

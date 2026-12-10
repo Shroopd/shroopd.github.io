@@ -11,6 +11,8 @@
 //
 // Internal to the engine.
 
+import { codePointCount } from './text.js';
+
 // Returns a Map from each prompt op to its reserved length.
 export function reservations(ops) {
   const prompts = ops.filter((op) => op.kind === 'prompt');
@@ -49,7 +51,7 @@ export function reservations(ops) {
     // Every group this one leads to is already worked out.
     let longest = 0;
     for (const m of group) {
-      longest = Math.max(longest, [...m.text].length);
+      longest = Math.max(longest, codePointCount(m.text));
       for (const to of next(m)) if (reserved.has(to)) longest = Math.max(longest, reserved.get(to));
     }
     for (const m of group) reserved.set(m, longest);

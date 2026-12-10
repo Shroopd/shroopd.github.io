@@ -42,7 +42,7 @@ import { firstVisibleLine } from './parse.js';
 // source whose reveal can reach op `index` (index ops.length being the end of
 // the script), { open, certain, mayBeEmpty, selectOnly } with open and certain
 // as Sets of prompt ops, and selectOnly whether only scene select reaches
-// that source. `flow.reached(index)` says whether any source reaches it.
+// that source.
 // `flow.endings` is the Set of indices of the stops that are endings: reached
 // with no prompt open on every route.
 export function analyseFlow(ops, labels) {
@@ -168,7 +168,6 @@ export function analyseFlow(ops, labels) {
     // The calling contexts a match of prompt op `prompt` can arrive in at a
     // proc destination or fallback (the pending calls when its fast-forward ends).
     arrivals: (prompt) => [...(arrivals.get(ops.indexOf(prompt))?.values() ?? [])],
-    reached: (i) => atPoint[i].length > 0,
     states: (i) =>
       atPoint[i].map((s) => ({
         open: new Set([...s.open].map((p) => ops[p])),
@@ -209,8 +208,9 @@ function follow(ops, labels, start, startContext, init, report) {
 // the latest last. A jump or match to a scene drops it.
 const NO_CONTEXT = [];
 
-function pointKey(i, context) {
-  return context.length === 0 ? `${i}` : `${i}|${context.join(',')}`;
+// The key of a point in the flow: an op index with a calling context.
+export function pointKey(i, context) {
+  return `${i}|${context.join(',')}`;
 }
 
 // Whether a call at `op` would nest a call to a proc that is already pending.

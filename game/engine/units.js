@@ -1,6 +1,8 @@
 // Declared units (ADR 0008): where each unit's pattern hits the text stream,
 // and so where its gaps can fall. Internal to the engine.
 
+import { codePointWidth } from './text.js';
+
 // Finds each unit's hits over the stream's characters and records, for each
 // offset (the point just before the character at that offset), which units ask
 // for a gap there and on which side: 'rate' (a run starts), 'mate' (a hit
@@ -16,7 +18,7 @@ export function findGapPoints(chars, units) {
   const toPoint = [];
   let point = 0;
   for (let i = 0; i < text.length; point++) {
-    const width = text.codePointAt(i) > 0xffff ? 2 : 1;
+    const width = codePointWidth(text, i);
     for (let k = 0; k < width; k++) toPoint[i + k] = point;
     i += width;
   }
@@ -38,7 +40,7 @@ export function findGapPoints(chars, units) {
       count++;
       const start = toPoint[m.index];
       if (m[0] === '') {
-        re.lastIndex += text.codePointAt(re.lastIndex) > 0xffff ? 2 : 1; // step a whole code point
+        re.lastIndex += codePointWidth(text, re.lastIndex); // step a whole code point
         if (open !== null) add(open, suffix, 'late');
         open = null;
         add(start, suffix, 'rate');

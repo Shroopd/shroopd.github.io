@@ -38,7 +38,7 @@
 //
 // Internal to the engine: tests never look at its output.
 
-import { nextOps } from './flow.js';
+import { nextOps, pointKey } from './flow.js';
 import { destinations, factsOf, isProc } from './instructions.js';
 import { levenshtein, normalise, promptDistance } from './text.js';
 
@@ -163,7 +163,7 @@ function openedBeforeWait(ops, labels, start, startContext) {
   const work = [[start, startContext]];
   while (work.length > 0) {
     const [i, context] = work.pop();
-    const key = `${i}|${context.join(',')}`;
+    const key = pointKey(i, context);
     if (i >= ops.length || seen.has(key)) continue;
     seen.add(key);
     if (ops[i].kind === 'prompt') opened.push(ops[i]);

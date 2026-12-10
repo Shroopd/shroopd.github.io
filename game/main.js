@@ -1,4 +1,4 @@
-﻿// Browser layer: fetches the script, shows load errors or runs the game.
+// Browser layer: fetches the script, shows load errors or runs the game.
 // It only draws view(), forwards input events, drives the clock and reports
 // how many screen lines the transcript grew by; all game rules live in the
 // engine.
@@ -60,12 +60,24 @@ async function start() {
   run(game, warnings);
 }
 
+// Stops the keystrokes inside `el` from reaching the game input.
+function keepKeystrokes(el) {
+  for (const type of ['keydown', 'keyup', 'keypress']) {
+    el.addEventListener(type, (e) => e.stopPropagation());
+  }
+}
+
+// "Line N: message" for an error or warning, or the bare message with no line.
+function lineMessage({ line, message }) {
+  return line > 0 ? `Line ${line}: ${message}` : message;
+}
+
 function showErrors(errors) {
   const section = document.getElementById('errors');
   const list = section.querySelector('.error-list');
   for (const e of errors) {
     const item = document.createElement('li');
-    item.textContent = e.line > 0 ? `Line ${e.line}: ${e.message}` : e.message;
+    item.textContent = lineMessage(e);
     list.append(item);
   }
   section.hidden = false;
@@ -105,7 +117,7 @@ function run(game, loadWarnings) {
   const frame = (now) => {
     game.tick(Math.min(now - last, MAX_FRAME_MS));
     last = now;
-    drawDebugPanel(draw(game));
+    drawDebugPanel(game, draw(game));
     requestAnimationFrame(frame);
   };
   draw(game);
@@ -121,9 +133,7 @@ function setUpMenu(game) {
   const speedValue = menuEl.querySelector('.speed-value');
 
   menuEl.hidden = false;
-  for (const type of ['keydown', 'keyup', 'keypress']) {
-    menuEl.addEventListener(type, (e) => e.stopPropagation());
-  }
+  keepKeystrokes(menuEl);
 
   toggle.addEventListener('click', () => {
     panel.hidden = !panel.hidden;
@@ -150,9 +160,7 @@ function setUpMenu(game) {
 // closing returns focus to the input, and its keystrokes stay in it.
 function setUpSceneSelect(game) {
   const graphEl = sceneSelectEl.querySelector('.scene-select-graph');
-  for (const type of ['keydown', 'keyup', 'keypress']) {
-    sceneSelectEl.addEventListener(type, (e) => e.stopPropagation());
-  }
+  keepKeystrokes(sceneSelectEl);
   debugPanelEl.querySelector('.debug-panel-scene-graph').addEventListener('click', () => {
     sceneSelectEl.showModal();
     drawSceneGraph(game, graphEl);
@@ -213,15 +221,12 @@ async function drawSceneGraph(game, graphEl) {
 // menu's toggle turns it on, and its keystrokes stay in it.
 function setUpDebugPanel(game, loadWarnings) {
   const toggle = menuEl.querySelector('#debug-panel-toggle');
-  for (const type of ['keydown', 'keyup', 'keypress']) {
-    debugPanelEl.addEventListener(type, (e) => e.stopPropagation());
-  }
+  keepKeystrokes(debugPanelEl);
   toggle.addEventListener('change', () => {
     debugPanelEl.hidden = !toggle.checked;
-    if (toggle.checked) drawDebugPanel(game.view());
+    if (toggle.checked) drawDebugPanel(game, game.view());
     inputEl.focus();
   });
-  debugPanelGame = game;
   const search = debugPanelEl.querySelector('.debug-panel-scene-search');
   const sceneList = debugPanelEl.querySelector('.debug-panel-scenes');
   const drawScenes = () => {
@@ -252,11 +257,10 @@ function setUpDebugPanel(game, loadWarnings) {
     inputEl.focus();
   });
   debugPanelEl.querySelector('.debug-panel-load-warnings').replaceChildren(
-    ...listItems(loadWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
+    ...listItems(loadWarnings.map(lineMessage)),
   );
 }
 
-let debugPanelGame;
 let drawnDebugPanel = '';
 let drawnFlags = '';
 
@@ -268,7 +272,7 @@ function listItems(lines) {
   });
 }
 
-function drawDebugPanel(view) {
+function drawDebugPanel(game, view) {
   if (debugPanelEl.hidden) return;
   const lines = [
     ...view.prompts.map(
@@ -290,7 +294,7 @@ function drawDebugPanel(view) {
     pendingEl.hidden = calls.length === 0;
     pendingEl.replaceChildren(...(calls.length > 0 ? listItems(calls) : []));
     debugPanelEl.querySelector('.debug-panel-runtime-warnings').replaceChildren(
-      ...listItems(view.runtimeWarnings.map((w) => `Line ${w.line}: ${w.message}`)),
+      ...listItems(view.runtimeWarnings.map(lineMessage)),
     );
   }
   // Rebuilt only when a flag changes, so a click on a checkbox is never lost.
@@ -304,7 +308,7 @@ function drawDebugPanel(view) {
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.checked = value;
-        box.addEventListener('change', () => debugPanelGame.setFlag(name, box.checked));
+        box.addEventListener('change', () => game.setFlag(name, box.checked));
         label.append(box, ` ${name}`);
         li.append(label);
         return li;
@@ -359,7 +363,7 @@ function carryChainedElements(view) {
   const listed = new Set([...view.prompts, ...view.justClosed].map((p) => p.id));
   for (const p of view.prompts) {
     const from = p.chainedFrom;
-    if (!from || from === p.id || listed.has(from) || !promptEls.has(from)) continue;
+    if (!from || listed.has(from) || !promptEls.has(from)) continue;
     promptEls.get(p.id)?.remove();
     promptEls.set(p.id, promptEls.get(from));
     promptEls.delete(from);

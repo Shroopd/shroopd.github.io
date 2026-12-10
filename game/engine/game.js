@@ -52,8 +52,8 @@ export class Game {
   #input = '';
   #distances = new Map(); // open prompt -> its distance from the input as it stands, filled as asked and dropped when the input changes
   #open = []; // open prompts (their ops), in opening order
-  #opening = new Map(); // id of a prompt that just opened -> ms of ticks since
-  #closing = new Map(); // id of a prompt that just closed -> { prompt, ms of ticks since }
+  #opening = new Map(); // id of a prompt that just opened -> { age: ms of ticks since }
+  #closing = new Map(); // id of a prompt that just closed -> { prompt, age: ms of ticks since }
   #area = new PromptArea(); // the place each listed prompt (open or closing) holds
   #chained = new Map(); // id of a prompt just handed a place -> { from: the id it came from, ms of ticks since }
   #handOver = null; // a matched prompt's place held for its chain=: { from, to, start, end } (op indices of the entrance)
@@ -342,10 +342,10 @@ export class Game {
   // The gap where the op at `index` sits: the gap before the next character
   // in script order (0 when there is none).
   #gapAfter(index) {
-    const { chars, texts } = this.#program.stream;
+    const { texts } = this.#program.stream;
     for (let i = index + 1; i < this.#program.ops.length; i++) {
       const span = texts.get(i);
-      if (span) return span.start < chars.length ? this.#declaredGap(span.start) : 0;
+      if (span) return this.#declaredGap(span.start);
     }
     return 0;
   }
@@ -399,7 +399,7 @@ export class Game {
     } else {
       // No held place to take (or none passed on): open fresh.
       if (!this.#area.open(op.id, op.text, this.#program.reserved.get(op))) this.#warnNoFit(op);
-      this.#opening.set(op.id, 0);
+      this.#opening.set(op.id, { age: 0 });
     }
     this.#previousDistance.set(op, this.#distance(op));
     this.#closing.delete(op.id);
@@ -676,21 +676,9 @@ export class Game {
   // Counts tick time against the opening and closing marks, dropping those
   // that have lasted MARK_MS.
   #ageMarks(ms) {
-    for (const [id, age] of this.#opening) {
-      if (age + ms >= MARK_MS) this.#opening.delete(id);
-      else this.#opening.set(id, age + ms);
-    }
-    for (const [id, mark] of this.#chained) {
-      mark.age += ms;
-      if (mark.age >= MARK_MS) this.#chained.delete(id);
-    }
-    for (const [id, mark] of this.#closing) {
-      mark.age += ms;
-      if (mark.age >= MARK_MS) {
-        this.#closing.delete(id);
-        this.#area.free(id);
-      }
-    }
+    ageMarks(this.#opening, ms);
+    ageMarks(this.#chained, ms);
+    for (const id of ageMarks(this.#closing, ms)) this.#area.free(id);
   }
 
   #closePrompts(test) {
@@ -829,4 +817,15 @@ function perSecond(msPerGap) {
 
 function copyRegister(register) {
   return new Map([...register].map(([suffix, settings]) => [suffix, { ...settings }]));
+}
+
+// Ages each mark in `marks` (id -> { age, ... }) by ms, deleting those that
+// have lasted MARK_MS. Returns the ids it deleted.
+function ageMarks(marks, ms) {
+  const expired = [];
+  for (const [id, mark] of marks) {
+    mark.age += ms;
+    if (mark.age >= MARK_MS) (marks.delete(id), expired.push(id));
+  }
+  return expired;
 }

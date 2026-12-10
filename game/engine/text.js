@@ -3,6 +3,16 @@
 //
 // Internal to the engine: tests never import it.
 
+// How many UTF-16 units the code point at index `i` of `text` takes (1 or 2).
+export function codePointWidth(text, i) {
+  return text.codePointAt(i) > 0xffff ? 2 : 1;
+}
+
+// The length of `text` in code points.
+export function codePointCount(text) {
+  return [...text].length;
+}
+
 // The form in which input and prompt text are compared.
 export function normalise(text) {
   return text.trim().toLowerCase();
