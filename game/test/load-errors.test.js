@@ -114,8 +114,8 @@ ${word} ${pace} [AB] stop`);
     [1, /bad pace.*(rate|late) 20c/i],
     [2, /bad pace.*(rate|late) 20c/i],
     [3, /bad pace.*(rate|late) 20c/i],
-    [4, /needs a unit/i],
-    [5, /wait takes seconds/i],
+    [4, /needs a unit: s \(seconds\)/i],
+    [5, /bad time.*like 2s or 0\.05s/i],
     [6, /missing/i],
   ]);
 });
@@ -129,13 +129,11 @@ test('a bare pace number is an error that says to use a unit suffix', () => {
   }
 });
 
-test('a pace in seconds is an error that suggests the c value', () => {
+test('a pace in seconds is an undeclared-unit error like any other suffix', () => {
   for (const word of ['rate', 'late']) {
-    assertErrors([`${word} 0.5s`, `${word} 0.3s`, `${word} 4s`, `${word} 0.0001s`, 'stop'].join('\n'), [
-      [1, new RegExp(`seconds per gap is gone.*like ${word} 2c`, 'i')],
-      [2, new RegExp(`${word} 3\.33c`)],
-      [3, new RegExp(`${word} 0\.25c`)],
-      [4, new RegExp(`${word} 10000c`)],
+    assertErrors([`${word} 0.5s`, `${word} 4s`, 'stop'].join('\n'), [
+      [1, /no unit with the suffix "s"/],
+      [2, /no unit with the suffix "s"/],
     ]);
   }
 });
@@ -163,7 +161,7 @@ test('pace 0 with any unit is an error that points to stop', () => {
 test("a pace error is on the operand's line", () => {
   assertErrors('rate\n20\nlate\n0.5s\nstop', [
     [2, /like rate 20c/],
-    [4, /seconds per gap is gone/i],
+    [4, /no unit with the suffix "s"/],
   ]);
 });
 
@@ -303,14 +301,12 @@ test('a land with no prompt, skip or slip of its id is an error that says so', (
   assertErrors('scene a\nskip s1\nland s1\nland s2\nstop', [[4, /no prompt, skip, slip, snap or slap/i]]);
 });
 
-test('snap= on a prompt is an error that names the skip= value to write', () => {
-  assertErrors('scene a\nprompt p1 [item_1] a snap=marker stop', [[2, /skip=land/]]);
-  assertErrors('scene a\nprompt p1 [item_1] a snap=close stop', [[2, /skip=close/]]);
-  assertErrors('scene a\nprompt p1 [item_1] a snap=off stop', [[2, /skip=off/]]);
+test('snap= on a prompt is the general unknown-setting error with its line', () => {
+  assertErrors('scene a\nprompt p1 [item_1] a snap=land stop', [[2, /has no setting "snap"/]]);
 });
 
-test('snapstop is an error that says to write land', () => {
-  assertErrors('scene a\nsnapstop s1\nstop', [[2, /write land/]]);
+test('snapstop is the general unknown-instruction error with its line', () => {
+  assertErrors('scene a\nsnapstop\nstop', [[2, /Unknown instruction "snapstop"/]]);
 });
 
 test('snap and slap each take one name, need a land with it, and count as fast-forwards for land', () => {

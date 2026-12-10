@@ -89,7 +89,6 @@ export const INSTRUCTIONS = {
   // wait 2s: replaces the gap it sits in. Waits in one gap add up.
   wait(r) {
     const time = r.time('wait');
-    if (time.unit !== 's') throw new ScriptError('wait takes seconds, like 2s', time.line);
     return { kind: 'wait', ms: time.value * 1000 };
   },
 
@@ -140,9 +139,6 @@ export const INSTRUCTIONS = {
         if (!SKIP_VALUES.includes(value)) throw bad('skip must be close, land or off');
         op.skip = value;
       },
-      snap: (value) => {
-        throw bad(`snap= is now skip=: write skip=${value === 'marker' ? 'land' : value}`);
-      },
     });
     if (op.fallback !== undefined && op.radius === 0) {
       throw new ScriptError('A fallback needs a radius of 1 or more');
@@ -160,11 +156,6 @@ export const INSTRUCTIONS = {
   // skip, slip, snap or slap instruction) stops.
   land(r) {
     return { kind: 'land', id: r.name('prompt, skip, slip, snap or slap id') };
-  },
-
-  // snapstop was renamed land.
-  snapstop() {
-    throw new ScriptError('snapstop is now land: write land x');
   },
 
   // skip id: show the live text up to land id at once, passing waits.
@@ -245,8 +236,8 @@ export function isName(word) {
 // The pace operand as the op's fields: the ms of script time per gap (0 for
 // inf: no gap), and the unit suffix.
 function pace(r, what) {
-  const { value, unit, inf } = r.pace(what);
-  return { msPerGap: inf ? 0 : 1000 / value, unit, inf };
+  const { value, unit, inf, line } = r.pace(what);
+  return { msPerGap: inf ? 0 : 1000 / value, unit, inf, unitLine: line };
 }
 
 // A default speed in a ratedef: a number without a suffix, or inf. Returns
