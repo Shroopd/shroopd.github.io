@@ -240,7 +240,7 @@ function resolveSettings(ops, units, errors) {
     if (op.kind !== 'rate' && op.kind !== 'late' && op.kind !== 'mate') continue;
     if (units.has(op.unit)) continue;
     errors.push({
-      line: op.line,
+      line: op.unitLine,
       message: `Bad pace for ${op.kind}: no unit with the suffix "${op.unit}" is declared (write ratedef first)`,
     });
   }

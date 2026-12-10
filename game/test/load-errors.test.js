@@ -161,7 +161,7 @@ test('pace 0 with any unit is an error that points to stop', () => {
 test("a pace error is on the operand's line", () => {
   assertErrors('rate\n20\nlate\n0.5s\nstop', [
     [2, /like rate 20c/],
-    [3, /no unit with the suffix "s"/],
+    [4, /no unit with the suffix "s"/],
   ]);
 });
 

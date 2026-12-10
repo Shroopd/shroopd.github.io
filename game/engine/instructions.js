@@ -229,8 +229,8 @@ export function isName(word) {
 // The pace operand as the op's fields: the ms of script time per gap (0 for
 // inf: no gap), and the unit suffix.
 function pace(r, what) {
-  const { value, unit, inf } = r.pace(what);
-  return { msPerGap: inf ? 0 : 1000 / value, unit, inf };
+  const { value, unit, inf, line } = r.pace(what);
+  return { msPerGap: inf ? 0 : 1000 / value, unit, inf, unitLine: line };
 }
 
 // A default speed in a ratedef: a number without a suffix, or inf. Returns
