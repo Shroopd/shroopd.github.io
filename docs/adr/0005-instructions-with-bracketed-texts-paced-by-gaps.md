@@ -32,6 +32,7 @@ Totals ("this stretch takes 3 s") were dropped. They needed the engine to look a
 
 - Script files use the `.adv` extension. The repo carries its own VS Code highlighter, because no existing highlighter knows the language.
 - Line breaks inside a text are kept verbatim, and line breaks outside a text are layout only. The transcript is still a stream of lines with explicit breaks (ADR 0003), but `{n}` is gone. A break is now a real line break inside a text, or `\n`.
+- Styling text follows the same rule: an instruction between texts switches it, rather than markup inside them (ADR 0009).
 - Text with no pace set is no longer a load error, because there is always a pace. A scene that relies on the pace it inherits runs at instant pace when started from scene select.
 
 ## Amendment, 2026-12-08: pace has one unit

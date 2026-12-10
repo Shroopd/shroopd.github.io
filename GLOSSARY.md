@@ -36,6 +36,10 @@ _Avoid_: End of scene, break, halt
 All the prose revealed since the last clear, as the player sees it, kept apart from the prompts. It is a stream of lines with no paragraphs.
 _Avoid_: Scene text, screen text, scrollback, log
 
+**Style**:
+A named look the author declares for stretches of the transcript, such as one character's dialogue. One style is in effect at a time, from where the script switches to it until the script switches to another or to none, and text keeps the style it was revealed in. It changes only how text looks, never when it appears, and prompts never take one.
+_Avoid_: Colour, class, format, highlight
+
 **Scene graph**:
 A picture of the script's scenes and procedures and the ways between them, marking where the game is now: the procedure while a call is pending, else the scene. It is only for looking at.
 _Avoid_: Scene select, map, flowchart
