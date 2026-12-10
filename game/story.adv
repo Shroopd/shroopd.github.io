@@ -1,0 +1,83 @@
+ratedef c /./ mate=25
+ratedef l /\n/ rate=5
+ratedef lb /\n\n/ rate=5
+ratedef cm /,"?/ late=5
+ratedef d /[\.?!]"?/ late=2 mate=2
+
+styledef ghost
+
+scene title_screen
+clear
+slip t [\n] land t
+slip t [\n   _____                      _ _             ] land t
+slip t [\n  / ____|                    | (_)            ] land t
+slip t [\n | (___  _ __   ___ _ __   __| |_ _ __   __ _ ] land t
+slip t [\n  \\___ \\| '_ \\ / _ \\ '_ \\ / _` | | '_ \\ / _` |] land t
+slip t [\n  ____) | |_) |  __/ | | | (_| | | | | | (_| |] land t
+slip t [\n |_____/| .__/ \\___|_| |_|\\__,_|_|_| |_|\\__, |] land t
+slip t [\n        | |                              __/ |] land t
+slip t [\n        |_|                             |___/ ] land t
+slip t [\n] land t
+slip t [\n  _______ _                ] land t
+slip t [\n |__   __(_)               ] land t
+slip t [\n    | |   _ _ __ ___   ___ ] land t
+slip t [\n    | |  | | '_ ` _ \\ / _ \\] land t
+slip t [\n    | |  | | | | | | |  __/] land t
+slip t [\n    |_|  |_|_| |_| |_|\\___|] land t
+slip t [\n ] land t
+slip t [\n] land t
+[A reimagining of Ram V's "The Many Deaths of Laila Starr",
+by David Rauenzahn.] wait 1s
+prompt _1 [begin] begin_game
+stop
+
+
+scene begin_game
+clear
+[You wake up.
+Everything hurts with a sort of deep, throbbing ache, as every bone in your body painfully insists that you should be dead right now.] 
+[\n\n...Given that you seem to be in a morgue, your body might have a point.]
+[\n\nYou start to struggle to your feet, muttered curses slipping out of your mouth about the condition of your mortal shell.]
+style ghost
+[\n\n"Yeah, well... You were dead for a good twenty minutes or so," ]
+style none
+prompt r [respond] ghost_response_1
+prompt i [ignore] ghost_ignore
+stop
+
+scene ghost_ignore
+[\n\nYou ignore whoever said that. You have a baby to kill.]
+set ignore
+jump exit_morgue_ignore
+
+scene ghost_response_1
+[\n\n"Who are you?" You brandish a nearby syringe, looking for the speaker.]
+style ghost [\n\n"I... Y-You can see me?"] style none [ they stammer.]
+[\n\n"A ghost?" you say.]
+
+
+scene exit_morgue_ignore
+[\n\nYou exit the morgue, making your way towards your target. A ghost floats alongside you, yapping about CPR, but you tune them out.]
+
+scene neo_natal
+[\n\nEntering the neo-natal departemnt, you find the baby you were warned about.]
+[\n\nYou pick him up, and stare deep into the baby's eyes. He has no idea what the future holds for him.]
+prompt kill_baby_1 [kill the baby] interrupt_1 if=!ignore radius=2
+prompt kill_baby_1 [kill the baby] kill_baby_nobody if=ignore
+jump i if=ignore
+stop
+scene i
+wait 6s
+prompt kill_baby_2 [kill the baby] kill_baby_real if=ignore
+["HEY!" A hospital security guard shouts at you. They rush towards you, and grab your arms. A second guard following close behind ] close kill_baby_1 scene ending_asylum
+[grabs your wrists, and peels your hands back from the baby while a nurse takes him away, and you're dragged away by the two guards, away from the chorus of screaming babies who awoke during the scuffle.]
+[\n\nAs you thrash and try to escape from the security guard holding you, a few things occur to you.]
+[\n\nYou're still completely naked. You didn't really think you would need clothes to kill that baby, but maybe security wouldn't have chased you down so quickly if you hadn't streaked your way through the hospital. Plus, despite the fact that you had a perfectly rational reason to try and kill that baby without clothes on, from a mortal perspective, you probably look completely insane.]
+[\n\nYou feel a prick on the side of you neck, and as you drift off into unconsciousness, the last thing you hear is a nurse muttering something about an asylum, and you realize that it's going to be a long, long time before you get another chance to kill that damn baby.]
+[\n\nENDING: ASYLUM]
+[\n\nHit "restart" in the options menu to play again.]
+stop
+
+scene kill_baby_nobody [TODO, put joke ending here] stop
+scene kill_baby_real [TODO, put serious ending here] stop
+scene interrupt_1 [TODO, ] stop
