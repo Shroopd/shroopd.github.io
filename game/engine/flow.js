@@ -40,7 +40,7 @@ import { firstVisibleLine } from './parse.js';
 
 // Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
 // source whose reveal can reach op `index` (index ops.length being the end of
-// the script), { open, certain, mayBeEmpty, selectOnly } with open and certain
+// the script), { open, certain, selectOnly } with open and certain
 // as Sets of prompt ops, and selectOnly whether only scene select reaches
 // that source.
 // `flow.endings` is the Set of indices of the stops that are endings: reached
@@ -172,7 +172,6 @@ export function analyseFlow(ops, labels) {
       atPoint[i].map((s) => ({
         open: new Set([...s.open].map((p) => ops[p])),
         certain: new Set([...s.certain].map((p) => ops[p])),
-        mayBeEmpty: s.mayBeEmpty,
         selectOnly: s.fresh !== null && !startsInPlay.has(s.fresh),
       })),
   };
