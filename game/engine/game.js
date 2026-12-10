@@ -1,4 +1,4 @@
-﻿// The running game. Time moves only through tick(); input only through
+// The running game. Time moves only through tick(); input only through
 // setInput(). Instructions act at the moment the reveal reaches them.
 //
 // The pace model (ADR 0005): live text is characters alternating with gaps.
@@ -16,7 +16,7 @@
 // methods of Game listed there.
 
 import { sceneGraph } from './graph.js';
-import { factsOf } from './instructions.js';
+import { conditionHolds, factsOf, isProc, skipEndsAt } from './instructions.js';
 import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK } from './parse.js';
@@ -62,7 +62,7 @@ export class Game {
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #scene = null;
-  #calls = []; // the pending calls, the latest last: { index (the return point, an op index), proc, line (of the call) }
+  #calls = []; // the pending calls, the latest last: { index (the return point, an op index), proc, line (of the call), scene (the scene or proc the call was made in) }
   #waiting = false; // the reveal is at a stop
   #stopped = false; // the reveal ran off the end of the script, or ran away
   #runtimeWarnings = []; // { line, message }, kept until goTo
@@ -109,8 +109,9 @@ export class Game {
   }
 
   // Switches how prompts are packed into rows, for the debug panel: 'cell' or
-  // 'natural'. The prompts listed now are placed again, in their opening
-  // order. The mode lasts through goTo.
+  // 'natural'. When the mode changes, the prompts listed now are placed again
+  // from an empty area, in their opening order; setting the mode already in
+  // effect changes nothing. The mode lasts through goTo.
   setPromptMode(mode) {
     this.#area.setMode(mode);
   }
@@ -305,14 +306,12 @@ export class Game {
           }
           break;
         case 'call':
-          if (this.#holds(op.condition)) this.#callTo(op);
+          if (this.#holds(op.condition)) this.#goToOp(this.#takeCall(op));
           else this.#pc++;
           break;
         case 'return':
           if (this.#holds(op.condition) && this.#calls.length > 0) {
-            const { index } = this.#calls.pop();
-            this.#scene = this.#sceneAt(index);
-            this.#goToOp(index);
+            this.#goToOp(this.#takeReturn());
           } else {
             this.#pc++;
           }
@@ -424,7 +423,7 @@ export class Game {
       this.#commit(op, op.destination);
       return true;
     }
-    if (this.#input !== '' && this.#distance(op) <= op.radius) {
+    if (!this.#inputIsEmpty() && this.#distance(op) <= op.radius) {
       this.#warn(op.line, `Prompt "${op.id}" opened while the input was within its radius but not exact`);
     }
     return false;
@@ -456,7 +455,6 @@ export class Game {
     this.#rememberDistances();
     this.#waiting = false;
     const start = this.#program.labels.get(destination);
-    if (this.#program.ops[start].kind === 'scene') this.#calls = [];
     if (prompt.chain !== undefined) {
       // The matched prompt holds its place for the chained prompt, without a
       // closing mark, until the reveal leaves the destination's entrance.
@@ -464,7 +462,7 @@ export class Game {
       const end = start + 1 + entrance(this.#program.ops, this.#program.labels, destination).length;
       this.#handOver = { from: prompt.id, to: prompt.chain, start, end };
     }
-    this.#goToOp(start);
+    this.#enter(destination);
     this.#gapDue = true; // the match counts as the character before the destination
     this.#commitDepth++;
     try {
@@ -483,9 +481,7 @@ export class Game {
   #skipOnMatch(prompt, opened) {
     if (prompt.skip === 'off') return;
     this.#fastForward(
-      (op) =>
-        (prompt.skip === 'close' && op.kind === 'close' && (op.all || op.id === prompt.id)) ||
-        (prompt.skip === 'land' && op.kind === 'land' && op.id === prompt.id),
+      (op) => skipEndsAt(prompt, op),
       (op) => {
         if (this.#openPrompt(op)) opened.push(op);
         return false;
@@ -574,9 +570,9 @@ export class Game {
   // With `step`, the walk is one step: it also ends just before the next
   // character whose gap is longer than 0 (see #declaredGap; the step's first
   // character is exempt, its gap having been spent by the caller). It takes a
-  // setting without touching the gap, since a step has no gap inside it. A skip
-  // or snap met on the way runs and ends the step; so does a slip or slap, but
-  // one with a gap to spend where it sits ends the step before it.
+  // setting without touching the gap, since a step has no gap inside it. A
+  // skip, slip, snap or slap met on the way ends the step before it, and the
+  // reveal loop runs it.
   #fastForward(isStop, onPrompt, spendWaits, step = false) {
     const ops = this.#program.ops;
     const { chars: stream, texts } = this.#program.stream;
@@ -587,12 +583,10 @@ export class Game {
       if (isStop(op)) return;
       const fast = factsOf(op.kind).fastForward;
       if (fast) {
-        // A fast-forward passes the instruction; a step ends at it.
+        // A fast-forward passes the instruction; a step ends before it, for
+        // the main loop to run (it keeps the gap owed, or spends it for a slip
+        // or slap).
         if (!step) continue;
-        if (this.#gapDue && fast.gapFirst && this.#gapAfter(this.#pc) > 0) return;
-        this.#gapDue = false;
-        this.#pc++;
-        this.#commandFastForward(op);
         return;
       }
       switch (op.kind) {
@@ -639,20 +633,18 @@ export class Game {
           // A jump to a scene ends the walk (the loop takes the jump, which
           // drops the pending calls). One to a proc label keeps a fast-forward
           // going with the calls pending; a step ends at it, as at any jump.
-          if (step || this.#program.ops[this.#program.labels.get(op.target)].kind !== 'proc') return;
+          if (step || !isProc(this.#program.ops, this.#program.labels, op.target)) return;
           this.#pc = this.#program.labels.get(op.target) - 1;
           break;
         case 'call':
           // Neither a call nor a return ends a fast-forward or a step.
           if (this.#holds(op.condition)) {
-            this.#calls.push({ index: this.#pc + 1, proc: op.target, line: op.line });
-            this.#pc = this.#program.labels.get(op.target) - 1;
+            this.#pc = this.#takeCall(op) - 1;
           }
           break;
         case 'return':
           if (this.#holds(op.condition) && this.#calls.length > 0) {
-            this.#pc = this.#calls.pop().index - 1;
-            this.#scene = this.#sceneAt(this.#pc + 1);
+            this.#pc = this.#takeReturn() - 1;
           }
           break;
         case 'land':
@@ -715,7 +707,7 @@ export class Game {
   // The open prompt the input matches: of those within their radius, the
   // nearest, and the first opened among equals. Empty input matches nothing.
   #winner() {
-    if (normalise(this.#input) === '') return undefined;
+    if (this.#inputIsEmpty()) return undefined;
     let winner;
     let best = Infinity;
     for (const p of this.#open) {
@@ -763,22 +755,24 @@ export class Game {
   // Whether the input is exactly this prompt's text, ignoring case and outer
   // spaces. Empty input never matches.
   #matches(prompt) {
-    const input = normalise(this.#input);
-    return input !== '' && input === normalise(prompt.text);
+    return !this.#inputIsEmpty() && normalise(this.#input) === normalise(prompt.text);
   }
 
   // Whether the input so far is the start of this prompt's text. Empty input
   // highlights nothing.
   #isHighlighted(prompt) {
-    const input = normalise(this.#input);
-    return input !== '' && normalise(prompt.text).startsWith(input);
+    return !this.#inputIsEmpty() && normalise(prompt.text).startsWith(normalise(this.#input));
+  }
+
+  // Whether the input is empty once normalised (so spaces alone count). Empty
+  // input never matches, highlights or wins, even within a prompt's radius.
+  #inputIsEmpty() {
+    return normalise(this.#input) === '';
   }
 
   // Whether a condition holds now. No condition (undefined) always holds.
   #holds(condition) {
-    if (!condition) return true;
-    const on = this.#flags.get(condition.flag) === true;
-    return condition.negated ? !on : on;
+    return conditionHolds(condition, (flag) => this.#flags.get(flag) === true);
   }
 
   // A jump: the reveal goes to a scene (dropping every pending call) or to a
@@ -789,19 +783,20 @@ export class Game {
     this.#goToOp(index);
   }
 
-  // A call that is taken: remembers the op after it and goes to the proc.
-  #callTo(op) {
-    this.#calls.push({ index: this.#pc + 1, proc: op.target, line: op.line });
-    this.#goToOp(this.#program.labels.get(op.target));
+  // A call that is taken: remembers the op after it and the scene or proc the
+  // call was made in. Returns the index of the proc to go to.
+  #takeCall(op) {
+    this.#calls.push({ index: this.#pc + 1, proc: op.target, line: op.line, scene: this.#scene });
+    return this.#program.labels.get(op.target);
   }
 
-  // The scene or proc the op at index sits in (the nearest scene or proc op
-  // before it): what view().scene names after a return (null at the top of the script).
-  #sceneAt(index) {
-    const ops = this.#program.ops;
-    let at = index - 1;
-    while (at >= 0 && ops[at].kind !== 'scene' && ops[at].kind !== 'proc') at--;
-    return at >= 0 ? ops[at].name : null;
+  // A return that is taken: pops the latest pending call and puts back the
+  // scene or proc it was made in (what view().scene names after a return).
+  // Returns the index to go back to.
+  #takeReturn() {
+    const { index, scene } = this.#calls.pop();
+    this.#scene = scene;
+    return index;
   }
 
   // Moves the reveal to an op, dropping whatever was left of the current one.

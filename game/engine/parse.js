@@ -5,7 +5,14 @@
 //
 // Internal to the engine: tests never look at parser output.
 
-import { INSTRUCTIONS, ScriptError, isName, RESERVED } from './instructions.js';
+import {
+  INSTRUCTIONS,
+  NUMBER,
+  ScriptError,
+  isLowercaseSuffix,
+  nameProblem,
+  zeroSpeedMessage,
+} from './instructions.js';
 
 // What ends a screen line in a text op, and in the transcript.
 export const LINE_BREAK = '\n';
@@ -102,12 +109,8 @@ class Reader {
       throw this.#missing(what);
     }
     this.at++;
-    if (RESERVED.includes(next.value)) {
-      throw new ScriptError(`"${next.value}" is reserved and can't be a name`, next.line);
-    }
-    if (!isName(next.value)) {
-      throw new ScriptError(`"${next.value}" is not a valid ${what} (letters, digits and underscores)`, next.line);
-    }
+    const problem = nameProblem(next.value, `"${next.value}" is not a valid ${what} (letters, digits and underscores)`);
+    if (problem) throw new ScriptError(problem, next.line);
     return next.value;
   }
 
@@ -139,7 +142,7 @@ class Reader {
   // A time operand in seconds: 2s or 0.05s. Returns { value, unit, line }.
   time(what) {
     const next = this.#operand(`time for ${what}`);
-    const match = /^(\d+(?:\.\d+)?|\.\d+)(s?)$/.exec(next.value);
+    const match = new RegExp(`^${NUMBER}(s?)$`).exec(next.value);
     if (!match) {
       throw new ScriptError(`Bad time "${next.value}" for ${what}: write a number zero or more with a unit, like 2s or 0.05s`, next.line);
     }
@@ -161,17 +164,17 @@ class Reader {
       if (infinite[1] === 'inf') throw bad();
       return { value: 0, unit: infinite[1], inf: true, line: next.line };
     }
-    const match = /^(\d+(?:\.\d+)?|\.\d+)([A-Za-z]*)$/.exec(next.value);
+    const match = new RegExp(`^${NUMBER}([A-Za-z]*)$`).exec(next.value);
     if (!match) throw bad();
     const number = Number(match[1]);
     const unit = match[2];
-    if (number === 0 && /^[a-z]*$/.test(unit)) {
-      throw new ScriptError(`${what} ${next.value} would never reveal the next step: write stop for an endless wait`, next.line);
+    if (number === 0 && (unit === '' || isLowercaseSuffix(unit))) {
+      throw new ScriptError(zeroSpeedMessage(`${what} ${next.value}`), next.line);
     }
     if (unit === '') {
       throw new ScriptError(`${what} ${next.value} needs a unit: write the suffix of a declared unit, like ${what} ${shortNumber(number)}c`, next.line);
     }
-    if (!/^[a-z]+$/.test(unit)) throw bad();
+    if (!isLowercaseSuffix(unit)) throw bad();
     return { value: number, unit, inf: false, line: next.line };
   }
 

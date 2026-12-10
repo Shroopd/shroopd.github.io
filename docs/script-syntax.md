@@ -44,7 +44,7 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | `set f` / `unset f` | Make the flag true / false. All flags start false. |
 | `prompt p [item_1] a …` | Open a prompt with id `p`, text `item_1` and destination scene `a`. Settings below. |
 | `close p` / `close all` | Close one prompt, or every open prompt. |
-| `skip s1` | Show the live text up to `land s1` at once, passing waits without spending them. The pace is left as it was (apart from any `rate`, `mate` or `late` the skip passes). No gap is spent where the `skip` sits. |
+| `skip s1` | Show the live text up to `land s1` at once, passing waits without spending them. The pace is left as it was (apart from any `rate`, `mate` or `late` the skip passes). No gap is spent where the `skip` sits, and a gap that is owed is still waited before the next character, whether the skip is met inside a step or right after a jump (the same goes for `snap`). |
 | `slip s1` | A late skip: spends the gap where it sits (the gap before the next character, measured there) first, then skips to `land s1`. |
 | `snap s1` | Like `skip s1`, but spends each `wait` it meets: the text before the wait shows at once, the wait runs on the clock (prompts can match during it), then the snap carries on to `land s1`. |
 | `slap s1` | A late snap: spends the gap where it sits first, then snaps to `land s1`. |
@@ -63,7 +63,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 | Setting | Default | Meaning |
 |---|---|---|
 | `if=flag` / `if=!flag` | (none) | Only open the prompt when the flag is true / false. |
-| `radius=2` | `0` | Match when the input is this many edits away or closer. |
+| `radius=2` | `0` | Match when the input is this many edits away or closer. Empty input (nothing, or only spaces) never matches, highlights or wins, even when the radius would cover it. |
 | `fallback=name` | (none) | Where an exact paste goes instead. Needs a radius of 1 or more. |
 | `chain=id` | (none) | Name the prompt that takes over this prompt's place when it matches (see [Chains](#chains)). |
 | `clear=false` | `true` | Keep the input after matching. |
@@ -72,7 +72,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 
 ### Chains
 
-`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump`, `call`, `return`, `scene` or `proc`. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `land` and other prompts are inside the entrance. A named prompt with a condition still counts.
+`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, fast-forward instruction (`skip`, `slip`, `snap`, `slap`), `jump`, `call`, `return`, `scene` or `proc`. Here a text means a text with at least one character: an empty `[]` is skipped and does not end an entrance, while `[ ]` does. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `land` and other prompts are inside the entrance. A named prompt with a condition still counts.
 
 ```
 scene room_a
@@ -84,7 +84,7 @@ prompt p2 [item_2] room_a
 [lorem ipsum]
 ```
 
-Loading fails, with the line of the prompt, if no prompt has the id `id`, or if none with that id opens in the entrance (the message uses the word "entrance" and names the prompt and the scene). A prompt that reopens with the same id during its own closing mark is not a chain: it keeps its place only if the reopening happens within that mark, so it depends on timing.
+A prompt may chain to its own id: the chained prompt takes over the matched prompt's place, and any other place held under that id is freed, so a self-chain keeps its place. Loading fails, with the line of the prompt, if no prompt has the id `id`, or if none with that id opens in the entrance (the message uses the word "entrance" and names the prompt and the scene). A prompt that reopens with the same id during its own closing mark is not a chain: it keeps its place only if the reopening happens within that mark, so it depends on timing.
 
 ## The pace model
 
@@ -95,9 +95,9 @@ Live text is characters alternating with gaps. A unit's regex is searched once o
 - **The longest gap wins.** The gap before a character is the longest that any unit asks for at that point. A point where no unit asks for a gap joins the text on both sides: the text between gaps appears at once, as one **step**. A script with no settings reveals everything at once up to the first `wait` or `stop`.
 - **When a gap is measured.** When the character is about to appear. Instructions between two steps have already acted, so a flag, a prompt or a setting written between two texts takes effect before, and applies to, the gap there. A `ratedef` and the settings take no time and do not end a scene's entrance. After a `jump` or a match, the gap is the one at the destination's place in the script.
 - **Waits.** A `wait` replaces the whole gap where it sits, whatever the units say. A `wait` inside a step splits it: the text so far shows, the wait runs, and the rest shows with no extra gap. A `stop` or a taken `jump` ends a step early.
-- **Steps carry on through instructions** the way a snap does: texts shown, flags, `clear`, prompt opens and closes applied, settings changed, `skip` and `snap` run as usual, and `slip` and `slap` act as `skip` and `snap` (there is no gap inside a step).
+- **Steps carry on through instructions** the way a snap does: texts shown, flags, `clear`, prompt opens and closes applied, settings changed, a `skip`, `slip`, `snap` or `slap` ends the step and runs as it would anywhere else (a `skip` or `snap` spends no gap and keeps the gap owed).
 - The pace (every unit's three settings) stays in effect across scenes, jumps and matches. It starts from the `ratedef` defaults.
-- A fresh start (the top of the game or Restart) begins as if an empty character had just appeared, so a leading `rate` makes a gap before the first character. Restart starts from the defaults. The debug panel's go-to (which keeps the flags) starts the scene at the **opening pace**: the settings in effect where the start of the game, with every flag unset, first reveals anything (a text, `wait`, `skip`, `slip`, `snap`, `slap` or `stop`).
+- A fresh start (the top of the game or Restart) begins as if an empty character had just appeared, so a leading `rate` makes a gap before the first character. Restart starts from the defaults. The debug panel's go-to (which keeps the flags) starts the scene at the **opening pace**: the settings in effect where the start of the game, with every flag unset, first reveals anything (a text with at least one character, so not `[]`, `wait`, `skip`, `slip`, `snap`, `slap` or `stop`).
 - The speed multiplier scales every gap and wait.
 - The debug panel's timing line lists every unit in declaration order, like `c: rate inf · mate 30/s · late inf`.
 

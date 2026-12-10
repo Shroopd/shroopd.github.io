@@ -4,7 +4,7 @@
 // Internal to the engine: tests never look at program output.
 
 import { analyseFlow } from './flow.js';
-import { factsOf } from './instructions.js';
+import { callTargets, conditionHolds, destinations, endsAt, factsOf, isProc } from './instructions.js';
 import { checkNeighbors } from './neighbors.js';
 import { reservations } from './reservation.js';
 import { findGapPoints } from './units.js';
@@ -58,7 +58,7 @@ export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
         errors.push({ line: op.line, message: `Unknown destination "${target}"` });
       }
     }
-    if (op.kind === 'call' && labels.has(op.target) && ops[labels.get(op.target)].kind !== 'proc') {
+    if (op.kind === 'call' && labels.has(op.target) && !isProc(ops, labels, op.target)) {
       errors.push({ line: op.line, message: `call ${op.target}, but "${op.target}" is a scene: call takes a proc` });
     } else if (op.kind === 'call' && !labels.has(op.target)) {
       errors.push({ line: op.line, message: `Unknown proc "${op.target}"` });
@@ -155,18 +155,13 @@ function checkFlags(ops, warnings) {
   }
 }
 
-function destinations(op) {
-  if (op.kind === 'jump') return [op.target];
-  if (op.kind === 'prompt') return op.fallback ? [op.destination, op.fallback] : [op.destination];
-  return [];
-}
 
 // The ops of a scene's or proc's entrance: those after its label op, in op order, up
 // to (not including) the first op whose kind ends an entrance (see factsOf). A plain
 // scan of the ops, not the flow analysis.
 export function entrance(ops, labels, name) {
   const found = [];
-  for (let i = labels.get(name) + 1; i < ops.length && !factsOf(ops[i].kind).endsEntrance; i++) {
+  for (let i = labels.get(name) + 1; i < ops.length && !endsAt(ops[i], 'endsEntrance'); i++) {
     found.push(ops[i]);
   }
   return found;
@@ -190,9 +185,9 @@ function checkCallCycles(ops, labels, errors) {
       edges.set(owner, new Set());
     }
     if (owner === null) continue;
-    const targets = op.kind === 'call' ? [op.target] : destinations(op);
+    const targets = callTargets(op);
     for (const target of targets) {
-      if (ops[labels.get(target)].kind === 'proc') edges.get(owner).add(target);
+      if (isProc(ops, labels, target)) edges.get(owner).add(target);
     }
     if (op.kind === 'call') calls.push({ op, owner });
   }
@@ -207,7 +202,7 @@ function checkCallCycles(ops, labels, errors) {
     return false;
   };
   for (const { op, owner: from } of calls) {
-    if (ops[labels.get(op.target)].kind !== 'proc') continue;
+    if (!isProc(ops, labels, op.target)) continue;
     if (reaches(op.target, from)) {
       errors.push({ line: op.line, message: `This call to proc "${op.target}" is part of a cycle of calls: calls can't nest in a cycle` });
     }
@@ -281,7 +276,7 @@ function openingPaceOf(ops, labels, units) {
     const op = ops[i];
     if (!op || visited.has(i)) return register;
     visited.add(i);
-    if (factsOf(op.kind).endsOpeningPace) return register;
+    if (endsAt(op, 'endsOpeningPace')) return register;
     switch (op.kind) {
       case 'rate':
       case 'late':
@@ -295,7 +290,7 @@ function openingPaceOf(ops, labels, units) {
         flags.delete(op.flag);
         break;
       case 'jump': {
-        const on = !op.condition || flags.has(op.condition.flag) !== op.condition.negated;
+        const on = conditionHolds(op.condition, (flag) => flags.has(flag));
         if (on) {
           i = labels.get(op.target);
           if (ops[i].kind === 'scene') calls.length = 0;
@@ -304,7 +299,7 @@ function openingPaceOf(ops, labels, units) {
         break;
       }
       case 'call': {
-        const on = !op.condition || flags.has(op.condition.flag) !== op.condition.negated;
+        const on = conditionHolds(op.condition, (flag) => flags.has(flag));
         if (on) {
           calls.push(i + 1);
           i = labels.get(op.target);
@@ -313,7 +308,7 @@ function openingPaceOf(ops, labels, units) {
         break;
       }
       case 'return': {
-        const on = !op.condition || flags.has(op.condition.flag) !== op.condition.negated;
+        const on = conditionHolds(op.condition, (flag) => flags.has(flag));
         if (on && calls.length > 0) {
           i = calls.pop();
           continue;

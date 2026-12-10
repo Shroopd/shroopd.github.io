@@ -194,6 +194,17 @@ test('a prompt opened in the snapped stretch within the radius of the kept input
   ]);
 });
 
+test('a prompt that opens while the input is only spaces gets no runtime warning, even within its radius', () => {
+  const game = play(
+    'ratedef c /./s mate=1000000000 scene a [Lorem.] wait 1s prompt q [a] b radius=1 [Ipsum.] wait 10s ' +
+      'scene b [Dolor.] close all stop',
+  );
+  game.setInput('   ');
+  game.tick(2000);
+  assert.deepEqual(promptIds(game), ['q']);
+  assert.deepEqual(game.view().runtimeWarnings, []);
+});
+
 test('snapped prompts that keep opening each other on the kept input are stopped by the runaway guard', () => {
   const game = play(
     'ratedef c /./s mate=1000000000 scene a prompt p [aa] a clear=false closeothers=false skip=land [Lorem.] wait 1s ' +
@@ -511,3 +522,18 @@ test('the load-time walk of a match\'s skip follows calls, returns and jumps to 
     assert.ok(result.warnings.some((w) => /"p1" keeps the input/.test(w.message)));
   }
 });
+
+// A skip or snap neither spends nor cancels the gap owed: the next character
+// waits for it, whether the command is met inside a step or after a jump.
+for (const command of ['skip', 'snap']) {
+  test(`${command} keeps the gap owed, inside a step and right after a jump`, () => {
+    const head = 'ratedef c /./s rate=1 mate=1 late=1 scene a [A] ';
+    const inStep = play(`${head}${command} s1 land s1 [B] stop`);
+    const afterJump = play(`${head}jump b scene b ${command} s1 land s1 [B] stop`);
+    for (const game of [inStep, afterJump]) {
+      assert.equal(at(game, 1000), 'A');
+      assert.equal(at(game, 999), 'A');
+      assert.equal(at(game, 1), 'AB');
+    }
+  });
+}
