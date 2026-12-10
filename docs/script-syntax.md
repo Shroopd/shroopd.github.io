@@ -126,7 +126,7 @@ Load errors, each with its line: an invalid regex, a `y` flag, a suffix that is 
 
 ## Fast-forwards
 
-When a prompt matches, a skip fast-forwards the clock to the prompt's stopping point, so the text up to it is revealed at once. It passes through finite gaps and waits, and `rate`, `mate` and `late` take effect along the way, but it can never pass a `stop`. A `jump` that is taken ends a fast-forward early. Flags, `clear` and other prompts opening and closing take effect during it.
+When a prompt matches, a skip fast-forwards the clock to the prompt's stopping point, so the text up to it is revealed at once. It passes through finite gaps and waits, and `rate`, `mate` and `late` take effect along the way, but it can never pass a `stop`. A `jump` to a scene that is taken ends a fast-forward early (and drops the pending calls). A fast-forward follows a `call` into its proc and a `return` back out, and goes on with a `jump` to a proc label, until it lands; a `land` inside a proc serves a fast-forward that started in the caller, and the other way round. Flags, `clear` and other prompts opening and closing take effect during it.
 
 ## Endings
 
@@ -141,7 +141,7 @@ ratedef c /./s mate=2
 [item_1] skip s1 [item_2] land s1 [item_3]
 ```
 
-`item_2` appears with `item_1`, and `item_3` one gap later. With `slip s1` in place of `skip s1`, `item_2` appears one gap after `item_1` and `item_3` one gap after `item_2` (the gap before `item_2` is measured there, at its first character, and spent where the `slip` sits). Inside a skipped stretch, text is shown, waits are passed without spending them, and flags, `clear`, prompt opens and closes and `rate`, `mate` and `late` take effect. A fast-forward ends early at a `stop` or at a jump that is taken, and passes `land`s with other names. A `skip`, `slip`, `snap` or `slap` met while another fast-forward (or a match's skip) is running does nothing.
+`item_2` appears with `item_1`, and `item_3` one gap later. With `slip s1` in place of `skip s1`, `item_2` appears one gap after `item_1` and `item_3` one gap after `item_2` (the gap before `item_2` is measured there, at its first character, and spent where the `slip` sits). Inside a skipped stretch, text is shown, waits are passed without spending them, and flags, `clear`, prompt opens and closes and `rate`, `mate` and `late` take effect. A fast-forward ends early at a `stop` or at a jump to a scene that is taken, and passes `land`s with other names. A `skip`, `slip`, `snap` or `slap` met while another fast-forward (or a match's skip) is running does nothing.
 
 `snap s1` and `slap s1` differ only in the waits: each `wait` the snap meets is spent. The text before it shows at once, the wait runs on the clock (an open prompt can match during it, and that match is a skip to its own stopping point), and the snap then carries on to `land s1`.
 

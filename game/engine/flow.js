@@ -319,7 +319,7 @@ function closeId(ops, state, id) {
 // The open prompts after a snap from point i with calling context `context`:
 // the snap reveals forward, opening and closing prompts, and following calls
 // and returns, until the prompt's own close (or a close all) or land, or a
-// stop or a jump that is taken. Returns the ways it can end, each
+// stop or a jump to a scene that is taken. Returns the ways it can end, each
 // { state, context }, with the calling context where it ends.
 function skipFrom(ops, labels, start, context, state, prompt) {
   const seen = new Map(); // point -> the joined state there
@@ -348,7 +348,9 @@ function skipFrom(ops, labels, start, context, state, prompt) {
       continue;
     }
     if (op.kind === 'jump') {
-      end(st, ctx);
+      // A jump to a scene ends the walk; one to a proc label goes on.
+      if (ops[labels.get(op.target)].kind === 'proc') work.push([labels.get(op.target), ctx, st]);
+      else end(st, ctx);
       if (op.condition) work.push([i + 1, ctx, st]);
       continue;
     }

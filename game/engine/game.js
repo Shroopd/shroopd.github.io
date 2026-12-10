@@ -616,7 +616,12 @@ export class Game {
         case 'stop':
           return;
         case 'jump':
-          if (this.#holds(op.condition)) return;
+          if (!this.#holds(op.condition)) break;
+          // A jump to a scene ends the walk (the loop takes the jump, which
+          // drops the pending calls). One to a proc label keeps a fast-forward
+          // going with the calls pending; a step ends at it, as at any jump.
+          if (step || this.#program.ops[this.#program.labels.get(op.target)].kind !== 'proc') return;
+          this.#pc = this.#program.labels.get(op.target) - 1;
           break;
         case 'call':
           // Neither a call nor a return ends a fast-forward or a step.

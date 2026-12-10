@@ -421,3 +421,93 @@ test('a skip past an empty text adds no gap of its own', () => {
   game.tick(1);
   assert.equal(game.view().prose, 'AB');
 });
+
+const U = 'ratedef c /./s rate=1 mate=1 ';
+
+test('a skip carries on into a proc and back out of its return to the caller, until it lands', () => {
+  const game = play(
+    U + 'scene room_a skip s1 [B] call proc_a [C] land s1 [Z] stop proc proc_a [P] return',
+  );
+  assert.equal(game.view().prose, 'BPC');
+});
+
+test('a snap spends the waits inside a proc and goes on out of it', () => {
+  const game = play(
+    U + 'scene room_a snap s1 call proc_a [C] land s1 [Z] stop proc proc_a [P] wait 1s [Q] return',
+  );
+  assert.equal(game.view().prose, 'P');
+  game.tick(1000);
+  assert.equal(game.view().prose, 'PQC');
+});
+
+test('a fast-forward decides conditions as it passes them, inside a proc too', () => {
+  const game = play(
+    U + 'scene room_a skip s1 call proc_a set f call proc_b if=f [C] land s1 stop proc proc_a [P] return proc proc_b [Q] return',
+  );
+  assert.equal(game.view().prose, 'PQC');
+});
+
+test('a landing inside a proc serves a fast-forward that started in the caller', () => {
+  const game = play(
+    U + 'scene room_a skip s1 [B] call proc_a [C] stop proc proc_a [P] land s1 wait 10s [Q] return',
+  );
+  assert.equal(game.view().prose, 'BP');
+});
+
+test('a landing in the caller serves a fast-forward that started inside a proc', () => {
+  const game = play(
+    U + 'scene room_a call proc_a [B] land s1 wait 10s [C] stop proc proc_a skip s1 [Q] return',
+  );
+  assert.equal(game.view().prose, 'QB');
+});
+
+test('a prompt skip=land inside a proc serves a match from the caller', () => {
+  const game = play(
+    U + 'scene room_a prompt p1 [item_1] room_b skip=land [A] call proc_a [C] stop proc proc_a [P] land p1 [Q] return scene room_b [Z] stop',
+  );
+  game.setInput('item_1');
+  assert.equal(game.view().prose, 'AP');
+  assert.equal(game.view().scene, 'room_b');
+});
+
+test('a jump to a scene during a fast-forward ends it, even inside a proc', () => {
+  const game = play(
+    U + 'scene room_a skip s1 call proc_a [C] land s1 stop proc proc_a [P] jump room_b [Q] return scene room_b [Z] stop',
+  );
+  assert.equal(game.view().prose, 'P');
+  assert.equal(game.view().scene, 'room_b');
+});
+
+test('a jump to a proc label keeps a fast-forward going, with the calls pending', () => {
+  const game = play(
+    U + 'scene room_a skip s1 call proc_a [C] land s1 [Z] stop proc proc_a [P] jump proc_b proc proc_b [R] return',
+  );
+  assert.equal(game.view().prose, 'PRC');
+});
+
+test('a match skip jumping to a proc label keeps going too', () => {
+  const game = play(
+    U + 'scene room_a prompt p1 [item_1] room_b skip=land call proc_a [C] land p1 [Z] stop proc proc_a [P] jump proc_b proc proc_b [R] return scene room_b [Y] stop',
+  );
+  game.setInput('item_1');
+  assert.equal(game.view().prose, 'PRC');
+});
+
+test('a fast-forward never passes a stop, inside a proc or not', () => {
+  const game = play(
+    U + 'scene room_a skip s1 call proc_a [C] land s1 [Z] stop proc proc_a [P] stop [Q] return',
+  );
+  assert.equal(game.view().prose, 'P');
+  assert.equal(game.view().ended, true);
+});
+
+test('the load-time walk of a match\'s skip follows calls, returns and jumps to a proc label', () => {
+  for (const mid of ['', 'jump proc_b proc proc_b ']) {
+    const result = load(
+      U +
+        `scene room_a prompt p1 [item one] room_b radius=2 clear=false closeothers=false skip=land [A] call proc_a land p1 [Z] stop proc proc_a ${mid}prompt p2 [item two] room_c radius=1 return scene room_b prompt p3 [item twp] room_c radius=1 [Y] stop scene room_c [X] stop`,
+    );
+    assert.deepEqual(result.errors, []);
+    assert.ok(result.warnings.some((w) => /"p1" keeps the input/.test(w.message)));
+  }
+});
