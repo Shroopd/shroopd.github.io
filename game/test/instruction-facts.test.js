@@ -9,9 +9,14 @@ test('every instruction kind and text has facts; an unknown kind has none', () =
   assert.deepEqual(factsOf('nope'), {});
 });
 
+test('time passes (input can match) wherever the reveal lingers: one fact', () => {
+  assert.equal(factsOf('slip').lingers, true);
+  assert.equal(factsOf('slap').lingers, true);
+  assert.equal(kindsWith('timePasses').length, 0);
+});
+
 test('the per-kind facts keep the values the modules used to hold', () => {
   assert.deepEqual(kindsWith('lingers'), ['wait', 'stop', 'slip', 'slap', 'text'].sort((a, b) => order(a) - order(b)));
-  assert.deepEqual(kindsWith('timePasses'), ['wait', 'stop', 'text']);
   assert.deepEqual(kindsWith('endsEntrance'), [
     'scene', 'proc', 'call', 'return', 'wait', 'stop', 'jump', 'skip', 'slip', 'snap', 'slap', 'text',
   ]);

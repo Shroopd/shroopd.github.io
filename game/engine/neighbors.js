@@ -66,7 +66,7 @@ export function checkNeighbors(ops, labels, flow) {
 function matchPoints(ops, flow) {
   const points = [];
   ops.forEach((op, i) => {
-    if (!factsOf(op.kind).timePasses) return;
+    if (!factsOf(op.kind).lingers) return;
     points.push(...flow.states(i));
   });
   return points;
