@@ -1,5 +1,5 @@
 // Page layer, DOM-free: turns the engine's scene graph (game.graph()) into
-// Mermaid flowchart text for the scene select dialog. It only writes text;
+// Mermaid flowchart text for the scene graph dialog. It only writes text;
 // the page hands that text to the vendored Mermaid copy to draw.
 
 // Returns { text, nodes }: the flowchart text, and for each box its Mermaid
@@ -9,7 +9,9 @@
 //
 // Endings are drawn as rounded (stadium) boxes. Fall-through edges are plain arrows, prompt edges are labelled with the
 // prompt text, fallbacks are dashed (with their prompt's text), and jumps are
-// thick, labelled with their condition when they have one.
+// thick, labelled with their condition when they have one. A proc's box has
+// the class `proc`, and a call is a dashed arrow labelled with its condition,
+// as a jump is.
 export function mermaidGraph(graph, startLabel) {
   const nodes = graph.nodes.map((node, i) => ({ id: `n${i}`, scene: node.scene }));
   const idOf = new Map(nodes.map((n) => [n.scene, n.id]));
@@ -17,6 +19,10 @@ export function mermaidGraph(graph, startLabel) {
   graph.nodes.forEach((node, i) => {
     const label = `"${escape(node.scene === null ? startLabel : node.title)}"`;
     lines.push(node.ending ? `${nodes[i].id}([${label}])` : `${nodes[i].id}[${label}]`);
+  });
+  // A proc box gets the class `proc`, which the page's CSS can restyle.
+  graph.nodes.forEach((node, i) => {
+    if (node.proc) lines.push(`class ${nodes[i].id} proc`);
   });
   for (const edge of graph.edges) {
     const from = idOf.get(edge.from);
@@ -30,6 +36,14 @@ export function mermaidGraph(graph, startLabel) {
         break;
       case 'fallback':
         lines.push(`${from} -.->|"${escape(edge.text)}"| ${to}`);
+        break;
+      case 'call':
+        if (edge.condition) {
+          const { flag, negated } = edge.condition;
+          lines.push(`${from} -.->|"${escape(`if ${negated ? 'not ' : ''}${flag}`)}"| ${to}`);
+        } else {
+          lines.push(`${from} -.-> ${to}`);
+        }
         break;
       case 'jump':
         if (edge.condition) {

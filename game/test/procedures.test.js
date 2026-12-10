@@ -87,10 +87,10 @@ test('goTo and restart start with no pending calls; goTo refuses a proc', () => 
   assert.equal(game.view().scene, 'proc_a');
 });
 
-test('the graph and the scene list do not break on procs', () => {
+test('the scene list leaves procs out, though the graph has them', () => {
   const game = play(UNITS + 'scene room_a call proc_a stop proc proc_a jump room_b scene room_b stop');
-  assert.deepEqual(game.graph().nodes.map((n) => n.scene), [null, 'room_a', 'room_b']);
-  assert.ok(game.graph().edges.every((e) => ['room_a', 'room_b', null].includes(e.from)));
+  assert.deepEqual(game.scenes().map((s) => s.name), ['room_a', 'room_b']);
+  assert.deepEqual(game.graph().nodes.map((n) => n.scene), [null, 'room_a', 'proc_a', 'room_b']);
 });
 
 test('a fast-forward carries on through call and return', () => {

@@ -1,4 +1,4 @@
-// The script as a graph of scenes, for scene select. Built from the ops each
+// The script as a graph of scenes and procs, for the scene graph. Built from the ops each
 // time it is asked for, so it always matches the script.
 //
 // Internal to the engine: the public seam is game.graph() (see engine.js).
@@ -11,10 +11,11 @@
 // first stop or unconditional jump: the reveal cannot get past one of those,
 // and only a scene can be entered, so instructions after it and before the
 // next scene are never reached from this scene. If nothing stops it, the
-// reveal flows on into the next scene, a `next` edge. A node whose route
+// reveal flows on into the next scene, a `next` edge. A call is an edge of
+// kind 'call' and the route carries on past it; a return ends a proc's route
+// with no edge. A proc is a node with proc: true, and no `next` edge enters it. A node whose route
 // reaches a stop that is an ending is marked `ending: true`.
 export function sceneGraph(ops, endings = new Set()) {
-  const procs = new Set(ops.filter((op) => op.kind === 'proc').map((op) => op.name));
   const nodes = [{ scene: null, title: null }];
   const edges = [];
   let from = null;
@@ -28,20 +29,24 @@ export function sceneGraph(ops, endings = new Set()) {
       return;
     }
     if (op.kind === 'proc') {
-      // Procs are left out of the graph for now: their ops, and any edge to
-      // one, are skipped.
-      flowing = false;
+      // A proc is entered by a call or a jump, never by flowing on into it.
+      nodes.push({ scene: op.name, title: op.title || op.name, proc: true });
+      from = op.name;
+      flowing = true;
       return;
     }
     if (!flowing) return;
     switch (op.kind) {
       case 'jump':
-        if (!procs.has(op.target)) edges.push({ from, to: op.target, kind: 'jump', condition: op.condition ?? null });
+        edges.push({ from, to: op.target, kind: 'jump', condition: op.condition ?? null });
         if (!op.condition) flowing = false;
         break;
       case 'prompt':
-        if (!procs.has(op.destination)) edges.push({ from, to: op.destination, kind: 'prompt', text: op.text });
-        if (op.fallback && !procs.has(op.fallback)) edges.push({ from, to: op.fallback, kind: 'fallback', text: op.text });
+        edges.push({ from, to: op.destination, kind: 'prompt', text: op.text });
+        if (op.fallback) edges.push({ from, to: op.fallback, kind: 'fallback', text: op.text });
+        break;
+      case 'call':
+        edges.push({ from, to: op.target, kind: 'call', condition: op.condition ?? null });
         break;
       case 'return':
         if (!op.condition) flowing = false;

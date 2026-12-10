@@ -51,3 +51,20 @@ test('scene select graph: every printable ASCII character is safe in a label', (
   assert.match(inner, /^(?:[A-Za-z0-9_ ]|#\d+;)*$/);
   assert.equal(inner.replace(/#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))), printable);
 });
+
+test('graph: a proc box has the proc class and a call edge is dashed with its condition', () => {
+  const game = play(
+    'ratedef c /./s mate=1000000000 scene room_a set f_1 call proc_a if=!f_1 call proc_a stop proc proc_a title=[Proc A] return',
+  );
+  const { text } = mermaidGraph(game.graph(), 'Start');
+  assert.deepEqual(text.split('\n'), [
+    'flowchart TD',
+    'n0["Start"]',
+    'n1(["room_a"])',
+    'n2["Proc A"]',
+    'class n2 proc',
+    'n0 --> n1',
+    'n1 -.->|"if not f_1"| n2',
+    'n1 -.-> n2',
+  ]);
+});

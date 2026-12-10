@@ -81,3 +81,58 @@ test('skip and slip change no route in the graph', () => {
   );
   assert.deepEqual(snapped.graph(), plain.graph());
 });
+
+const UNITS = 'ratedef c /./s mate=1000000000\n';
+
+test('a proc has a node marked as a proc, titled by title= or else its name', () => {
+  const game = play(UNITS + 'scene room_a call proc_a call proc_b stop proc proc_a title=[Proc A] return proc proc_b return');
+  assert.deepEqual(game.graph().nodes, [
+    { scene: null, title: null },
+    { scene: 'room_a', title: 'room_a', ending: true },
+    { scene: 'proc_a', title: 'Proc A', proc: true },
+    { scene: 'proc_b', title: 'proc_b', proc: true },
+  ]);
+});
+
+test('a call is an edge of kind call with its condition, and the route carries on past it', () => {
+  const game = play(
+    UNITS + 'scene room_a set f call proc_a if=!f call proc_a [Lorem.] jump room_b scene room_b stop proc proc_a call proc_b return proc proc_b return',
+  );
+  assert.deepEqual(game.graph().edges, [
+    { from: null, to: 'room_a', kind: 'next' },
+    { from: 'room_a', to: 'proc_a', kind: 'call', condition: { flag: 'f', negated: true } },
+    { from: 'room_a', to: 'proc_a', kind: 'call', condition: null },
+    { from: 'room_a', to: 'room_b', kind: 'jump', condition: null },
+    { from: 'proc_a', to: 'proc_b', kind: 'call', condition: null },
+  ]);
+});
+
+test('a proc return ends its route; its jumps and prompts are edges from its node; a stop ending marks it', () => {
+  const game = play(
+    UNITS + 'scene room_a call proc_a stop proc proc_a prompt p1 [item_1] room_b jump proc_b if=f return jump room_a proc proc_b stop scene room_b stop',
+  );
+  const { nodes, edges } = game.graph();
+  assert.deepEqual(edges.slice(1), [
+    { from: 'room_a', to: 'proc_a', kind: 'call', condition: null },
+    { from: 'proc_a', to: 'room_b', kind: 'prompt', text: 'item_1' },
+    { from: 'proc_a', to: 'proc_b', kind: 'jump', condition: { flag: 'f', negated: false } },
+  ]);
+  assert.deepEqual(nodes[3], { scene: 'proc_b', title: 'proc_b', proc: true });
+});
+
+test('a proc whose route reaches a stop that is an ending is marked ending', () => {
+  const game = play(UNITS + 'scene room_a call proc_a jump room_a proc proc_a [Lorem.] stop');
+  assert.deepEqual(game.graph().nodes[2], { scene: 'proc_a', title: 'proc_a', proc: true, ending: true });
+});
+
+test('view.scene names the proc inside a call and the caller again after the return', () => {
+  const game = play(UNITS + 'scene room_a [A] call proc_a [B] stop proc proc_a [P] return');
+  game.tick(10);
+  assert.equal(game.view().scene, 'room_a');
+});
+
+test('view.scene names the proc while the reveal is inside it', () => {
+  const game = play(UNITS + 'scene room_a [A] call proc_a [B] stop proc proc_a prompt p1 [item_1] room_a stop');
+  game.tick(10);
+  assert.equal(game.view().scene, 'proc_a');
+});

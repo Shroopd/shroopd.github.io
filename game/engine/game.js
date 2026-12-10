@@ -306,8 +306,13 @@ export class Game {
           else this.#pc++;
           break;
         case 'return':
-          if (this.#holds(op.condition) && this.#calls.length > 0) this.#goToOp(this.#calls.pop());
-          else this.#pc++;
+          if (this.#holds(op.condition) && this.#calls.length > 0) {
+            const index = this.#calls.pop();
+            this.#scene = this.#sceneAt(index);
+            this.#goToOp(index);
+          } else {
+            this.#pc++;
+          }
           break;
         default:
           if (!this.#applyInstant(op)) throw new Error(`Unhandled op kind "${op.kind}"`);
@@ -631,7 +636,10 @@ export class Game {
           }
           break;
         case 'return':
-          if (this.#holds(op.condition) && this.#calls.length > 0) this.#pc = this.#calls.pop() - 1;
+          if (this.#holds(op.condition) && this.#calls.length > 0) {
+            this.#pc = this.#calls.pop() - 1;
+            this.#scene = this.#sceneAt(this.#pc + 1);
+          }
           break;
         case 'skip':
         case 'slip':
@@ -764,6 +772,15 @@ export class Game {
   #callTo(op) {
     this.#calls.push(this.#pc + 1);
     this.#goToOp(this.#program.labels.get(op.target));
+  }
+
+  // The scene or proc the op at index sits in (the nearest scene or proc op
+  // before it): what view().scene names after a return (null at the top of the script).
+  #sceneAt(index) {
+    const ops = this.#program.ops;
+    let at = index - 1;
+    while (at >= 0 && ops[at].kind !== 'scene' && ops[at].kind !== 'proc') at--;
+    return at >= 0 ? ops[at].name : null;
   }
 
   // Moves the reveal to an op, dropping whatever was left of the current one.

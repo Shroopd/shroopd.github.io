@@ -216,6 +216,12 @@ body {
   stroke-width: 4px !important;
 }
 
+/* A proc's box is told apart from a scene's by a dashed outline. The author
+   restyles it by changing this rule. */
+.scene-select-graph .proc > rect {
+  stroke-dasharray: 6 4 !important;
+}
+
 /* Over the top of the window, since the game fills it. */
 .pc-notice {
   display: none;

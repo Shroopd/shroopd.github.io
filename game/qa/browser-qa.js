@@ -74,6 +74,11 @@ stop
 
 scene scene_h title=[Scene H]
 prompt g2 [item g two is the longer link] scene_b
+call proc_a
+stop
+
+proc proc_a title=[Proc A]
+[Lorem P.]
 stop
 `;
 
@@ -316,6 +321,19 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await page(`document.querySelector('.debug-panel-scene-graph').click()`);
       await page(`document.getElementById('scene-select').dispatchEvent(new Event('cancel', { cancelable: true })); document.getElementById('scene-select').close()`);
       assert(await page(`!document.getElementById('scene-select').open`), 'the dialog did not close');
+    });
+
+    await check('the scene graph draws a proc box and marks it while a call is pending', async () => {
+      await reload();
+      await openOptions();
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene H').click()`);
+      await until(async () => (await proseText()).includes('Lorem P.'), 'the call to run');
+      await page(`document.querySelector('.debug-panel-scene-graph').click()`);
+      await until(() => page(`document.querySelectorAll('.scene-select-graph svg g.node').length >= 3`), 'the graph to draw', 15000);
+      assert(await page(`document.querySelectorAll('.scene-select-graph g.node.proc').length === 1`), 'one proc box is not drawn');
+      assert(await page(`(() => { const m = document.querySelectorAll('.scene-select-graph g.node.scene-graph-current'); return m.length === 1 && m[0].classList.contains('proc') && m[0].textContent.includes('Proc A'); })()`), 'the proc box is not the marked one');
+      await page(`document.querySelector('.scene-select-close').click()`);
     });
 
     await check('going to a scene from the debug panel keeps a flag toggled beforehand', async () => {

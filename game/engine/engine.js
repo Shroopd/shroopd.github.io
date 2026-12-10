@@ -22,19 +22,24 @@
 //                        pending call is dropped.
 //   game.scenes()      every scene (no procs) in script order: [{ name, title }], title being
 //                        the name when the scene has none (for the debug panel)
-//   game.graph()       the script as a graph of scenes, for scene select, built
+//   game.graph()       the script as a graph of scenes and procs, for the scene graph, built
 //                        afresh on each call: { nodes, edges }. nodes: a start node
 //                        { scene: null, title: null } for the top of the script, then
 //                        { scene, title } per scene in script order (title as in
-//                        scenes()). edges, in script order, each { from, to, kind }
+//                        scenes()), and per proc in its place in the script
+//                        { scene: <proc name>, title: its title= or else its name,
+//                        proc: true }. edges, in script order, each { from, to, kind }
 //                        with from null for the top: kind 'next' when the reveal flows
 //                        on into the next scene; 'jump' with condition ({ flag,
 //                        negated } or null); 'prompt' and 'fallback' with the prompt's
-//                        text. A scene's edges stop at its first stop or
+//                        text; 'call' with condition, from every scene or proc
+//                        that calls a proc, to that proc. The route carries on
+//                        past a call; a return ends a proc's route with no edge.
+//                        A proc's jumps and prompts are ordinary edges from its node. A scene's edges stop at its first stop or
 //                        unconditional jump, since nothing after that is reached.
-//                        A scene node whose edges end at a stop that is an ending
+//                        A scene or proc node whose edges end at a stop that is an ending
 //                        (reached with no prompt open on every route) also has
-//                        ending: true. Procs are left out of the graph for now.
+//                        ending: true.
 //   game.tick(ms)       advance the game clock
 //   game.transcriptGrew(lines)  the page reports that the transcript grew by
 //                        `lines` screen lines as laid out, wrapping included (the

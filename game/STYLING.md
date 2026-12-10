@@ -77,8 +77,9 @@ The scene graph (in the dialog the debug panel opens) is an `svg` drawn by the v
 | `scene-select` | `dialog#scene-select` | The scene graph dialog, over the game; display-only, no box responds to a click or key | Open (modal) from the debug panel's Scene graph button until Escape or the close button closes it |
 | `scene-select-close` | `button` in `.scene-select` | Closes the scene graph dialog | Always inside the dialog |
 | `scene-select-graph` | `div` in `.scene-select` | Holds the graph Mermaid draws (an `svg`); shows a short message while Mermaid loads or if it fails | Always inside the dialog; redrawn each time the dialog opens |
-| `node` | `g` in the graph `svg` | One box: a scene, or the start box for the top of the script. Set by Mermaid, which also adds its own classes and styles inside the drawing | One per box; clicking it (or Enter or Space on it) starts fresh there |
-| `scene-graph-current` | `g.node` | The box of the scene the player was in when the dialog opened (the start box before the first scene) | One box per drawing |
+| `node` | `g` in the graph `svg` | One box: a scene, a proc, or the start box for the top of the script. Set by Mermaid, which also adds its own classes and styles inside the drawing | One per box; clicking it (or Enter or Space on it) starts fresh there |
+| `proc` | `g.node` | The box of a proc. Set from the engine's graph through Mermaid's class statement; the default styling only tells it apart from a scene's box (dashed outline) | One per proc |
+| `scene-graph-current` | `g.node` | The box of the scene or, while a call is pending, the proc the player was in when the dialog opened (the start box before the first scene) | One box per drawing |
 | `pc-notice` | `p#pc-notice` | Notice that the game is meant for a PC, over the top of the window | Shown only on touch or narrow screens (`pointer: coarse` or width up to 40em) |
 | `error-screen` | `section#errors` | Replaces the game when the script has errors | Shown only when loading produced errors |
 | `error-list` | `ul` in `.error-screen` | Each load error, with its line and message | One item per error, inside the error screen |

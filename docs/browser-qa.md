@@ -25,6 +25,7 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 3. Options opens and closes its panel; the speed slider updates its readout; Restart returns to the top.
 4. The debug panel (Options, "Debug panel") shows the scene list, search narrows it, and a scene button jumps there.
 5. The debug panel opens the scene graph dialog; a click on a box changes nothing, the current scene is marked, and Close closes the dialog. The Options menu has no Scene select button.
+5b. The scene graph draws a proc box (class `proc`) and marks it as the current place while a call is pending.
 5a. Going to a scene from the debug panel keeps a flag toggled beforehand.
 6. Wrapped transcript text gives up empty prompt rows (one long line that wraps over many screen lines).
 7. In a 1600px-wide window, the speed slider keeps its left edge as the slider moves between its lowest, a middle and its highest value.
