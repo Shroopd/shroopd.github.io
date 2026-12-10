@@ -278,3 +278,12 @@ test('kept input through a returning proc destination is fine when the prompt af
     [],
   );
 });
+
+for (const kind of ['slip', 'slap']) {
+  test(`a prompt open only at a ${kind} is checked for neighbors like any other`, () => {
+    assertErrors(
+      `ratedef c /./s mate=1000000000 scene a prompt p1 [item one] a radius=3\nprompt p2 [item onx] a radius=1\n${kind} s1\nclose p1 close p2 land s1 [Lorem.] stop`,
+      [[2, /p2.*unreachable.*p1/i]],
+    );
+  });
+}

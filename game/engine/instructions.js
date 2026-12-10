@@ -197,9 +197,8 @@ export const RESERVED = [...INSTRUCTION_NAMES, 'all'];
 // Facts about each op kind that other modules read, so none keeps its own
 // list of kind names. A kind with no entry has none of them. `text` is an op
 // kind but not an instruction, so it is here too.
-//   lingers: the reveal stays here, so input can match (flow analysis).
-//   timePasses: the neighbor checks treat input as matching here. Kept apart
-//     from `lingers`: they disagree at slip and slap (ticket 04 decides).
+//   lingers: the reveal stays here, so time passes and input can match (the
+//     flow analysis and the neighbor checks both read it).
 //   endsEntrance: ends a scene's or proc's entrance scan.
 //   endsOpeningPace: ends the walk for the opening pace.
 //   fastForward: the op runs a fast-forward to the land with its id.
@@ -207,9 +206,9 @@ export const RESERVED = [...INSTRUCTION_NAMES, 'all'];
 //     wait it meets instead of passing it.
 const FAST = (gapFirst, spendsWaits) => ({ gapFirst, spendsWaits });
 const FACTS = {
-  text: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
-  wait: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
-  stop: { lingers: true, timePasses: true, endsEntrance: true, endsOpeningPace: true },
+  text: { lingers: true, endsEntrance: true, endsOpeningPace: true },
+  wait: { lingers: true, endsEntrance: true, endsOpeningPace: true },
+  stop: { lingers: true, endsEntrance: true, endsOpeningPace: true },
   skip: { endsEntrance: true, endsOpeningPace: true, fastForward: FAST(false, false) },
   slip: { lingers: true, endsEntrance: true, endsOpeningPace: true, fastForward: FAST(true, false) },
   snap: { endsEntrance: true, endsOpeningPace: true, fastForward: FAST(false, true) },
