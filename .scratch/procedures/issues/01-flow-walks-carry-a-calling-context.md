@@ -2,7 +2,7 @@
 
 **What to build:** Make the load-time walks ready to follow calls, with no change in behavior. Today they move through the script one op at a time, and the flow analysis joins every route that reaches a point into one state. Procedures (see `.scratch/procedures/spec.md` and ADR 0007) need each point to be analysed separately per calling route. This ticket adds a calling context to the walk state, always empty for now, and routes every move through one shared "where can the reveal go next from here" function. That way ticket 02 only has to teach that function about `call` and `return`.
 
-**Blocked by:** None (can start immediately).
+**Blocked by:** rate-units 05 (build order, see `.scratch/unified-build/spec.md`).
 
 **Status:** ready-for-agent
 

@@ -53,7 +53,7 @@ Each unit's pattern is searched once over all the script's texts joined in scrip
 26. As the author, I want the gap after a jump or a match to be the one at the destination's position in the script, so that gaps belong to places in the script, wherever the reveal arrives from.
 27. As the author, I want the pace to stay in effect across scenes, jumps and matches, as today.
 28. As the author, I want a script with no settings to reveal everything at once up to the first wait or stop, without a load error, so that "every unit off" is a valid pace.
-29. As the author, I want a go-to into a scene to start at the opening pace (the settings in effect where the start of the game first reveals anything), so that scene select still plays at the right speed.
+29. As the author, I want a go-to into a scene to start at the opening pace (the settings in effect where the start of the game first reveals anything), so that a debug go-to still plays at the right speed.
 30. As the author, I want skip and snap to behave as today, passing every gap, with snap spending the waits it meets, so that fast-forwards don't change.
 31. As the author, I want an invalid regex to be a load error with its line.
 32. As the author, I want a setting for an undeclared suffix to be a load error with its line.

@@ -11,8 +11,20 @@ What the author writes: a sequence of instructions, which control timing, prompt
 _Avoid_: Story file, data, content file
 
 **Scene**:
-A named point in the script that jumps and scene select can go to. Like an assembly label, it marks a place, not a block: the reveal flows on past the next scene unless something stops it.
+A named point in the script that jumps and the debug panel can go to. Like an assembly label, it marks a place, not a block: the reveal flows on past the next scene unless something stops it.
 _Avoid_: Passage, node, room, section
+
+**Procedure**:
+A named point in the script, like a scene, that the reveal reaches only by a call, and that a return later leaves to go back to just after that call. The reveal never flows into one from above, and jumps and matches reach one only while a call is pending, so a fresh start can never begin at one. Like a scene, it has an entrance. Called "proc" for short.
+_Avoid_: Subroutine, function, macro, pseudo-scene
+
+**Call**:
+Going to a procedure while remembering where to come back to. Calls nest, but never in a cycle. A call stays pending through jumps and matches to other procedures, and is dropped, together with every call under it, by any jump or match to a scene.
+_Avoid_: Invoke, gosub
+
+**Return**:
+Going back to just after the most recent pending call. Nothing else is undone: the pace, flags, prompts and transcript stay as the procedure left them.
+_Avoid_: Exit, end proc
 
 **Stop**:
 A wait that never ends: the reveal goes no further until a prompt matches. It is the only way to write an endless gap.
@@ -24,12 +36,12 @@ _Avoid_: End of scene, break, halt
 All the prose revealed since the last clear, as the player sees it, kept apart from the prompts. It is a stream of lines with no paragraphs.
 _Avoid_: Scene text, screen text, scrollback, log
 
-**Scene select**:
-A way to start fresh at any scene, by picking it from a graph of the script.
-_Avoid_: Passage select, level select, chapter select
+**Scene graph**:
+A picture of the script's scenes and procedures and the ways between them, marking where the game is now: the procedure while a call is pending, else the scene. It is only for looking at.
+_Avoid_: Scene select, map, flowchart
 
 **Debug panel**:
-A side panel for the author and instructor that shows the engine's readouts, lets flags be toggled by hand, and lists every scene for a quick start.
+A side panel for the author and instructor that shows the engine's readouts, lets flags be toggled by hand, shows the scene graph, and lists every scene to go to, keeping the flags as they are.
 _Avoid_: Developer overlay, debug menu, dev menu
 
 ### Input
@@ -89,7 +101,7 @@ A chain of a unit's hits in which each one meets the next; a lone hit is a run o
 _Avoid_: Territory, span, group
 
 **Pace**:
-How long the gaps are: for every unit, its three gaps (run start, meet, run end), each given as so many per second or as unlimited, which makes no gap at all. Each unit declares where its three start, and unlimited is the default. A speed of zero would never reveal anything (that is a stop). The pace stays in effect until the script changes it, across scenes, jumps and matches. A change written where a gap falls already applies to that gap. A start from any other scene begins at the opening pace: the one in effect where the start of the game first reveals anything.
+How long the gaps are: for every unit, its three gaps (run start, meet, run end), each given as so many per second or as unlimited, which makes no gap at all. Each unit declares where its three start, and unlimited is the default. A speed of zero would never reveal anything (that is a stop). The pace stays in effect until the script changes it, across scenes, jumps, matches, calls and returns. A change written where a gap falls already applies to that gap. A start from any other scene begins at the opening pace: the one in effect where the start of the game first reveals anything.
 _Avoid_: Rate, speed, tempo
 
 **Wait**:
@@ -117,7 +129,7 @@ A prompt's naming of the prompt that takes over its place in the prompt list whe
 _Avoid_: Bridge, reopen, link
 
 **Entrance**:
-The instructions at the very start of a scene that take no time, up to its first text, wait, stop, jump or next scene. A chained prompt must open in the entrance of the matched prompt's destination.
+The instructions at the very start of a scene or procedure that take no time, up to its first text, wait, stop, jump, call or next scene. A chained prompt must open in the entrance of the matched prompt's destination.
 _Avoid_: Entry, leading run, scene head, opening, threshold
 
 ### State

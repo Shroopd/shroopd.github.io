@@ -1,6 +1,6 @@
 # Spec: Pace units and the skip/snap split
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

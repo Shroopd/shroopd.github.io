@@ -2,7 +2,7 @@
 
 **What to build:** Before the pace changes, reshape the reveal so the change is easy (see `.scratch/rate-units/spec.md`). The script's texts are joined in script order into one stream, with a map from each stream offset back to its text and character. The three reveal paths (per character, whole text, line walk) become one walk that asks "how long is the gap before this offset?" and treats a gap of 0 as part of the current **Step**. Today's `c`, `t` and `l` become three answers to that question. No behavior changes.
 
-**Blocked by:** None (can start immediately).
+**Blocked by:** scene-graph-display-only 01 (build order, see `.scratch/unified-build/spec.md`).
 
 **Status:** ready-for-agent
 

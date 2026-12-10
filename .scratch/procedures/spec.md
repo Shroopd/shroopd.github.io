@@ -2,6 +2,8 @@
 
 Status: ready-for-agent
 
+> **Reconciled 2026-12-09** (`.scratch/unified-build/spec.md`): built after scene-graph-display-only and rate-units. Scene select is gone, so every mention of it below is dropped; the gap and opening-pace stories follow the declared-units pace.
+
 ## Problem Statement
 
 The author wants stretches of script that can be reused, like pseudo-scenes, and run from several places. After one runs, the reveal should carry on where it was called from. Today the only ways to move the reveal are a `jump` or a prompt's destination, and both go to a **Scene** and never come back. To reuse a stretch now, the author either copies it into every place that needs it or writes one copy per caller, each ending in a jump back to its own caller. Either way the copies drift apart as the script changes.
@@ -23,7 +25,7 @@ The rules:
 - `call` and `return` take no time. A fast-forward follows them and keeps going.
 - A `call` ends a scene's entrance. A proc label has an entrance of its own.
 
-All of these are checked when the script loads, with the line. The flow and neighbor checks look at each procedure once for every route that calls it, so they know the caller's open prompts and pace. Procs can't be picked in scene select. The scene graph draws them in their own style, with a dashed edge from each caller. The debug panel lists the pending calls.
+All of these are checked when the script loads, with the line. The flow and neighbor checks look at each procedure once for every route that calls it, so they know the caller's open prompts and pace. The scene graph draws them in their own style, with a dashed edge from each caller. The debug panel lists the pending calls.
 
 ## User Stories
 
@@ -32,7 +34,7 @@ All of these are checked when the script loads, with the line. The flow and neig
 3. As the author, I want `return` to go back to just after the latest pending `call`, so that the caller carries on where it left off.
 4. As the author, I want the text after a `return` to continue on the same screen line, as it does after a jump, so that calls don't add line breaks I didn't write.
 5. As the author, I want `call` and `return` to take no time, so that they don't change the rhythm of my live text.
-6. As the author, I want the gap after the `return` to follow the pace in effect, as it would at any other instruction that takes no time, so that the timing reads straight off the script.
+6. As the author, I want the gap where the reveal arrives after a `call` or `return` to be the one at that position in the script, as after a jump, and the step to carry on through them rather than end there, so that calls don't change the rhythm of my live text.
 7. As the author, I want a pace that a procedure sets to stay in effect after `return`, so that the pace behaves the same way it does across jumps.
 8. As the author, I want flags that a procedure sets or unsets to stay that way after `return`, so that a procedure can record what happened in it.
 9. As the author, I want prompts that were open at the `call` to stay open while the procedure runs, so that a call doesn't take choices away from the player.
@@ -62,16 +64,15 @@ All of these are checked when the script loads, with the line. The flow and neig
 33. As the author, I want a fast-forward to follow a `call` into the procedure and a `return` back out, and keep going, so that calling a procedure doesn't cut a snap short the way a jump does.
 34. As the author, I want a `snapstop` inside a procedure to serve a `snap`, a `slap` or a prompt in the caller, so that a fast-forward can land inside a procedure.
 35. As the author, I want a jump or match to a scene during a fast-forward to end it as it does today, even inside a procedure, so that the fast-forward rules don't change.
-36. As the author, I want the opening-pace check to follow the start of the game through calls, so that text in a procedure that comes before any `rate` or `late` is caught.
+36. As the author, I want the opening pace to follow the start of the game through calls and returns, so that settings met inside a procedure called before the first reveal count.
 37. As the author, I want the flow checks (stuck stop, endings, unreachable text, running off the end) to look at each procedure once for every route that calls it, so that a warning reflects what is really open at that point.
 38. As the author, I want a stop inside a procedure with no prompts open on every route to count as an ending, so that a procedure can end the game.
 39. As the author, I want text in a procedure that no call ever reaches to be reported as unreachable, so that dead procedures show up.
 40. As the author, I want the neighbor checks (shared ids, dominated prompts, typing through, kept input) to compare a procedure's prompts with the caller's prompts open at each call, so that clashes between them are caught.
 41. As the author, I want each warning inside a procedure reported once per line, not once per calling route, so that the warning list stays short.
 42. As the author, I want the load to stay fast for a script the size of a class project, even when procedures are called from many places, so that reloading stays quick.
-43. As the author, I want scene select not to offer procedures, so that I never start the game somewhere a `return` has nothing to go back to.
 44. As the author, I want the debug panel's go-to (and `game.goTo`) to refuse a proc label, so that the same holds there.
-45. As the author, I want Restart, scene select and go-to to clear every pending call, so that a fresh start is always fresh.
+45. As the author, I want Restart and go-to to clear every pending call, so that a fresh start is always fresh.
 46. As the author, I want the scene graph to draw each procedure as a box in a style of its own, so that I can tell procedures from scenes at a glance.
 47. As the author, I want a dashed edge from every scene or procedure that calls a procedure, so that I can see where each procedure is used.
 48. As the author, I want no edge drawn back from a `return`, so that the graph doesn't fill with edges back to every caller.
@@ -88,14 +89,15 @@ All of these are checked when the script loads, with the line. The flow and neig
 ## Implementation Decisions
 
 - **Instruction registry.** The registry gains `proc` (a name, with an optional `title=`), `call` (a name, with an optional `if=`) and `return` (no operand, with an optional `if=`). The names become reserved, and the editor grammar's instruction rule gains them.
-- **Labels.** Scenes and procs share one namespace, so a duplicate across the two is a load error. The compiled program keeps procs apart from scenes, so that anything that lists or starts at scenes (scene select, `scenes()`, `goTo`) sees only scenes. `goTo` throws a `RangeError` for a proc name, as it does for an unknown scene.
+- **Labels.** Scenes and procs share one namespace, so a duplicate across the two is a load error. The compiled program keeps procs apart from scenes, so that anything that lists or starts at scenes (the debug panel's scene list, `scenes()`, `goTo`) sees only scenes. `goTo` throws a `RangeError` for a proc name, as it does for an unknown scene.
 - **Destination checks.** `call` must name a proc. A jump, prompt destination or `fallback` may name a scene or a proc, and the flow checks enforce that a proc target only ever has a call pending.
 - **Runtime state.** The game keeps a stack of return points. `call` pushes the position after itself and goes to the proc. `return` pops and goes there. A jump or match to a scene empties the stack. A jump or match to a proc keeps it. `goTo` (Restart included) empties it. Neither `call` nor `return` spends a gap or touches `#gapDue` or the pace. A taken `call` or `return` doesn't end a fast-forward. A taken jump still does.
 - **Entrance.** `call` is added to the instructions that end an entrance. The entrance scan, which today starts at a `scene`, also starts at a `proc`. The chain check accepts a proc label as a destination or fallback.
 - **Flow analysis.** The route walk carries the stack of pending return points as part of its state. `call` pushes, `return` pops (when the stack is empty, that is the "return with no call pending" error), and a jump or match to a scene empties the stack. The checks run on these stacks: flowing into a proc label (which includes flowing past a `scene` from inside a call), reaching a proc label with an empty stack, and a cycle of calls. A cycle is found on the static call graph before the walk, so the walk always ends. Each procedure is analysed once per distinct calling route (stack and open prompts). Warnings and errors are collected per line and reported once.
-- **Opening pace.** The opening-pace walk follows calls and returns like any other route.
+- **Opening pace.** The walk that finds the opening pace (the full set of unit settings in effect where the start of the game first reveals anything, from rate-units) follows calls and returns like any other route.
+- **Steps.** A taken `call` or `return` doesn't end a step. The reveal measures the gap at the character it arrives at, by its position in the script, as after a jump. A taken jump still ends a step.
 - **Neighbor checks.** `timePasses` treats `call` and `return` as taking no time. `openedBeforeWait` and the kept-input walk follow calls into procedures and returns back, with the same per-route stack.
-- **Scene graph.** `game.graph()` gains proc nodes, each `{ proc, title }` or with a `kind: 'proc'` marker (implementer's choice, documented in the engine's public-seam comment), and an edge kind `'call'` that carries a condition like `'jump'`. A route doesn't stop at a `call`. A `return` ends a proc's route with no edge. `mermaidGraph()` draws proc nodes in their own shape or class and `call` edges dashed. The page's scene select ignores proc nodes when picking a start.
+- **Scene graph.** `game.graph()` gains proc nodes, each `{ proc, title }` or with a `kind: 'proc'` marker (implementer's choice, documented in the engine's public-seam comment), and an edge kind `'call'` that carries a condition like `'jump'`. A route doesn't stop at a `call`. A `return` ends a proc's route with no edge. `mermaidGraph()` draws proc nodes in their own shape or class and `call` edges dashed. The graph is display-only; its current-place mark follows `view.scene`, so it marks the proc's box while a call is pending.
 - **View.** The game view gains `pendingCalls`: `[{ proc, returnLine }]`, most recent first, empty when no call is pending. `view.scene` names the last label passed, scene or proc. The debug panel renders `pendingCalls`.
 - **Docs.** `docs/script-syntax.md` gains the three instructions, a section on procedures, the new load errors, and `call` in the entrance list. The engine's public-seam comment documents `pendingCalls`, the proc nodes and `call` edges, and that `goTo` refuses procs.
 
@@ -105,7 +107,7 @@ All of these are checked when the script loads, with the line. The flow and neig
 - **Engine, through `load()`** (the main seam): new feature test files for procedures (runtime behavior, load errors, and flow and neighbor checks across calls), plus cases added where a feature already has its own file: the entrance and chains across proc labels in the chain tests, fast-forwards across `call` and `return` in the snap tests, the opening pace through calls in the opening-pace tests, `goTo` clearing calls and refusing procs in the goto tests, and graph nodes and edges in the scene-graph tests. Prior art: `chain.test.js`, `snap.test.js`, `flow-checks.test.js`, `neighbor-checks.test.js`, `goto.test.js`, `scene-graph.test.js`, and the shared helpers in `helpers.js`.
 - **`mermaidGraph()`**: cases for proc nodes and dashed `call` edges, after `mermaid-graph.test.js`.
 - **Editor grammar**: the existing test reads `INSTRUCTION_NAMES` and fails until the grammar lists the new instructions. Add name highlighting after `proc` and `call` in the way the recent grammar commit did for `snap` and the others.
-- **Browser QA**: scene select offers no proc as a start, and the debug panel lists pending calls, in `qa/browser-qa.js`. Anything the QA script can't drive goes on the manual checklist in `docs/browser-qa.md`.
+- **Browser QA**: the scene graph shows proc boxes and marks the proc while a call is pending, and the debug panel lists pending calls, in `qa/browser-qa.js`. Anything the QA script can't drive goes on the manual checklist in `docs/browser-qa.md`.
 - **Performance**: one test loads a generated script in which a procedure is called from many sites and calls other procedures a few levels deep, and asserts that the load finishes within a generous bound. This guards the per-route analysis against blow-up.
 - All test scripts use placeholders only (`room_a`, `proc_a`, `item_1`, `lorem ipsum`).
 
@@ -114,10 +116,10 @@ All of these are checked when the script loads, with the line. The flow and neig
 - Arguments or local state for procedures. Flags remain the only state, and they are global.
 - Recursion, direct or indirect.
 - Restoring anything at `return` (pace, prompts, transcript, flags).
-- Starting the game at a procedure from scene select or go-to.
+- Starting the game at a procedure from a go-to.
 - An edge back from `return` in the scene graph.
 - A `return` that goes anywhere other than just after the latest pending call (no "return to" a label, no popping several calls at once).
-- Changes to the pace-units work (units, skip and snap). Where that work renames fast-forwards, this feature follows its terms. Neither depends on the other.
+- Changes to the pace work (declared units, skip and snap). This feature is built after rate-units and follows its terms.
 
 ## Further Notes
 
@@ -126,5 +128,5 @@ All of these are checked when the script loads, with the line. The flow and neig
   - Flowing on past a `scene` label from inside a call is a load error (story 22), not a silent drop of the pending calls.
   - `proc` accepts `title=` (story 27).
   - `view.scene` names a proc label while inside one (story 53).
-- The pace-units branch is changing the reveal loop and the fast-forwards at the same time. Whichever lands second will have to merge into the reveal loop (`#run`, the fast-forward paths) and the flow walk.
+- rate-units lands first and replaces the reveal loop with one step walk; `call` and `return` are built into that walk.
 - Following the authorship rule, nothing here writes story content. The debug-room scene for procedures uses labels only.

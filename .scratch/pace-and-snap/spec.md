@@ -1,6 +1,6 @@
 # Spec: Pace is a speed; snap and slap instructions
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
