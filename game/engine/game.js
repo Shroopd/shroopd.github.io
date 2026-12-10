@@ -207,14 +207,19 @@ export class Game {
     };
   }
 
-  // The pace in effect, and the time left in the wait the reveal is at, both
+  // Every unit's three settings in declaration order (gaps per second, null
+  // for inf), the time left in the wait the reveal is at, both
   // scaled by the multiplier, and whether the reveal is at a stop.
   #timing() {
     const op = this.#program.ops[this.#pc];
     const inWait = !this.#waiting && !this.#stopped && op?.kind === 'wait';
     return {
-      speed: null,
-      unit: null,
+      units: [...this.#units].map(([suffix, s]) => ({
+        suffix,
+        rate: perSecond(s.rate),
+        mate: perSecond(s.mate),
+        late: perSecond(s.late),
+      })),
       waitLeftMs: inWait ? Math.max(0, op.ms - this.#budget) * this.#multiplier : null,
       atStop: this.#waiting,
     };
@@ -743,6 +748,11 @@ function linesOf(prose) {
 
 // A copy of a register of declared units (suffix -> { rate, mate, late }), so
 // settings changed in play never touch the program's.
+// A setting in ms per gap as gaps per second, null for no gap.
+function perSecond(msPerGap) {
+  return msPerGap === 0 ? null : Number((1000 / msPerGap).toPrecision(6));
+}
+
 function copyRegister(register) {
   return new Map([...register].map(([suffix, settings]) => [suffix, { ...settings }]));
 }

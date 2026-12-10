@@ -120,19 +120,19 @@ ${word} ${pace} [AB] stop`);
   ]);
 });
 
-test('a bare pace number is an error that says to write c', () => {
+test('a bare pace number is an error that says to use a unit suffix', () => {
   for (const word of ['rate', 'late']) {
     assertErrors([`${word} 20`, `${word} 2.5`, 'stop'].join('\n'), [
-      [1, new RegExp(`write ${word} 20c`)],
-      [2, new RegExp(`write ${word} 2.5c`)],
+      [1, new RegExp(`like ${word} 20c`)],
+      [2, new RegExp(`like ${word} 2.5c`)],
     ]);
   }
 });
 
-test('a pace in seconds is an error that suggests the c value or the t unit', () => {
+test('a pace in seconds is an error that suggests the c value', () => {
   for (const word of ['rate', 'late']) {
     assertErrors([`${word} 0.5s`, `${word} 0.3s`, `${word} 4s`, `${word} 0.0001s`, 'stop'].join('\n'), [
-      [1, new RegExp(`seconds per gap is gone.*${word} 2c.*${word} 2t`, 'i')],
+      [1, new RegExp(`seconds per gap is gone.*like ${word} 2c`, 'i')],
       [2, new RegExp(`${word} 3\.33c`)],
       [3, new RegExp(`${word} 0\.25c`)],
       [4, new RegExp(`${word} 10000c`)],
@@ -162,7 +162,7 @@ test('pace 0 with any unit is an error that points to stop', () => {
 
 test("a pace error is on the operand's line", () => {
   assertErrors('rate\n20\nlate\n0.5s\nstop', [
-    [2, /write rate 20c/],
+    [2, /like rate 20c/],
     [4, /seconds per gap is gone/i],
   ]);
 });

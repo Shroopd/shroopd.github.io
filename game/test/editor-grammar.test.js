@@ -68,8 +68,8 @@ test('every grammar pattern is a valid regular expression', () => {
 test('the time, setting and comment rules match their cases', () => {
   const { repository } = json('syntaxes/adv.tmLanguage.json');
   const time = new RegExp(repository.time.match);
-  for (const yes of ['20', '2.5', '.5', '2s', '0.5s', '20c', '2t', '2l', '.5c']) assert.ok(time.test(yes), yes);
-  for (const no of ['x20', 'item_20', 'p1']) assert.ok(!time.test(no), no);
+  for (const yes of ['20', '2.5', '.5', '2s', '0.5s', '20c', '2t', '2l', '.5c', '3p', 'infc', 'infp']) assert.ok(time.test(yes), yes);
+  for (const no of ['x20', 'item_20', 'p1', 'inf', 'info_1']) assert.ok(!time.test(no), no);
   const setting = new RegExp(repository.setting.match);
   assert.deepEqual(setting.exec('if=!flag_1').slice(1), ['if', '=', '!', 'flag_1']);
   assert.deepEqual(setting.exec('radius=2').slice(1), ['radius', '=', '', '2']);
@@ -93,4 +93,13 @@ test('a prompt\'s text is a string and its destination a name; other texts are p
   }
   const { tokenTypes } = json('package.json').contributes.grammars[0];
   assert.equal(tokenTypes['constant.character.escape.adv'], 'string');
+});
+
+test('a ratedef is a keyword, a suffix, a regex (even one holding brackets) and its flags', () => {
+  const { repository, patterns } = json('syntaxes/adv.tmLanguage.json');
+  assert.ok(patterns.some((p) => p.include === '#ratedef'));
+  const rule = new RegExp(repository.ratedef.match);
+  assert.deepEqual(rule.exec('ratedef u /[a-z]+\\/x/s mate=2').slice(1), ['ratedef', 'u', '/', '[a-z]+\\/x', '/', 's']);
+  assert.deepEqual(rule.exec('ratedef p /(?=\\n)/').slice(1), ['ratedef', 'p', '/', '(?=\\n)', '/', '']);
+  assert.equal(repository.ratedef.captures[4].name, 'string.regexp.adv');
 });

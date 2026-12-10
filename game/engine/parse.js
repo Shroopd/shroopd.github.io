@@ -149,14 +149,14 @@ class Reader {
     return { value: Number(match[1]), unit: match[2], line: next.line };
   }
 
-  // A pace operand: a speed with a unit, like 20c (characters per second),
-  // 2l (lines per second) or 2t (texts per second). A bare number and the old seconds (0.5s) are read
+  // A pace operand: a speed with a declared unit's suffix, like 20c (20 per
+  // second), or infc for no gap. A bare number and the old seconds (0.5s) are read
   // only to say what to write instead. Returns { value, unit, line } with
   // value above zero.
   pace(what) {
     const next = this.#operand(`pace for ${what}`);
     const bad = () =>
-      new ScriptError(`Bad pace "${next.value}" for ${what}: write a speed and a unit, like ${what} 20c (characters per second), ${what} 2l (lines per second) or ${what} 2t (texts per second)`, next.line);
+      new ScriptError(`Bad pace "${next.value}" for ${what}: write a speed and a unit suffix, like ${what} 20c (20 per second), or ${what} infc for no gap`, next.line);
     const infinite = /^inf([a-z]+)$/.exec(next.value);
     if (infinite) {
       if (infinite[1] === 's' || infinite[1] === 'inf') throw bad();
@@ -170,11 +170,11 @@ class Reader {
       throw new ScriptError(`${what} ${next.value} would never reveal the next step: write stop for an endless wait`, next.line);
     }
     if (unit === '') {
-      throw new ScriptError(`${what} ${next.value} needs a unit: write ${what} ${shortNumber(number)}c for characters per second`, next.line);
+      throw new ScriptError(`${what} ${next.value} needs a unit: write the suffix of a declared unit, like ${what} ${shortNumber(number)}c`, next.line);
     }
     if (unit === 's') {
       const c = shortNumber(1 / number);
-      throw new ScriptError(`Seconds per gap is gone: write ${what} ${c}c for the same speed in characters per second, or use the t or l unit, like ${what} ${c}t for texts per second`, next.line);
+      throw new ScriptError(`Seconds per gap is gone: write a speed per second with a declared unit's suffix, like ${what} ${c}c`, next.line);
     }
     if (!/^[a-z]+$/.test(unit)) throw bad();
     return { value: number, unit, inf: false, line: next.line };

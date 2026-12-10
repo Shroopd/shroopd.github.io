@@ -32,6 +32,17 @@ test('timing reports the time left in a wait, and when the reveal is at a stop',
   assert.equal(game.view().timing.atStop, true);
 });
 
+test('timing lists every unit with its three settings per second, in declaration order, null for inf', () => {
+  const game = play('ratedef c /./s mate=30 ratedef p /[.,]/ late=2 scene a [Lorem.] rate 4p stop');
+  assert.deepEqual(game.view().timing.units, [
+    { suffix: 'c', rate: null, mate: 30, late: null },
+    { suffix: 'p', rate: null, mate: null, late: 2 },
+  ]);
+  game.tick(1000);
+  assert.deepEqual(game.view().timing.units[1].rate, 4);
+  assert.equal('speed' in game.view().timing, false);
+});
+
 test('a stop reached with no prompts open is an ending, not a runtime warning', () => {
   const game = play('ratedef c /./s mate=1000000000 scene a [Lorem.]\nstop');
   assert.deepEqual(game.view().runtimeWarnings, []);

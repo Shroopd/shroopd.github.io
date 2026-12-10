@@ -310,14 +310,14 @@ function drawDebugPanel(view) {
   }
 }
 
-// The debug panel's timing line: the pace in effect, then the time left in a
-// wait, or that the reveal is at a stop.
-const UNIT_NAMES = { c: 'characters', l: 'lines', t: 'texts' };
-function timingReadout({ speed, unit, waitLeftMs, atStop }) {
-  const pace = speed === null ? 'none' : `${Number(speed.toPrecision(3))} ${UNIT_NAMES[unit]} per second`;
-  if (atStop) return `Pace ${pace}; at a stop`;
-  if (waitLeftMs !== null) return `Pace ${pace}; wait, ${(waitLeftMs / 1000).toFixed(1)} s left`;
-  return `Pace ${pace}`;
+// The debug panel's timing line: each unit's three settings, then the time
+// left in a wait, or that the reveal is at a stop.
+function timingReadout({ units, waitLeftMs, atStop }) {
+  const setting = (n) => (n === null ? 'inf' : `${Number(n.toPrecision(3))}/s`);
+  const pace = units.length === 0 ? 'no units' : units.map((u) => `${u.suffix}: rate ${setting(u.rate)} · mate ${setting(u.mate)} · late ${setting(u.late)}`).join('; ');
+  if (atStop) return `${pace}; at a stop`;
+  if (waitLeftMs !== null) return `${pace}; wait, ${(waitLeftMs / 1000).toFixed(1)} s left`;
+  return pace;
 }
 
 // How many screen lines an element's text takes as laid out: its height in

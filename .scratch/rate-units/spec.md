@@ -1,6 +1,6 @@
 # Spec: Declared rate units
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

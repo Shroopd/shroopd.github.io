@@ -70,7 +70,7 @@ An instruction is handled in several modules. Work through this list; the names 
   - `destinations`: where the op can send the reveal (jumps, prompt targets).
   - the id checks in `compile` (prompts, `close`, `land`) and the scene collection.
 - `Game` in `engine/game.js`:
-  - `#run`: the reveal loop, a `switch` on op kind that throws on an unhandled kind; instant ops fall through to `#applyInstant`. Decide whether the op spends time (as `wait` and `late` do, through `#spend`) and how it touches `#gapDue` and `#pace`.
+  - `#run`: the reveal loop, a `switch` on op kind that throws on an unhandled kind; instant ops fall through to `#applyInstant`. Decide whether the op spends time (as `wait` does, through `#spend`) and how it touches `#gapDue` and `#units`.
   - `#timing`: the readout, if the op makes the reveal wait.
   - `#fastForward`, `#snapOn`: what a skip or snap does when it reaches the op.
   - `#openPrompt`, `#matchOnOpen`, `#commit`, `#closePrompts`: only if the instruction touches prompts.

@@ -3,6 +3,7 @@
   "scopeName": "source.adv",
   "patterns": [
     { "include": "#comment" },
+    { "include": "#ratedef" },
     { "include": "#prompt" },
     { "include": "#text" },
     { "include": "#close-all" },
@@ -16,6 +17,17 @@
     "comment": {
       "name": "comment.line.number-sign.adv",
       "match": "#.*$"
+    },
+    "ratedef": {
+      "match": "\\b(ratedef)\\s+([a-z]+)\\s+(/)((?:\\\\.|[^/\\\\\\n])*)(/)([a-z]*)",
+      "captures": {
+        "1": { "name": "keyword.control.adv" },
+        "2": { "name": "entity.name.type.adv" },
+        "3": { "name": "punctuation.definition.string.begin.adv" },
+        "4": { "name": "string.regexp.adv" },
+        "5": { "name": "punctuation.definition.string.end.adv" },
+        "6": { "name": "keyword.other.adv" }
+      }
     },
     "prompt": {
       "begin": "\\b(prompt)\\s+([A-Za-z0-9_]+)\\s*(\\[)",
@@ -78,7 +90,7 @@
     },
     "time": {
       "name": "constant.numeric.adv",
-      "match": "(?<![\\w.])(?:\\d+(?:\\.\\d+)?|\\.\\d+)[clst]?\\b"
+      "match": "(?<![\\w.])(?:(?:\\d+(?:\\.\\d+)?|\\.\\d+)[a-z]*|inf[a-z]+)\\b"
     },
     "instruction": {
       "name": "keyword.control.adv",

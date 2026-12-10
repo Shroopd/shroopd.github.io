@@ -329,14 +329,14 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       assert(await page(`${boxes}[0].checked`), 'the flag was cleared by going to a scene');
     });
 
-    await check('the timing readout shows the pace, the time left in a wait, and a stop', async () => {
+    await check('the timing readout shows each unit settings, the time left in a wait, and a stop', async () => {
       await reload();
       await openOptions();
       await page(`document.getElementById('debug-panel-toggle').click()`);
       const readout = () => page(`document.querySelector('.debug-panel-timing').textContent`);
-      await until(async () => (await readout()) === 'Pace none; at a stop', `the stop readout (was "${await readout()}")`);
+      await until(async () => (await readout()) === 'c: rate inf · mate 1000000000/s · late inf; at a stop', `the stop readout (was "${await readout()}")`);
       await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene D').click()`);
-      await until(async () => /^Pace none; wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
+      await until(async () => /^c: rate 20\/s · mate 20\/s · late 20\/s; wait, \d\.\d s left$/.test(await readout()), `the wait readout (was "${await readout()}")`);
       await page(`document.getElementById('debug-panel-toggle').click()`);
     });
 
