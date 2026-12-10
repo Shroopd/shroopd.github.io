@@ -14,6 +14,7 @@ import { INSTANT } from './instructions.js';
 // the stops that are endings (see flow.js), empty without a flow analysis.
 // program.openingPace is the pace ({ msPerGap, step }) the script chooses before it
 // reveals anything (see openingPaceOf), INSTANT when the script has errors.
+// program.stream is the text stream and its offset map (see textStream).
 // program.reserved maps each prompt op to its reserved length (reservation.js).
 export function compile(ops, { checkFlow = true } = {}) {
   const errors = [];
@@ -88,7 +89,26 @@ export function compile(ops, { checkFlow = true } = {}) {
 
   const endings = flow ? flow.endings : new Set();
   const reserved = reservations(ops);
-  return { program: { ops, scenes, flags: [...flags], flow, endings, reserved, openingPace }, errors, warnings };
+  const stream = textStream(ops);
+  return { program: { ops, scenes, flags: [...flags], flow, endings, reserved, openingPace, stream }, errors, warnings };
+}
+
+// The script's texts joined in script order (after escapes) into one stream of
+// characters, with the map from each text op's index to its span in the
+// stream. Returns { chars, texts }: chars is an array of characters (a
+// character is a code point), and texts maps an op index to { start, end }
+// (the offsets of its first character and just past its last; an empty text
+// has start === end).
+function textStream(ops) {
+  const chars = [];
+  const texts = new Map();
+  ops.forEach((op, index) => {
+    if (op.kind !== 'text') return;
+    const start = chars.length;
+    for (const char of op.text) chars.push(char);
+    texts.set(index, { start, end: chars.length });
+  });
+  return { chars, texts };
 }
 
 // Warns once per flag, on the line of its first check or set: a flag checked

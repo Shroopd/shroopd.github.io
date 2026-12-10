@@ -234,8 +234,7 @@ export class Game {
     const ops = this.#program.ops;
     for (let steps = 0; ; steps++) {
       if (steps > MAX_INSTANT_STEPS) this.#stopped = true;
-      const held = this.#handOver;
-      if (held && (this.#pc < held.start || this.#pc >= held.end)) this.#endHandOver();
+      this.#endHandOverIfLeft();
       if (this.#waiting || this.#stopped) {
         this.#budget = 0;
         return;
@@ -251,11 +250,7 @@ export class Game {
       }
       switch (op.kind) {
         case 'text':
-          if (this.#step === 'l') {
-            if (!this.#lineStep()) return;
-            break;
-          }
-          if (!this.#revealText(op)) return;
+          if (!this.#stepFrom()) return;
           break;
         case 'rate':
           this.#setPace(op);
@@ -498,12 +493,18 @@ export class Game {
     return true;
   }
 
-  // A line step, from a text op: spends the gap before it, then walks on like
-  // a snap to just before the next line break (see #fastForward). The walk
-  // leaves the reveal at a wait, a stop or a taken jump for the loop to deal
-  // with, or at the break, where the next step begins. Returns false when the
-  // budget runs out in the gap.
-  #lineStep() {
+  // A step, from a text op: spends the gap before it, then walks on (see
+  // #fastForward) to the next character whose gap is longer than 0. The walk
+  // leaves the reveal at that character, a wait, a stop or a taken jump for the
+  // loop to deal with. Returns false when the budget runs out in the gap.
+  #stepFrom() {
+    // An empty text has no character to take a gap at c; at l and t it is a step.
+    const { start, end } = this.#program.stream.texts.get(this.#pc);
+    if (this.#step === 'c' && start === end) {
+      this.#pc++;
+      this.#offset = 0;
+      return true;
+    }
     if (this.#gapDue && !this.#spend(this.#pace)) return false;
     this.#gapDue = false;
     this.#fastForward(
@@ -513,6 +514,32 @@ export class Game {
       true,
     );
     return true;
+  }
+
+  // How long the gap is before the character at `offset` in the text stream
+  // (`first`: it is the first character of its text), at the pace in effect,
+  // for a step of this unit. The unit is the answer: c has a gap before every character, l before
+  // each line break, t before each text.
+  #gapBefore(unit, offset, first) {
+    switch (unit) {
+      case 'l':
+        return this.#program.stream.chars[offset] === LINE_BREAK ? this.#pace : 0;
+      case 't':
+        return first ? this.#pace : 0;
+      default:
+        return this.#pace;
+    }
+  }
+
+  // How long the gap is at an instruction that spends it (late, slip, slap),
+  // or null where the step has no gap at all (inside a line step).
+  #gapHere(unit) {
+    return unit === 'l' ? null : this.#pace;
+  }
+
+  #endHandOverIfLeft() {
+    const held = this.#handOver;
+    if (held && (this.#pc < held.start || this.#pc >= held.end)) this.#endHandOver();
   }
 
   // Fast-forwards the clock from where the reveal is, following normal flow,
@@ -525,32 +552,46 @@ export class Game {
   // effect. With `spendWaits`, a wait ends the walk at the wait (returning
   // true) for the caller to spend; otherwise waits are passed.
   //
-  // With `lineStep`, the walk is one line step: it also ends just before the
-  // next line break (the one that starts the next step, unless nothing has
-  // shown yet, when the break is the step's first character), and it takes a
-  // pace change without touching the gap, since a step has no gap inside it.
-  // A skip or snap met on the way runs (a slip or slap as a skip or snap, as
-  // there is no gap there) and ends the step.
-  #fastForward(isStop, onPrompt, spendWaits, lineStep = false) {
+  // With `step`, the walk is one step: it also ends just before the next
+  // character whose gap is longer than 0 (see #gapBefore; the step's first
+  // character is exempt, its gap having been spent by the caller), or just before
+  // a late, slip or slap that has a gap to spend there. It takes a pace change
+  // without touching the gap, since a step has no gap inside it. A skip or snap
+  // met on the way runs (a slip or slap as a skip or snap, as there is no gap
+  // there) and ends the step.
+  #fastForward(isStop, onPrompt, spendWaits, step = false) {
     const ops = this.#program.ops;
-    let atStart = true;
+    const { chars: stream, texts } = this.#program.stream;
+    const unit = this.#step; // what the step is, as the walk starts: a pace change inside it does not change that
+    let shown = false; // the step has shown something (a text at t counts, even if empty)
     for (; this.#pc < ops.length; this.#pc++) {
+      if (step) this.#endHandOverIfLeft();
       const op = ops[this.#pc];
       if (isStop(op)) return;
       switch (op.kind) {
         case 'text': {
-          const chars = [...op.text];
-          let end = chars.length;
-          if (lineStep) {
-            const skipFirst = atStart && chars[this.#offset] === LINE_BREAK ? 1 : 0;
-            const found = chars.indexOf(LINE_BREAK, this.#offset + skipFirst);
-            if (found !== -1) end = found;
+          const { start, end: textEnd } = texts.get(this.#pc);
+          const length = textEnd - start;
+          let end = length;
+          if (step) {
+            if (length === 0) {
+              if (unit === 't' && shown && this.#gapDue && this.#pace > 0) return;
+            }
+            for (let i = this.#offset; i < length; i++) {
+              const first = !shown && i === this.#offset;
+              const due = i > this.#offset || this.#gapDue;
+              if (!first && due && this.#gapBefore(unit, start + i, i === 0) > 0) {
+                end = i;
+                break;
+              }
+            }
           }
-          this.#show(chars.slice(this.#offset, end));
-          if (chars.length > this.#offset) atStart = false;
-          // An empty text is a step only at t, as in #revealText.
-          if (chars.length > 0 || this.#step === 't') this.#gapDue = true;
-          if (end < chars.length) {
+          this.#show(stream.slice(start + this.#offset, start + end));
+          if (length > this.#offset) shown = true;
+          // An empty text is a step only at t.
+          if (length > 0 || this.#step === 't') this.#gapDue = true;
+          if (length === 0 && this.#step === 't') shown = true;
+          if (end < length) {
             this.#offset = end;
             return;
           }
@@ -560,10 +601,13 @@ export class Game {
         case 'rate':
           this.#setPace(op);
           break;
-        case 'late':
+        case 'late': {
+          const here = step ? this.#gapHere(unit) : this.#pace;
+          if (step && here !== null && this.#gapDue && here > 0) return;
           this.#setPace(op);
-          if (!lineStep) this.#gapDue = false;
+          if (!step || here !== null) this.#gapDue = false;
           break;
+        }
         case 'wait':
           if (spendWaits) return true;
           this.#gapDue = false;
@@ -580,7 +624,10 @@ export class Game {
         case 'slip':
         case 'snap':
         case 'slap':
-          if (lineStep) {
+          if (step) {
+            const here = op.kind === 'slip' || op.kind === 'slap' ? this.#gapHere(unit) : null;
+            if (here !== null && this.#gapDue && here > 0) return;
+            if (here !== null) this.#gapDue = false;
             this.#pc++;
             const fast = op.kind === 'snap' || op.kind === 'slap' ? 'snap' : 'skip';
             this.#commandFastForward({ kind: fast, id: op.id });
@@ -703,30 +750,6 @@ export class Game {
   // Adds revealed characters to the transcript.
   #show(chars) {
     this.#prose += chars.join('');
-  }
-
-  // Reveals a text op as far as the budget pays for: each character shows
-  // once the gap before it is over. Returns true when every character has
-  // shown and the reveal can move on.
-  #revealText(op) {
-    const chars = [...op.text];
-    if (this.#step === 't') {
-      // A whole text is one step, an empty one too.
-      if (this.#gapDue && !this.#spend(this.#pace)) return false;
-      this.#show(chars.slice(this.#offset));
-      this.#gapDue = true;
-      this.#pc++;
-      this.#offset = 0;
-      return true;
-    }
-    for (; this.#offset < chars.length; this.#offset++) {
-      if (this.#gapDue && !this.#spend(this.#pace)) return false;
-      this.#show([chars[this.#offset]]);
-      this.#gapDue = true;
-    }
-    this.#pc++;
-    this.#offset = 0;
-    return true;
   }
 }
 
