@@ -66,12 +66,8 @@ export const INSTRUCTIONS = {
   // keeps it out of the ops (parse() returns it apart).
   ratedef(r) {
     const suffix = r.word('unit suffix');
-    if (!/^[a-z]+$/.test(suffix.value)) {
-      throw new ScriptError(`The unit suffix "${suffix.value}" must be one or more lowercase letters`, suffix.line);
-    }
-    if (suffix.value === 's' || suffix.value === 'inf') {
-      throw new ScriptError(`"${suffix.value}" can't be a unit suffix: it is already taken (wait 2s, infu)`, suffix.line);
-    }
+    const problem = suffixProblem(suffix.value);
+    if (problem) throw new ScriptError(problem, suffix.line);
     const regex = r.regex('regex like /./s');
     if (regex.flags.includes('y')) throw new ScriptError('The y flag is not allowed in a ratedef regex', regex.line);
     const flags = regex.flags.includes('g') ? regex.flags : regex.flags + 'g';
@@ -232,7 +228,49 @@ const NAME = /^[A-Za-z0-9_]+$/;
 // Whether a word can be a name: letters, digits and underscores, and not
 // reserved.
 export function isName(word) {
-  return NAME.test(word) && !RESERVED.includes(word);
+  return nameProblem(word, '') === null;
+}
+
+// What is wrong with a word as a name, or null if nothing: `invalid` (the
+// message) when it is not letters, digits and underscores, or the reserved-word
+// message.
+export function nameProblem(word, invalid) {
+  if (typeof word !== 'string' || !NAME.test(word)) return invalid;
+  if (RESERVED.includes(word)) return `"${word}" is reserved and can't be a name`;
+  return null;
+}
+
+// Whether a condition holds: no condition always holds; otherwise the flag's
+// state (`isSet(flag)`) must differ from `negated`.
+export function conditionHolds(condition, isSet) {
+  return !condition || isSet(condition.flag) !== condition.negated;
+}
+
+// Where an op can send the reveal: the scene or proc names a jump or a prompt
+// (its destination and fallback) names.
+export function destinations(op) {
+  if (op.kind === 'jump') return [op.target];
+  if (op.kind === 'prompt') return op.fallback ? [op.destination, op.fallback] : [op.destination];
+  return [];
+}
+
+// destinations() plus the proc a call names.
+export function callTargets(op) {
+  return op.kind === 'call' ? [op.target] : destinations(op);
+}
+
+// Whether a label (a scene or proc name) is a proc.
+export function isProc(ops, labels, name) {
+  return ops[labels.get(name)].kind === 'proc';
+}
+
+// Whether `op` is where the skip of a matched prompt ends: its close (or a
+// close all) for skip=close, its land for skip=land.
+export function skipEndsAt(prompt, op) {
+  return (
+    (prompt.skip === 'close' && op.kind === 'close' && (op.all || op.id === prompt.id)) ||
+    (prompt.skip === 'land' && op.kind === 'land' && op.id === prompt.id)
+  );
 }
 
 // The pace operand as the op's fields: the ms of script time per gap (0 for
@@ -246,11 +284,38 @@ function pace(r, what) {
 // ms per gap, 0 for no gap.
 function speedValue(key, value) {
   if (value === 'inf') return 0;
-  if (typeof value !== 'string' || !/^(\d+(?:\.\d+)?|\.\d+)$/.test(value)) {
+  if (typeof value !== 'string' || !new RegExp(`^${NUMBER}$`).test(value)) {
     throw bad(`${key} must be a speed without a suffix (like ${key}=20) or inf`);
   }
-  if (Number(value) === 0) throw bad(`${key}=${value} would never reveal the next step: write stop for an endless wait`);
+  if (Number(value) === 0) throw bad(zeroSpeedMessage(`${key}=${value}`));
   return 1000 / Number(value);
+}
+
+// A number as written in a script: digits with an optional fraction, or a
+// fraction alone. A source string, for a pattern to build on.
+export const NUMBER = String.raw`(\d+(?:\.\d+)?|\.\d+)`;
+
+// The message for a speed of zero, which would never reveal the next step.
+// `written` is how the script wrote it, like "rate 0c" or "rate=0".
+export function zeroSpeedMessage(written) {
+  return `${written} would never reveal the next step: write stop for an endless wait`;
+}
+
+// Whether a word is lowercase letters only, as a unit suffix must be.
+export function isLowercaseSuffix(word) {
+  return /^[a-z]+$/.test(word);
+}
+
+// Whether a suffix is taken already: s is seconds, inf is no gap.
+export function isTakenSuffix(word) {
+  return word === 's' || word === 'inf';
+}
+
+// What is wrong with a word as a new unit suffix, or null if nothing.
+function suffixProblem(word) {
+  if (!isLowercaseSuffix(word)) return `The unit suffix "${word}" must be one or more lowercase letters`;
+  if (isTakenSuffix(word)) return `"${word}" can't be a unit suffix: it is already taken (wait 2s, infu)`;
+  return null;
 }
 
 // if=flag / if=!flag
@@ -261,10 +326,8 @@ function condition(value) {
 }
 
 function nameValue(key, value) {
-  if (typeof value !== 'string' || !NAME.test(value)) {
-    throw bad(`${key} needs a name (letters, digits and underscores)`);
-  }
-  if (RESERVED.includes(value)) throw bad(`"${value}" is reserved and can't be a name`);
+  const problem = nameProblem(value, `${key} needs a name (letters, digits and underscores)`);
+  if (problem) throw bad(problem);
   return value;
 }
 

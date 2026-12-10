@@ -39,7 +39,7 @@
 // Internal to the engine: tests never look at its output.
 
 import { nextOps } from './flow.js';
-import { factsOf } from './instructions.js';
+import { destinations, factsOf, isProc } from './instructions.js';
 import { levenshtein, normalise, promptDistance } from './text.js';
 
 // Returns { errors, warnings }.
@@ -135,13 +135,13 @@ function checkTypedThrough(b, where, warnings) {
 
 function checkKeptInput(p, ops, labels, flow, warnings) {
   const reported = new Set();
-  const targets = [[p.destination, p.radius]];
-  if (p.fallback !== undefined) targets.push([p.fallback, 0]);
+  // The destination matches within the radius; the fallback, exactly.
+  const targets = destinations(p).map((target, k) => [target, k === 0 ? p.radius : 0]);
   for (const [target, slack] of targets) {
     // A proc target runs in the calls pending where the match arrives, so a
     // return can leave it for the caller's prompts; a scene starts with none.
     const at = labels.get(target);
-    const contexts = ops[at].kind === 'proc' ? flow.arrivals(p) : [[]];
+    const contexts = isProc(ops, labels, target) ? flow.arrivals(p) : [[]];
     for (const q of contexts.flatMap((context) => openedBeforeWait(ops, labels, at, context))) {
       if (reported.has(q) || promptDistance(p.text, q.text) > slack + q.radius) continue;
       reported.add(q);

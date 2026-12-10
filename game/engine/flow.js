@@ -35,7 +35,7 @@
 //
 // Internal to the engine: tests never look at analysis output.
 
-import { factsOf } from './instructions.js';
+import { destinations, factsOf, isProc, skipEndsAt } from './instructions.js';
 import { firstVisibleLine } from './parse.js';
 
 // Returns { errors, warnings, flow }. `flow.states(index)` lists, for each
@@ -79,9 +79,7 @@ export function analyseFlow(ops, labels) {
   const startsInPlay = new Set([0]);
   for (const op of ops) {
     if (op.kind !== 'prompt' || op.closeothers === false) continue;
-    for (const target of [op.destination, op.fallback]) {
-      if (target !== undefined) startsInPlay.add(labels.get(target));
-    }
+    for (const target of destinations(op)) startsInPlay.add(labels.get(target));
   }
 
   addSource(0, NO_CONTEXT, NOTHING_OPEN);
@@ -100,8 +98,8 @@ export function analyseFlow(ops, labels) {
       const lingers = i < ops.length && factsOf(ops[i].kind).lingers;
       for (const p of state.open) {
         const prompt = ops[p];
-        const targets = [prompt.destination, prompt.fallback].filter((t) => t !== undefined);
-        const toProc = targets.some((t) => ops[labels.get(t)].kind === 'proc');
+        const targets = destinations(prompt);
+        const toProc = targets.some((t) => isProc(ops, labels, t));
         if (prompt.closeothers === false || toProc) {
           // A match goes on from its destination with the calls pending as the
           // fast-forward the match runs leaves them. A scene drops them.
@@ -242,7 +240,7 @@ export function nextOps(ops, labels, i, context) {
       return [];
     case 'jump': {
       const at = labels.get(op.target);
-      return maybe([[at, ops[at].kind === 'proc' ? context : NO_CONTEXT, false]]);
+      return maybe([[at, isProc(ops, labels, op.target) ? context : NO_CONTEXT, false]]);
     }
     case 'call':
       return maybe([[labels.get(op.target), [...context, i + 1], false]]);
@@ -275,7 +273,7 @@ function successors(ops, labels, i, context, state, report) {
       report(label.line, `The reveal inside a call can flow on past scene "${label.name}": leave a proc with return, jump or a prompt`);
       continue;
     }
-    if (op.kind === 'jump' && label.kind === 'proc' && ctx.length === 0) {
+    if (op.kind === 'jump' && isProc(ops, labels, op.target) && ctx.length === 0) {
       report(op.line, `This jump can reach proc "${label.name}" with no call pending: a proc is reached only inside a call`);
       continue;
     }
@@ -336,18 +334,13 @@ function skipFrom(ops, labels, start, context, state, prompt) {
     if (old && sameState(old, st)) continue;
     seen.set(key, st);
     const op = ops[i];
-    if (
-      !op ||
-      op.kind === 'stop' ||
-      (op.kind === 'close' && prompt.skip === 'close' && (op.all || op.id === prompt.id)) ||
-      (op.kind === 'land' && prompt.skip === 'land' && op.id === prompt.id)
-    ) {
+    if (!op || op.kind === 'stop' || skipEndsAt(prompt, op)) {
       end(st, ctx);
       continue;
     }
     if (op.kind === 'jump') {
       // A jump to a scene ends the walk; one to a proc label goes on.
-      if (ops[labels.get(op.target)].kind === 'proc') work.push([labels.get(op.target), ctx, st]);
+      if (isProc(ops, labels, op.target)) work.push([labels.get(op.target), ctx, st]);
       else end(st, ctx);
       if (op.condition) work.push([i + 1, ctx, st]);
       continue;
