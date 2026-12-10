@@ -38,7 +38,7 @@ export function findGapPoints(chars, units) {
       count++;
       const start = toPoint[m.index];
       if (m[0] === '') {
-        re.lastIndex++;
+        re.lastIndex += text.codePointAt(re.lastIndex) > 0xffff ? 2 : 1; // step a whole code point
         if (open !== null) add(open, suffix, 'late');
         open = null;
         add(start, suffix, 'rate');

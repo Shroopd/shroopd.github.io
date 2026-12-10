@@ -1,6 +1,6 @@
 # Spec: Unified build (scene graph, rate units, procedures)
 
-Status: ready-for-agent
+Status: resolved
 
 An umbrella over three specs that were written separately. It adds no behavior of its own: it fixes one build order and records the decisions that reconcile the specs. The specs and tickets it points at carry the detail and have been edited to match.
 
