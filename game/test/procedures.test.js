@@ -253,3 +253,24 @@ test('view().scene names the proc while in it and the scene again after return',
   stay.tick(10);
   assert.equal(stay.view().scene, 'proc_a');
 });
+
+test('view().scene names the proc during a call and the caller scene after the return', () => {
+  const game = play(UNITS + 'scene room_a\n[A1]\ncall proc_a\n[A2]\nstop\nproc proc_a\n[P1]\nwait 1s\nreturn');
+  game.tick(10);
+  assert.equal(game.view().scene, 'proc_a');
+  game.tick(1000);
+  assert.equal(game.view().scene, 'room_a');
+});
+
+test('nested calls name each proc in turn and the caller scene back out again', () => {
+  const game = play(
+    UNITS +
+      'scene room_a\ncall proc_a\n[A2]\nstop\nproc proc_a\ncall proc_b\n[P2]\nwait 1s\nreturn\nproc proc_b\n[Q1]\nwait 1s\nreturn',
+  );
+  game.tick(10);
+  assert.equal(game.view().scene, 'proc_b');
+  game.tick(1000);
+  assert.equal(game.view().scene, 'proc_a');
+  game.tick(1000);
+  assert.equal(game.view().scene, 'room_a');
+});

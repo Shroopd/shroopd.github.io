@@ -72,7 +72,7 @@ A prompt's text can't hold a line break. Optional settings go after the destinat
 
 ### Chains
 
-`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, `snap`, `slap`, `jump`, `call`, `return`, `scene` or `proc`. Here a text means a text with at least one character: an empty `[]` is skipped and does not end an entrance, while `[ ]` does. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `land` and other prompts are inside the entrance. A named prompt with a condition still counts.
+`chain=id` names the prompt that takes over this prompt's place when it matches. The named prompt must open in the **entrance** of the matched prompt's destination (or of its `fallback`). A scene's entrance is the instructions after its `scene` line, up to (not including) the first text, `wait`, `stop`, fast-forward instruction (`skip`, `slip`, `snap`, `slap`), `jump`, `call`, `return`, `scene` or `proc`. Here a text means a text with at least one character: an empty `[]` is skipped and does not end an entrance, while `[ ]` does. A proc label has an entrance of its own, and a prompt's destination or `fallback` may be a proc label. `ratedef`, `rate`, `mate`, `late`, `set`, `unset`, `close`, `clear`, `land` and other prompts are inside the entrance. A named prompt with a condition still counts.
 
 ```
 scene room_a
@@ -84,7 +84,7 @@ prompt p2 [item_2] room_a
 [lorem ipsum]
 ```
 
-Loading fails, with the line of the prompt, if no prompt has the id `id`, or if none with that id opens in the entrance (the message uses the word "entrance" and names the prompt and the scene). A prompt that reopens with the same id during its own closing mark is not a chain: it keeps its place only if the reopening happens within that mark, so it depends on timing.
+A prompt may chain to its own id: the chained prompt takes over the matched prompt's place, and any other place held under that id is freed, so a self-chain keeps its place. Loading fails, with the line of the prompt, if no prompt has the id `id`, or if none with that id opens in the entrance (the message uses the word "entrance" and names the prompt and the scene). A prompt that reopens with the same id during its own closing mark is not a chain: it keeps its place only if the reopening happens within that mark, so it depends on timing.
 
 ## The pace model
 

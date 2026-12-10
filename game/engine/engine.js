@@ -22,8 +22,8 @@
 //                        pending call is dropped.
 //   game.view().pendingCalls  the pending calls, most recent first: [{ proc, returnLine }], the proc
 //                        called and the line of the `call` the matching return goes back after;
-//                        empty when none is pending. view().scene names the last label passed,
-//                        a scene or a proc.
+//                        empty when none is pending. view().scene names the scene or proc the reveal is in:
+//                        inside a proc, the proc; after its return, the scene or proc the call was made in.
 //   game.scenes()      every scene (no procs) in script order: [{ name, title }], title being
 //                        the name when the scene has none (for the debug panel)
 //   game.graph()       the script as a graph of scenes and procs, for the scene graph, built
@@ -55,7 +55,8 @@
 //   game.setPromptMode(mode)  how prompts are packed into rows, 'cell' (the
 //                        default) or 'natural' (debug panel). The prompts listed at
 //                        that moment are placed again from an empty area, in their
-//                        opening order. Lasts through goTo. Throws RangeError for
+//                        opening order, only when the mode changes: setting the mode already in effect
+//                        moves no prompt. Lasts through goTo. Throws RangeError for
 //                        any other mode.
 //   game.view()          everything the page draws, including flags: { name: boolean }
 //                        prose: the transcript as one string, screen lines joined by
@@ -83,7 +84,8 @@
 //                        took the place from (the page carries that prompt's element
 //                        over); chainedFrom is null otherwise. If the reveal leaves the
 //                        entrance without opening that prompt, the place is freed with
-//                        no closing mark.
+//                        no closing mark. Any other place held under that id is freed; a prompt
+//                        chained to its own id keeps its place.
 //                        promptRows: how many rows the prompt area has, empty ones
 //                        it still keeps included; promptMode: 'cell' or 'natural'.
 //                        row: the row of a listed prompt, counted from 0 at the
