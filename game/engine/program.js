@@ -7,6 +7,7 @@ import { analyseFlow } from './flow.js';
 import { checkNeighbors } from './neighbors.js';
 import { reservations } from './reservation.js';
 import { INSTANT } from './instructions.js';
+import { findGapPoints } from './units.js';
 
 // Returns { program, errors, warnings }. program.flow is the flow analysis
 // (see flow.js), or null when the script had other errors, because flow
@@ -15,12 +16,17 @@ import { INSTANT } from './instructions.js';
 // program.openingPace is the pace ({ msPerGap, step }) the script chooses before it
 // reveals anything (see openingPaceOf), INSTANT when the script has errors.
 // program.stream is the text stream and its offset map (see textStream).
+// program.units is the register of declared units at their defaults (suffix ->
+// { rate, mate, late } in ms per gap, 0 for none) and program.gapPoints maps a
+// stream offset to the { unit, side } gaps asked for there (see units.js).
 // program.reserved maps each prompt op to its reserved length (reservation.js).
-export function compile(ops, { checkFlow = true } = {}) {
+export function compile(ops, { checkFlow = true, units: declared = [] } = {}) {
   const errors = [];
   const warnings = [];
   const scenes = new Map();
   const flags = new Set();
+  const units = new Map(declared.map((unit) => [unit.suffix, unit]));
+  resolveSettings(ops, units, errors);
 
   for (const op of ops) {
     if (op.kind === 'set' || op.kind === 'unset') flags.add(op.flag);
@@ -80,9 +86,9 @@ export function compile(ops, { checkFlow = true } = {}) {
     warnings.push(...neighbors.warnings);
   }
 
-  let openingPace = { msPerGap: INSTANT, step: 'c' };
+  let openingPace = { msPerGap: INSTANT, step: 'c', register: defaultRegister(units) };
   if (checkFlow && errors.length === 0) {
-    const opening = openingPaceOf(ops, scenes);
+    const opening = openingPaceOf(ops, scenes, units);
     if (opening.error) errors.push(opening.error);
     else openingPace = opening;
   }
@@ -90,7 +96,12 @@ export function compile(ops, { checkFlow = true } = {}) {
   const endings = flow ? flow.endings : new Set();
   const reserved = reservations(ops);
   const stream = textStream(ops);
-  return { program: { ops, scenes, flags: [...flags], flow, endings, reserved, openingPace, stream }, errors, warnings };
+  const { points, hits } = findGapPoints(stream.chars, declared);
+  warnUnits(ops, declared, hits, warnings);
+  const program = { ops, scenes, flags: [...flags], flow, endings, reserved, openingPace, stream };
+  program.units = defaultRegister(units);
+  program.gapPoints = points;
+  return { program, errors, warnings };
 }
 
 // The script's texts joined in script order (after escapes) into one stream of
@@ -143,12 +154,18 @@ function destinations(op) {
 // scan of the ops, not the flow analysis.
 const ENTRANCE_END = new Set(['text', 'wait', 'stop', 'late', 'skip', 'slip', 'snap', 'slap', 'jump', 'scene']);
 
+// Whether an op ends an entrance. A late for a declared unit is a setting: it
+// takes no time.
+function endsEntrance(op) {
+  return ENTRANCE_END.has(op.kind) && !(op.kind === 'late' && op.declared);
+}
+
 // The fast-forward instructions: each runs to the land with its id.
 const FAST_FORWARDS = new Set(['skip', 'slip', 'snap', 'slap']);
 
 export function entrance(ops, scenes, name) {
   const found = [];
-  for (let i = scenes.get(name) + 1; i < ops.length && !ENTRANCE_END.has(ops[i].kind); i++) {
+  for (let i = scenes.get(name) + 1; i < ops.length && !endsEntrance(ops[i]); i++) {
     found.push(ops[i]);
   }
   return found;
@@ -174,28 +191,76 @@ function checkChains(ops, scenes, promptIds, errors) {
   }
 }
 
+// The built-in units: a pace without a declaration (see Game).
+const BUILT_IN = ['c', 'l', 't'];
+
+// Settles what each rate, mate and late op sets. For a declared unit it is a
+// setting of that unit (op.declared); for c, l and t it is the built-in pace,
+// which has no mate and no inf. Anything else is an error.
+function resolveSettings(ops, units, errors) {
+  for (const op of ops) {
+    if (op.kind !== 'rate' && op.kind !== 'late' && op.kind !== 'mate') continue;
+    if (units.has(op.unit)) {
+      op.declared = true;
+    } else if (op.kind === 'mate' || op.inf || !BUILT_IN.includes(op.unit)) {
+      errors.push({
+        line: op.line,
+        message: `Bad pace for ${op.kind}: no unit with the suffix "${op.unit}" is declared (write ratedef ${op.unit} /regex/ first; the built-in units are c, l and t, like ${op.kind === 'mate' ? 'rate' : op.kind} 20c)`,
+      });
+    }
+  }
+}
+
+// The register of declared units at their declared defaults.
+function defaultRegister(units) {
+  return new Map([...units].map(([suffix, unit]) => [suffix, { ...unit.defaults }]));
+}
+
+// Warnings for a declared unit that never hits, and one that never makes a gap.
+function warnUnits(ops, declared, hits, warnings) {
+  for (const unit of declared) {
+    if (hits.get(unit.suffix) === 0) {
+      warnings.push({ line: unit.line, message: `The unit "${unit.suffix}" has no hits in the script` });
+    }
+    const settings = ops.filter((op) => op.declared && op.unit === unit.suffix);
+    const makesGap = Object.values(unit.defaults).some((ms) => ms > 0) || settings.some((op) => op.msPerGap > 0);
+    if (!makesGap) {
+      warnings.push({ line: unit.line, message: `The unit "${unit.suffix}" never makes a gap: its defaults and settings are all inf` });
+    }
+  }
+}
+
 // Follows the ops from the top of the script, as the game start does, with
 // every flag unset (set and unset take effect on the way), so each
-// conditional jump is decided. Returns { msPerGap, step } for the first rate or
-// late, or { error } for the first text, wait, snap, slap, stop, end of the
-// script or op already visited (a jump loop) that comes before one: the game
-// would reveal something with no pace chosen. A stop counts because a match
-// there could reveal its destination with no pace.
-function openingPaceOf(ops, scenes) {
+// conditional jump is decided, up to where the game first reveals anything (a
+// text, wait, snap, slap, stop, the end of the script, or an op already
+// visited: a jump loop). Returns { msPerGap, step, register }: the built-in
+// pace of the first rate or late for c, l or t, and the declared units'
+// register after the settings met on the way. The built-in pace is INSTANT
+// when none was chosen, which is an error { error } unless the script declares
+// units: the game would reveal something with no pace chosen. A stop counts
+// because a match there could reveal its destination with no pace.
+function openingPaceOf(ops, scenes, units) {
   const flags = new Set();
   const visited = new Set();
-  const fail = (line) => ({
-    error: { line, message: 'Set a pace with rate before the game reveals anything (before this line)' },
-  });
+  const register = defaultRegister(units);
+  let chosen = null;
+  const done = (line) =>
+    chosen || units.size > 0
+      ? { ...(chosen ?? { msPerGap: INSTANT, step: 'c' }), register }
+      : { error: { line, message: 'Set a pace with rate before the game reveals anything (before this line)' } };
   for (let i = 0; ; ) {
     const op = ops[i];
-    if (!op) return fail(ops.length ? ops[ops.length - 1].line : 1);
-    if (visited.has(i)) return fail(op.line);
+    if (!op) return done(ops.length ? ops[ops.length - 1].line : 1);
+    if (visited.has(i)) return done(op.line);
     visited.add(i);
     switch (op.kind) {
       case 'rate':
       case 'late':
-        return { msPerGap: op.msPerGap, step: op.step };
+      case 'mate':
+        if (op.declared) register.get(op.unit)[op.kind] = op.msPerGap;
+        else chosen ??= { msPerGap: op.msPerGap, step: op.unit };
+        break;
       case 'text':
       case 'wait':
       case 'skip':
@@ -203,7 +268,7 @@ function openingPaceOf(ops, scenes) {
       case 'snap':
       case 'slap':
       case 'stop':
-        return fail(op.line);
+        return done(op.line);
       case 'set':
         flags.add(op.flag);
         break;

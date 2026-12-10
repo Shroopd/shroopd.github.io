@@ -32,9 +32,39 @@ export const INSTRUCTIONS = {
     return { kind: 'rate', ...pace(r, 'rate') };
   },
 
-  // late 20c / late 2t: the gap at this position keeps the old pace.
+  // late 20c / late 2t: the gap at this position keeps the old pace. For a
+  // declared unit it is a setting like the others: the gap at the end of runs.
   late(r) {
     return { kind: 'late', ...pace(r, 'late') };
+  },
+
+  // mate 20u: the gap at each meet inside a run of a declared unit.
+  mate(r) {
+    return { kind: 'mate', ...pace(r, 'mate') };
+  },
+
+  // ratedef u /re/flags rate=20 mate=inf late=2: declares a unit. The parser
+  // keeps it out of the ops (parse() returns it apart).
+  ratedef(r) {
+    const suffix = r.word('unit suffix');
+    if (!/^[a-z]+$/.test(suffix.value)) {
+      throw new ScriptError(`The unit suffix "${suffix.value}" must be one or more lowercase letters`, suffix.line);
+    }
+    if (suffix.value === 's' || suffix.value === 'inf') {
+      throw new ScriptError(`"${suffix.value}" can't be a unit suffix: it is already taken (wait 2s, infu)`, suffix.line);
+    }
+    const regex = r.regex('regex like /./s');
+    if (regex.flags.includes('y')) throw new ScriptError('The y flag is not allowed in a ratedef regex', regex.line);
+    const flags = regex.flags.includes('g') ? regex.flags : regex.flags + 'g';
+    try {
+      new RegExp(regex.source, flags);
+    } catch (e) {
+      throw new ScriptError(`Bad regex /${regex.source}/${regex.flags}: ${e.message}`, regex.line);
+    }
+    const op = { kind: 'ratedef', suffix: suffix.value, source: regex.source, flags, defaults: { rate: 0, mate: 0, late: 0 } };
+    const set = (key) => (value) => (op.defaults[key] = speedValue(key, value));
+    r.settings({ rate: set('rate'), mate: set('mate'), late: set('late') });
+    return op;
   },
 
   // wait 2s: replaces the gap it sits in. Waits in one gap add up.
@@ -155,11 +185,22 @@ export function isName(word) {
   return NAME.test(word) && !RESERVED.includes(word);
 }
 
-// The pace operand as the op's fields: the ms of script time per gap, and
-// the step kind (c: a character, t: a whole text).
+// The pace operand as the op's fields: the ms of script time per gap (0 for
+// inf: no gap), and the unit suffix.
 function pace(r, what) {
-  const { value, unit } = r.pace(what);
-  return { msPerGap: 1000 / value, step: unit };
+  const { value, unit, inf } = r.pace(what);
+  return { msPerGap: inf ? 0 : 1000 / value, unit, inf };
+}
+
+// A default speed in a ratedef: a number without a suffix, or inf. Returns
+// ms per gap, 0 for no gap.
+function speedValue(key, value) {
+  if (value === 'inf') return 0;
+  if (typeof value !== 'string' || !/^(\d+(?:\.\d+)?|\.\d+)$/.test(value)) {
+    throw bad(`${key} must be a speed without a suffix (like ${key}=20) or inf`);
+  }
+  if (Number(value) === 0) throw bad(`${key}=${value} would never reveal the next step: write stop for an endless wait`);
+  return 1000 / Number(value);
 }
 
 // if=flag / if=!flag

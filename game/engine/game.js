@@ -44,6 +44,7 @@ export class Game {
   #offset = 0; // characters of the current text op already shown
   #pace = INSTANT; // ms of script time per gap: the pace register's speed
   #step = 'c'; // what a step is at this pace: c (a character), l (a line) or t (a whole text)
+  #units = new Map(); // suffix of a declared unit -> its three settings { rate, mate, late }, in ms per gap (0: none)
   #gapDue = true; // the gap before the next character has not been spent or replaced yet
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
   #multiplier = 1; // scales every authored duration
@@ -67,6 +68,7 @@ export class Game {
   constructor(program) {
     this.#program = program;
     for (const name of program.flags) this.#flags.set(name, false);
+    this.#units = copyRegister(program.units);
     this.#run();
   }
 
@@ -159,6 +161,7 @@ export class Game {
     const opening = scene === undefined ? { msPerGap: INSTANT, step: 'c' } : this.#program.openingPace;
     this.#pace = opening.msPerGap;
     this.#step = opening.step;
+    this.#units = copyRegister(scene === undefined ? this.#program.units : opening.register);
     this.#gapDue = true; // as if an empty character had just appeared
     this.#goToOp(index);
     this.#run();
@@ -253,12 +256,14 @@ export class Game {
           if (!this.#stepFrom()) return;
           break;
         case 'rate':
+        case 'mate':
           this.#setPace(op);
           this.#pc++;
           break;
         case 'late':
-          // The gap at this position is spent at the old pace first.
-          if (this.#gapDue) {
+          // The gap at this position is spent at the old pace first (not for
+          // a declared unit: its late is a setting, like rate).
+          if (this.#gapDue && !op.declared) {
             if (!this.#spend(this.#pace)) return;
             this.#gapDue = false;
           }
@@ -311,10 +316,25 @@ export class Game {
     }
   }
 
-  // Takes the speed and the step kind of a rate or late op.
+  // Takes the setting of a rate, mate or late op: of a declared unit, one of
+  // its three settings; otherwise the built-in pace (speed and step kind).
   #setPace(op) {
-    this.#pace = op.msPerGap;
-    this.#step = op.step;
+    if (op.declared) {
+      this.#units.get(op.unit)[op.kind] = op.msPerGap;
+    } else {
+      this.#pace = op.msPerGap;
+      this.#step = op.unit;
+    }
+  }
+
+  // The longest gap any declared unit asks for just before the character at
+  // `offset` in the text stream, with the settings in effect now.
+  #declaredGap(offset) {
+    let longest = 0;
+    for (const { unit, side } of this.#program.gapPoints.get(offset) ?? []) {
+      longest = Math.max(longest, this.#units.get(unit)[side]);
+    }
+    return longest;
   }
 
   // Spends ms of the budget, if the budget has that much. Returns whether it
@@ -505,7 +525,11 @@ export class Game {
       this.#offset = 0;
       return true;
     }
-    if (this.#gapDue && !this.#spend(this.#pace)) return false;
+    // The gap before the character about to appear: the built-in pace's, or
+    // the longest a declared unit asks for at its place in the stream.
+    const next = start + this.#offset;
+    const gap = Math.max(this.#pace, next < end ? this.#declaredGap(next) : 0);
+    if (this.#gapDue && !this.#spend(gap)) return false;
     this.#gapDue = false;
     this.#fastForward(
       () => false,
@@ -521,14 +545,18 @@ export class Game {
   // for a step of this unit. The unit is the answer: c has a gap before every character, l before
   // each line break, t before each text.
   #gapBefore(unit, offset, first) {
+    let built;
     switch (unit) {
       case 'l':
-        return this.#program.stream.chars[offset] === LINE_BREAK ? this.#pace : 0;
+        built = this.#program.stream.chars[offset] === LINE_BREAK ? this.#pace : 0;
+        break;
       case 't':
-        return first ? this.#pace : 0;
+        built = first ? this.#pace : 0;
+        break;
       default:
-        return this.#pace;
+        built = this.#pace;
     }
+    return Math.max(built, this.#declaredGap(offset));
   }
 
   // How long the gap is at an instruction that spends it (late, slip, slap),
@@ -599,9 +627,14 @@ export class Game {
           break;
         }
         case 'rate':
+        case 'mate':
           this.#setPace(op);
           break;
         case 'late': {
+          if (op.declared) {
+            this.#setPace(op);
+            break;
+          }
           const here = step ? this.#gapHere(unit) : this.#pace;
           if (step && here !== null && this.#gapDue && here > 0) return;
           this.#setPace(op);
@@ -758,4 +791,10 @@ export class Game {
 // any text arrives on the new line. An empty transcript has no lines.
 function linesOf(prose) {
   return prose === '' ? [] : prose.split(LINE_BREAK);
+}
+
+// A copy of a register of declared units (suffix -> { rate, mate, late }), so
+// settings changed in play never touch the program's.
+function copyRegister(register) {
+  return new Map([...register].map(([suffix, settings]) => [suffix, { ...settings }]));
 }

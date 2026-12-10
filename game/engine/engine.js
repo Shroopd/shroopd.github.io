@@ -116,7 +116,7 @@ import { Game } from './game.js';
 
 export function load(scriptText) {
   const parsed = parse(scriptText.replace(/\r\n?/g, '\n'));
-  const compiled = compile(parsed.ops, { checkFlow: parsed.errors.length === 0 });
+  const compiled = compile(parsed.ops, { checkFlow: parsed.errors.length === 0, units: parsed.units });
   const errors = [...parsed.errors, ...compiled.errors].sort((a, b) => a.line - b.line);
   const warnings = [...compiled.warnings].sort((a, b) => a.line - b.line);
   const game = errors.length === 0 ? new Game(compiled.program) : null;

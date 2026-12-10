@@ -82,7 +82,7 @@
     },
     "instruction": {
       "name": "keyword.control.adv",
-      "match": "\\b(?:all|clear|jump|late|prompt|rate|scene|set|skip|slip|slap|snap|snapstop|land|stop|unset|wait|close)\\b"
+      "match": "\\b(?:all|clear|jump|late|mate|prompt|rate|ratedef|scene|set|skip|slip|slap|snap|snapstop|land|stop|unset|wait|close)\\b"
     }
   }
 }

@@ -34,6 +34,8 @@ A text is written in square brackets, `[…]`, and is revealed where it stands.
 | `scene a` / `scene a title=[Room A]` | A label that jumps and prompts can go to, and the debug panel lists. The reveal flows past it. Without a title, the debug panel shows the name. |
 | `rate 20c` / `rate 2l` / `rate 2t` | Sets the pace: a speed and a unit that says what a step is (`c` a character, `l` a line, `t` a whole text). The gap at this position takes the new pace. |
 | `late 20c` / `late 2l` / `late 2t` | Sets the pace, with the same units. The gap at this position keeps the old pace. |
+| `ratedef u /re/flags` | Declares a **unit** with suffix `u` (lowercase letters; not `s` or `inf`) and a JavaScript regex (the engine adds `g`; `y` is an error). Optional defaults `rate=`, `mate=`, `late=` are speeds without a suffix, or `inf`; any left out start at `inf`. It works wherever it sits and leaves nothing in the reveal. |
+| `rate 20u` / `mate 20u` / `late 20u` | For a declared unit: set one of its three gaps, per second (`infu` for no gap). `rate` is the gap at the start of each run of hits, `mate` at each meet inside a run, `late` at the end of each run. For an undeclared `c`, `l` or `t`, `rate` and `late` are the built-in pace above. |
 | `wait 2s` | Replaces the gap it sits in with 2 s. Waits in one gap add up. Open prompts stay open during it. |
 | `stop` | An endless wait: only a matching prompt moves the reveal on. |
 | `jump a` / `jump a if=f` / `jump a if=!f` | Continue from scene `a` (only when the condition holds). |
@@ -144,6 +146,23 @@ rate 2c
 | gap first (late) | `slap s1` | `slip s1` |
 
 Loading fails, with the line, if `skip`, `slip`, `snap` or `slap` with an id has no `land` with it anywhere in the script, or if a `land` names nothing (no prompt, `skip`, `slip`, `snap` or `slap` has that id).
+
+## Declared units
+
+A unit's regex is searched once over every text of the script joined in script order (after escapes), so a hit can run across instructions and scenes. A hit starts a run; the next hit that begins exactly where it ends meets it and continues the run. A zero-width hit is a run of one that never meets another, and has its `rate` and its `late` at its one point. A lone hit is a run of one.
+
+The gap before a character is the longest that any unit asks for at that point, plus the built-in pace's (`c`, `l`, `t`) while it is undeclared. It is measured when the character is about to appear, so instructions between steps have already acted and a setting written between two texts applies to the gap there. After a jump or a match the gap is the one at the destination's place in the script. A `wait` replaces the whole gap, and skip and snap are unchanged. A declared `c` replaces the built-in `c`. A script that declares a unit needs no built-in pace before it reveals text.
+
+Placeholder examples, from a fresh start:
+
+| Script | What shows when |
+|---|---|
+| `ratedef c /./s mate=10 [abc]` | `a` at 0 s, `b` at 0.1 s, `c` at 0.2 s |
+| `ratedef w /[a-z]+/ rate=10 late=5 [ab cd]` | `ab` at 0.1 s, the space at 0.3 s, `cd` at 0.4 s |
+| `ratedef c /./s mate=20 ratedef p /[.]/ rate=2 [a.b]` | `a` at 0 s, `.` at 0.5 s (the longer gap), `b` at 0.55 s |
+| `ratedef z /(?=b)/ rate=10 late=2 [abc]` | `a` at 0 s, `bc` at 0.5 s |
+
+Load errors, each with its line: an invalid regex, a `y` flag, a suffix that is `s`, `inf` or not lowercase letters, a suffix declared twice, a setting for a suffix that is not declared, a default with a suffix or a bad speed, and `0u` (write `stop`). Warnings: a unit with no hits in the script, and a unit whose defaults and settings are all `inf`.
 
 ## Load checks
 

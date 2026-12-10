@@ -10,7 +10,7 @@ import { INSTRUCTIONS, ScriptError, isName, RESERVED } from './instructions.js';
 // What ends a screen line in a text op, and in the transcript.
 export const LINE_BREAK = '\n';
 
-// Returns { ops, errors }. load() turns every Windows line ending into one
+// Returns { ops, units, errors }. load() turns every Windows line ending into one
 // line break before parsing.
 //
 // Text ops carry `marks`: where in the op's text each source line starts, and
@@ -18,6 +18,7 @@ export const LINE_BREAK = '\n';
 export function parse(source) {
   const { tokens, errors } = tokenize(source);
   const ops = [];
+  const units = []; // the ratedefs, kept apart: they leave nothing in the reveal
   let i = 0;
   let last = null; // the last instruction read, with the line it ended on
 
@@ -47,7 +48,14 @@ export function parse(source) {
     const reader = new Reader(tokens, i + 1, token);
     try {
       const op = handler(reader);
-      ops.push({ ...op, line: token.line });
+      if (op.kind === 'ratedef') {
+        if (units.some((unit) => unit.suffix === op.suffix)) {
+          throw new ScriptError(`The unit "${op.suffix}" is declared twice`, token.line);
+        }
+        units.push({ ...op, line: token.line });
+      } else {
+        ops.push({ ...op, line: token.line });
+      }
     } catch (e) {
       if (!(e instanceof ScriptError)) throw e;
       errors.push({ line: e.line ?? token.line, message: e.message });
@@ -64,7 +72,7 @@ export function parse(source) {
     last = { name: token.value, endLine: endLineOf(tokens[i - 1]) };
   }
   errors.sort((a, b) => a.line - b.line);
-  return { ops, errors };
+  return { ops, units, errors };
 }
 
 function endLineOf(token) {
@@ -111,6 +119,23 @@ class Reader {
     return true;
   }
 
+  // A bare word operand, any word at all (a unit suffix). Returns { value, line }.
+  word(what) {
+    const next = this.tokens[this.at];
+    if (!next || next.type !== 'word') throw this.#missing(what);
+    this.at++;
+    return { value: next.value, line: next.line };
+  }
+
+  // A regex operand, /source/flags. Returns { source, flags, line }.
+  regex(what) {
+    const next = this.tokens[this.at];
+    if (!next || next.type !== 'regex') throw this.#missing(what);
+    this.at++;
+    if (next.unclosed) throw new ScriptError('Unclosed regex: the / that starts it has no closing / on its line', next.line);
+    return { source: next.source, flags: next.flags, line: next.line };
+  }
+
   // A time operand in seconds: 2s or 0.05s. Returns { value, unit, line }.
   time(what) {
     const next = this.#operand(`time for ${what}`);
@@ -132,11 +157,16 @@ class Reader {
     const next = this.#operand(`pace for ${what}`);
     const bad = () =>
       new ScriptError(`Bad pace "${next.value}" for ${what}: write a speed and a unit, like ${what} 20c (characters per second), ${what} 2l (lines per second) or ${what} 2t (texts per second)`, next.line);
+    const infinite = /^inf([a-z]+)$/.exec(next.value);
+    if (infinite) {
+      if (infinite[1] === 's' || infinite[1] === 'inf') throw bad();
+      return { value: 0, unit: infinite[1], inf: true, line: next.line };
+    }
     const match = /^(\d+(?:\.\d+)?|\.\d+)([A-Za-z]*)$/.exec(next.value);
     if (!match) throw bad();
     const number = Number(match[1]);
     const unit = match[2];
-    if (number === 0 && (unit === '' || unit === 's' || PACE_UNITS.includes(unit))) {
+    if (number === 0 && /^[a-z]*$/.test(unit)) {
       throw new ScriptError(`${what} ${next.value} would never reveal the next step: write stop for an endless wait`, next.line);
     }
     if (unit === '') {
@@ -146,8 +176,8 @@ class Reader {
       const c = shortNumber(1 / number);
       throw new ScriptError(`Seconds per gap is gone: write ${what} ${c}c for the same speed in characters per second, or use the t or l unit, like ${what} ${c}t for texts per second`, next.line);
     }
-    if (!PACE_UNITS.includes(unit)) throw bad();
-    return { value: number, unit, line: next.line };
+    if (!/^[a-z]+$/.test(unit)) throw bad();
+    return { value: number, unit, inf: false, line: next.line };
   }
 
   // The next word as an operand, or a "missing" error naming it.
@@ -194,9 +224,6 @@ class Reader {
     }
   }
 }
-
-// The units a pace can have: c (characters), l (lines) and t (whole texts) per second.
-const PACE_UNITS = ['c', 'l', 't'];
 
 // A number written with at most 3 significant digits and no trailing zeros.
 function shortNumber(n) {
@@ -253,9 +280,43 @@ function tokenize(source) {
     return { value, marks, endLine: line, end: j };
   };
 
+  // Reads a regex whose opening slash is at i: /source/flags, a / inside a
+  // [class] or after a backslash not closing it. Returns { source, flags, end },
+  // or unclosed: true when the line ends first.
+  const readRegex = () => {
+    let j = i + 1;
+    let inClass = false;
+    for (; j < source.length && source[j] !== '\n'; j++) {
+      const c = source[j];
+      if (c === '\\') j++;
+      else if (c === '[') inClass = true;
+      else if (c === ']') inClass = false;
+      else if (c === '/' && !inClass) {
+        let end = j + 1;
+        while (end < source.length && /[A-Za-z]/.test(source[end])) end++;
+        return { source: source.slice(i + 1, j), flags: source.slice(j + 1, end), end };
+      }
+    }
+    const end = j;
+    j = i;
+    i = end;
+    return { source: source.slice(j + 1, end), flags: '', end, unclosed: true };
+  };
+
+  // How far into "ratedef suffix /regex/" the last tokens were: 1 after
+  // ratedef, 2 after its suffix, when a / starts a regex.
+  let ratedefAt = 0;
+
   while (i < source.length) {
     const c = source[i];
-    if (c === '\n') {
+    const before = ratedefAt;
+    if (!/\s/.test(c) && c !== '#') ratedefAt = 0;
+    if (c === '/' && before === 2) {
+      const tokenLine = line;
+      const regex = readRegex();
+      tokens.push({ type: 'regex', source: regex.source, flags: regex.flags, unclosed: regex.unclosed, line: tokenLine });
+      i = regex.end;
+    } else if (c === '\n') {
       line++;
       i++;
     } else if (/\s/.test(c)) {
@@ -276,6 +337,8 @@ function tokenize(source) {
       const eq = word.indexOf('=');
       if (eq === -1) {
         tokens.push({ type: 'word', value: word, line });
+        if (word === 'ratedef') ratedefAt = 1;
+        else if (before === 1) ratedefAt = 2;
         continue;
       }
       const key = word.slice(0, eq);
