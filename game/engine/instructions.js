@@ -221,6 +221,13 @@ const FACTS = {
   return: { endsEntrance: true },
 };
 
+// Whether an op ends an entrance or the opening-pace walk. An empty text (no
+// characters) is no text at all, as in play, so it ends neither.
+export function endsAt(op, fact) {
+  if (op.kind === 'text' && op.text === '') return false;
+  return Boolean(factsOf(op.kind)[fact]);
+}
+
 // The facts of an op kind (an empty object for a kind with none).
 export function factsOf(kind) {
   return FACTS[kind] ?? {};

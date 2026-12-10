@@ -4,7 +4,7 @@
 // Internal to the engine: tests never look at program output.
 
 import { analyseFlow } from './flow.js';
-import { factsOf } from './instructions.js';
+import { endsAt, factsOf } from './instructions.js';
 import { checkNeighbors } from './neighbors.js';
 import { reservations } from './reservation.js';
 import { findGapPoints } from './units.js';
@@ -166,7 +166,7 @@ function destinations(op) {
 // scan of the ops, not the flow analysis.
 export function entrance(ops, labels, name) {
   const found = [];
-  for (let i = labels.get(name) + 1; i < ops.length && !factsOf(ops[i].kind).endsEntrance; i++) {
+  for (let i = labels.get(name) + 1; i < ops.length && !endsAt(ops[i], 'endsEntrance'); i++) {
     found.push(ops[i]);
   }
   return found;
@@ -289,7 +289,7 @@ function openingPaceOf(ops, labels, units) {
     const op = ops[i];
     if (!op || visited.has(i)) return register;
     visited.add(i);
-    if (factsOf(op.kind).endsOpeningPace) return register;
+    if (endsAt(op, 'endsOpeningPace')) return register;
     switch (op.kind) {
       case 'rate':
       case 'late':

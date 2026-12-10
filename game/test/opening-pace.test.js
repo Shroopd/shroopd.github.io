@@ -75,3 +75,19 @@ test('the opening pace counts settings in a proc after a conditional call, decid
   game.tick(1);
   assert.equal(game.view().prose, 'a');
 });
+
+const timingAfterGoTo = (script) => {
+  const game = play(script);
+  game.goTo('a');
+  return game.view().timing;
+};
+
+test('an empty text [] is not a text: the opening pace walk goes past it', () => {
+  const without = timingAfterGoTo('ratedef c /./s\nmate 5c\nscene a [abc] stop');
+  assert.deepEqual(timingAfterGoTo('ratedef c /./s\n[] mate 5c\nscene a [abc] stop'), without);
+});
+
+test('a text of one space still ends the opening pace walk', () => {
+  const without = timingAfterGoTo('ratedef c /./s\nmate 5c\nscene a [abc] stop');
+  assert.notDeepEqual(timingAfterGoTo('ratedef c /./s\n[ ] mate 5c\nscene a [abc] stop'), without);
+});
