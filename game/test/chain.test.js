@@ -297,3 +297,35 @@ test('an empty text [] does not end an entrance, so a chain past it loads', () =
 test('a text of one space still ends an entrance', () => {
   assertErrors('scene a [item_1] prompt p1 [aa] b chain=p2\nscene b [ ] prompt p2 [bb] a\nstop', [[1, /entrance/i]]);
 });
+
+// --- Edge rules pinned ---
+
+test('a return and a skip each end an entrance', () => {
+  const tail = 'proc proc_c\nstop\n';
+  for (const body of ['return', 'skip s9']) {
+    const script =
+      'ratedef c /./s mate=1000000000 scene room_a\nprompt p1 [item_1] room_b chain=p3\nstop\nscene room_b\n' +
+      body + '\nprompt p3 [item_3] room_a\nstop\n' + (body === 'return' ? '' : 'land s9\n') + tail;
+    const errors = load(script).errors.filter((e) => /entrance/.test(e.message));
+    assert.equal(errors.length, 1, body);
+  }
+});
+
+test('a prompt chained to its own id keeps its place', () => {
+  const script =
+    'ratedef c /./s mate=1000000000 scene room_a\nprompt p0 [item_0] room_a\nprompt p1 [item_1] room_b closeothers=false chain=p1\nstop\n' +
+    'scene room_b\nprompt p1 [item_1] room_a\nstop\n';
+  const game = play(script);
+  const before = placeOf(openPrompt(game, 'p1'));
+  game.setInput('item_1');
+  assert.deepEqual(placeOf(openPrompt(game, 'p1')), before);
+});
+
+test('setting the prompt mode already in effect moves no prompt', () => {
+  const game = play(HAND_OVER);
+  game.setPromptMode('natural');
+  const places = () => game.view().prompts.map((p) => [p.id, placeOf(p)]);
+  const before = places();
+  game.setPromptMode('natural');
+  assert.deepEqual(places(), before);
+});

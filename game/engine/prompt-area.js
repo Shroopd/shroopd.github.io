@@ -98,7 +98,9 @@ export class PromptArea {
 
   // The place `from` holds passes to the prompt `to`, opening with `text`:
   // same row, cell and column, and the row keeps its cells. A closing prompt
-  // that already holds a place under `to` gives it up first. Returns whether
+  // that already holds a place under `to` gives it up first (any other place
+  // held under that id is freed; a self-chain, from === to, keeps its place).
+  // Returns whether
   // `from` held a place to pass on, and whether `to` fits it: the place is
   // kept either way.
   handOver(from, to, text) {

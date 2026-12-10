@@ -62,7 +62,7 @@ export class Game {
   #previousDistance = new Map(); // open prompt -> its distance as of the previous input event
   #flags = new Map(); // flag name -> true or false; every flag starts false
   #scene = null;
-  #calls = []; // the pending calls, the latest last: { index (the return point, an op index), proc, line (of the call) }
+  #calls = []; // the pending calls, the latest last: { index (the return point, an op index), proc, line (of the call), scene (the scene or proc the call was made in) }
   #waiting = false; // the reveal is at a stop
   #stopped = false; // the reveal ran off the end of the script, or ran away
   #runtimeWarnings = []; // { line, message }, kept until goTo
@@ -109,8 +109,9 @@ export class Game {
   }
 
   // Switches how prompts are packed into rows, for the debug panel: 'cell' or
-  // 'natural'. The prompts listed now are placed again, in their opening
-  // order. The mode lasts through goTo.
+  // 'natural'. When the mode changes, the prompts listed now are placed again
+  // from an empty area, in their opening order; setting the mode already in
+  // effect changes nothing. The mode lasts through goTo.
   setPromptMode(mode) {
     this.#area.setMode(mode);
   }
@@ -784,28 +785,20 @@ export class Game {
     this.#goToOp(index);
   }
 
-  // A call that is taken: remembers the op after it. Returns the index of the
-  // proc to go to.
+  // A call that is taken: remembers the op after it and the scene or proc the
+  // call was made in. Returns the index of the proc to go to.
   #takeCall(op) {
-    this.#calls.push({ index: this.#pc + 1, proc: op.target, line: op.line });
+    this.#calls.push({ index: this.#pc + 1, proc: op.target, line: op.line, scene: this.#scene });
     return this.#program.labels.get(op.target);
   }
 
-  // A return that is taken: pops the latest pending call and names the scene
-  // or proc it returns into. Returns the index to go back to.
+  // A return that is taken: pops the latest pending call and puts back the
+  // scene or proc it was made in (what view().scene names after a return).
+  // Returns the index to go back to.
   #takeReturn() {
-    const { index } = this.#calls.pop();
-    this.#scene = this.#sceneAt(index);
+    const { index, scene } = this.#calls.pop();
+    this.#scene = scene;
     return index;
-  }
-
-  // The scene or proc the op at index sits in (the nearest scene or proc op
-  // before it): what view().scene names after a return (null at the top of the script).
-  #sceneAt(index) {
-    const ops = this.#program.ops;
-    let at = index - 1;
-    while (at >= 0 && ops[at].kind !== 'scene' && ops[at].kind !== 'proc') at--;
-    return at >= 0 ? ops[at].name : null;
   }
 
   // Moves the reveal to an op, dropping whatever was left of the current one.
