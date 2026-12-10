@@ -19,7 +19,6 @@ import { sceneGraph } from './graph.js';
 import { PromptArea } from './prompt-area.js';
 import { normalise, promptDistance } from './text.js';
 import { LINE_BREAK } from './parse.js';
-import { INSTANT } from './instructions.js';
 import { entrance } from './program.js';
 
 // Slack for floating point when deciding whether a character's time is up.
@@ -42,8 +41,6 @@ export class Game {
   #program;
   #pc = 0; // index of the op the reveal is at
   #offset = 0; // characters of the current text op already shown
-  #pace = INSTANT; // ms of script time per gap: the pace register's speed
-  #step = 'c'; // what a step is at this pace: c (a character), l (a line) or t (a whole text)
   #units = new Map(); // suffix of a declared unit -> its three settings { rate, mate, late }, in ms per gap (0: none)
   #gapDue = true; // the gap before the next character has not been spent or replaced yet
   #budget = 0; // ms of script time (clock time / multiplier) not yet spent on the reveal
@@ -156,12 +153,9 @@ export class Game {
     this.#stopped = false;
     this.#runtimeWarnings = [];
     this.#budget = 0;
-    // No pace at a restart (the script's first rate or late comes before
-    // anything is revealed); a go-to into a scene starts at the opening pace.
-    const opening = scene === undefined ? { msPerGap: INSTANT, step: 'c' } : this.#program.openingPace;
-    this.#pace = opening.msPerGap;
-    this.#step = opening.step;
-    this.#units = copyRegister(scene === undefined ? this.#program.units : opening.register);
+    // A restart starts from the declared defaults; a go-to into a scene starts
+    // at the opening pace.
+    this.#units = copyRegister(scene === undefined ? this.#program.units : this.#program.openingPace);
     this.#gapDue = true; // as if an empty character had just appeared
     this.#goToOp(index);
     this.#run();
@@ -219,8 +213,8 @@ export class Game {
     const op = this.#program.ops[this.#pc];
     const inWait = !this.#waiting && !this.#stopped && op?.kind === 'wait';
     return {
-      speed: this.#pace === 0 ? null : 1000 / (this.#pace * this.#multiplier),
-      unit: this.#pace === 0 ? null : this.#step,
+      speed: null,
+      unit: null,
       waitLeftMs: inWait ? Math.max(0, op.ms - this.#budget) * this.#multiplier : null,
       atStop: this.#waiting,
     };
@@ -257,16 +251,7 @@ export class Game {
           break;
         case 'rate':
         case 'mate':
-          this.#setPace(op);
-          this.#pc++;
-          break;
         case 'late':
-          // The gap at this position is spent at the old pace first (not for
-          // a declared unit: its late is a setting, like rate).
-          if (this.#gapDue && !op.declared) {
-            if (!this.#spend(this.#pace)) return;
-            this.#gapDue = false;
-          }
           this.#setPace(op);
           this.#pc++;
           break;
@@ -294,11 +279,6 @@ export class Game {
           break;
         case 'slip':
         case 'slap':
-          // The gap at this position is spent at the pace first.
-          if (this.#gapDue) {
-            if (!this.#spend(this.#pace)) return;
-            this.#gapDue = false;
-          }
           this.#pc++;
           this.#commandFastForward(op);
           break;
@@ -316,15 +296,10 @@ export class Game {
     }
   }
 
-  // Takes the setting of a rate, mate or late op: of a declared unit, one of
-  // its three settings; otherwise the built-in pace (speed and step kind).
+  // Takes the setting of a rate, mate or late op: one of its unit's three
+  // settings.
   #setPace(op) {
-    if (op.declared) {
-      this.#units.get(op.unit)[op.kind] = op.msPerGap;
-    } else {
-      this.#pace = op.msPerGap;
-      this.#step = op.unit;
-    }
+    this.#units.get(op.unit)[op.kind] = op.msPerGap;
   }
 
   // The longest gap any declared unit asks for just before the character at
@@ -518,17 +493,16 @@ export class Game {
   // leaves the reveal at that character, a wait, a stop or a taken jump for the
   // loop to deal with. Returns false when the budget runs out in the gap.
   #stepFrom() {
-    // An empty text has no character to take a gap at c; at l and t it is a step.
+    // An empty text has no character to take a gap at.
     const { start, end } = this.#program.stream.texts.get(this.#pc);
-    if (this.#step === 'c' && start === end) {
+    if (start === end) {
       this.#pc++;
       this.#offset = 0;
       return true;
     }
-    // The gap before the character about to appear: the built-in pace's, or
-    // the longest a declared unit asks for at its place in the stream.
-    const next = start + this.#offset;
-    const gap = Math.max(this.#pace, next < end ? this.#declaredGap(next) : 0);
+    // The gap before the character about to appear: the longest a unit asks
+    // for at its place in the stream.
+    const gap = this.#declaredGap(start + this.#offset);
     if (this.#gapDue && !this.#spend(gap)) return false;
     this.#gapDue = false;
     this.#fastForward(
@@ -538,31 +512,6 @@ export class Game {
       true,
     );
     return true;
-  }
-
-  // How long the gap is before the character at `offset` in the text stream
-  // (`first`: it is the first character of its text), at the pace in effect,
-  // for a step of this unit. The unit is the answer: c has a gap before every character, l before
-  // each line break, t before each text.
-  #gapBefore(unit, offset, first) {
-    let built;
-    switch (unit) {
-      case 'l':
-        built = this.#program.stream.chars[offset] === LINE_BREAK ? this.#pace : 0;
-        break;
-      case 't':
-        built = first ? this.#pace : 0;
-        break;
-      default:
-        built = this.#pace;
-    }
-    return Math.max(built, this.#declaredGap(offset));
-  }
-
-  // How long the gap is at an instruction that spends it (late, slip, slap),
-  // or null where the step has no gap at all (inside a line step).
-  #gapHere(unit) {
-    return unit === 'l' ? null : this.#pace;
   }
 
   #endHandOverIfLeft() {
@@ -581,17 +530,15 @@ export class Game {
   // true) for the caller to spend; otherwise waits are passed.
   //
   // With `step`, the walk is one step: it also ends just before the next
-  // character whose gap is longer than 0 (see #gapBefore; the step's first
-  // character is exempt, its gap having been spent by the caller), or just before
-  // a late, slip or slap that has a gap to spend there. It takes a pace change
-  // without touching the gap, since a step has no gap inside it. A skip or snap
-  // met on the way runs (a slip or slap as a skip or snap, as there is no gap
-  // there) and ends the step.
+  // character whose gap is longer than 0 (see #declaredGap; the step's first
+  // character is exempt, its gap having been spent by the caller). It takes a
+  // setting without touching the gap, since a step has no gap inside it. A skip
+  // or snap met on the way runs (a slip or slap as a skip or snap, as there is
+  // no gap there) and ends the step.
   #fastForward(isStop, onPrompt, spendWaits, step = false) {
     const ops = this.#program.ops;
     const { chars: stream, texts } = this.#program.stream;
-    const unit = this.#step; // what the step is, as the walk starts: a pace change inside it does not change that
-    let shown = false; // the step has shown something (a text at t counts, even if empty)
+    let shown = false; // the step has shown something
     for (; this.#pc < ops.length; this.#pc++) {
       if (step) this.#endHandOverIfLeft();
       const op = ops[this.#pc];
@@ -602,13 +549,10 @@ export class Game {
           const length = textEnd - start;
           let end = length;
           if (step) {
-            if (length === 0) {
-              if (unit === 't' && shown && this.#gapDue && this.#pace > 0) return;
-            }
             for (let i = this.#offset; i < length; i++) {
               const first = !shown && i === this.#offset;
               const due = i > this.#offset || this.#gapDue;
-              if (!first && due && this.#gapBefore(unit, start + i, i === 0) > 0) {
+              if (!first && due && this.#declaredGap(start + i) > 0) {
                 end = i;
                 break;
               }
@@ -616,9 +560,7 @@ export class Game {
           }
           this.#show(stream.slice(start + this.#offset, start + end));
           if (length > this.#offset) shown = true;
-          // An empty text is a step only at t.
-          if (length > 0 || this.#step === 't') this.#gapDue = true;
-          if (length === 0 && this.#step === 't') shown = true;
+          if (length > 0) this.#gapDue = true;
           if (end < length) {
             this.#offset = end;
             return;
@@ -628,19 +570,9 @@ export class Game {
         }
         case 'rate':
         case 'mate':
+        case 'late':
           this.#setPace(op);
           break;
-        case 'late': {
-          if (op.declared) {
-            this.#setPace(op);
-            break;
-          }
-          const here = step ? this.#gapHere(unit) : this.#pace;
-          if (step && here !== null && this.#gapDue && here > 0) return;
-          this.#setPace(op);
-          if (!step || here !== null) this.#gapDue = false;
-          break;
-        }
         case 'wait':
           if (spendWaits) return true;
           this.#gapDue = false;
@@ -658,9 +590,6 @@ export class Game {
         case 'snap':
         case 'slap':
           if (step) {
-            const here = op.kind === 'slip' || op.kind === 'slap' ? this.#gapHere(unit) : null;
-            if (here !== null && this.#gapDue && here > 0) return;
-            if (here !== null) this.#gapDue = false;
             this.#pc++;
             const fast = op.kind === 'snap' || op.kind === 'slap' ? 'snap' : 'skip';
             this.#commandFastForward({ kind: fast, id: op.id });

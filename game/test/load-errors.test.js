@@ -101,10 +101,11 @@ test('a bad setting is an error on its line', () => {
   );
 });
 
-test('a pace is a speed with a unit, c or t, and wait takes seconds', () => {
-  for (const [pace, ms] of [['20c', 50], ['2.5c', 400], ['.5c', 2000], ['0.5t', 2000]]) {
+test('a pace is a speed with the suffix of a declared unit, and wait takes seconds', () => {
+  for (const [pace, ms] of [['20c', 50], ['2.5c', 400], ['.5c', 2000]]) {
     for (const word of ['rate', 'late']) {
-      const game = play(`${word} ${pace} [AB] stop`);
+      const game = play(`ratedef c /./s
+${word} ${pace} [AB] stop`);
       game.tick(ms * 3);
       assert.equal(game.view().prose, 'AB', `${word} ${pace}`);
     }
@@ -139,11 +140,11 @@ test('a pace in seconds is an error that suggests the c value or the t unit', ()
   }
 });
 
-test('any other pace suffix is a bad-pace error with an example', () => {
+test('any other pace suffix is an undeclared-unit error', () => {
   for (const word of ['rate', 'late']) {
     assertErrors([`${word} 20x`, `${word} 20cc`, 'stop'].join('\n'), [
-      [1, new RegExp(`bad pace.*${word} 20c`, 'i')],
-      [2, new RegExp(`bad pace.*${word} 20c`, 'i')],
+      [1, /no unit with the suffix "x"/],
+      [2, /no unit with the suffix "cc"/],
     ]);
   }
 });
@@ -320,11 +321,4 @@ test('snap and slap each take one name, need a land with it, and count as fast-f
   assertErrors('scene a\nsnap s1\nslap s2\nland s2\nstop', [[2, /snap s1.*no land s1/i]]);
   assertErrors('scene a\nslap s1\nstop', [[2, /slap s1.*no land s1/i]]);
   assert.deepEqual(load('ratedef c /./s rate=10 mate=10 late=10 scene a snap s1 [Lorem] land s1 slap s2 land s2 stop').errors, []);
-});
-
-test('a snap and a slap before any pace are load errors; skip and slip too', () => {
-  for (const word of ['snap', 'slap']) {
-    const { errors } = load(`${word} s1\n[a]\nland s1 stop`);
-    assert.ok(errors.some((e) => e.line === 1 && /pace/i.test(e.message)));
-  }
 });

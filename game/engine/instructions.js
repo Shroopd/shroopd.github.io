@@ -16,9 +16,6 @@ export class ScriptError extends Error {
   }
 }
 
-// A pace of 0 ms per gap: every step at once.
-export const INSTANT = 0;
-
 export const INSTRUCTIONS = {
   // scene a / scene a title=[Title]
   scene(r) {
@@ -27,13 +24,12 @@ export const INSTRUCTIONS = {
     return op;
   },
 
-  // rate 20c / rate 2t: the gap at this position takes the new pace.
+  // rate 20u: the gap at the start of each run of unit u.
   rate(r) {
     return { kind: 'rate', ...pace(r, 'rate') };
   },
 
-  // late 20c / late 2t: the gap at this position keeps the old pace. For a
-  // declared unit it is a setting like the others: the gap at the end of runs.
+  // late 20u: the gap at the end of each run of unit u.
   late(r) {
     return { kind: 'late', ...pace(r, 'late') };
   },

@@ -153,26 +153,12 @@ test('a skip passes the gaps of declared units', () => {
   assert.equal(game.view().prose, 'abcd');
 });
 
-test('a declared c replaces the built-in c, so rate 10c sets the unit', () => {
+test('rate 10c sets the declared unit c', () => {
   const game = play('ratedef c /./s\nrate 10c [ab] stop');
   timeline(game, '', [[100, 'ab']]);
 });
 
-test('undeclared c, l and t still work beside a declared unit', () => {
-  const game = play('ratedef p /b/ rate=2\nrate 10c [abc] stop');
-  timeline(game, '', [
-    [100, 'a'],
-    [600, 'ab'],
-    [700, 'abc'],
-  ]);
-  const late = play('ratedef p /b/ rate=inf\nrate 10c [a] late 5c [b] stop');
-  timeline(late, '', [
-    [100, 'a'],
-    [200, 'ab'],
-  ]);
-});
-
-test('a script with only declared units needs no built-in pace', () => {
+test('a script with declared units and no settings loads', () => {
   assert.deepEqual(errorsOf('ratedef c /./s\n[ab] stop'), []);
 });
 
