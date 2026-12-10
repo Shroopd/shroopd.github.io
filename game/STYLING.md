@@ -36,7 +36,7 @@ and column while open and through its closing window, and no prompt moves when a
 closes (switching packing mode is the one exception); the order of the elements in the list
 means nothing.
 
-The scene select graph is an `svg` drawn by the vendored Mermaid copy, which puts its own styles inside the drawing, scoped by an id. A rule that changes the drawing needs `!important` to win over them.
+The scene graph (in the dialog the debug panel opens) is an `svg` drawn by the vendored Mermaid copy, which puts its own styles inside the drawing, scoped by an id. A rule that changes the drawing needs `!important` to win over them.
 
 ## Classes
 
@@ -60,22 +60,22 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | `menu-toggle` | `button` in `.menu` | Opens and closes the options panel | Always inside the menu |
 | `menu-panel` | `div#menu-panel` | The options panel body | Shown only while expanded via `.menu-toggle` |
 | `menu-restart` | `button` in `.menu-panel` | Restarts the game at the top of the script | Always inside the options panel |
-| `menu-scene-select` | `button` in `.menu-panel` | Opens the scene select dialog | Always inside the options panel |
 | `menu-speed` | `div` in `.menu-panel` | Wrapper for the text duration control | Always inside the options panel |
 | `speed-value` | `output` in `.menu-speed` | Current multiplier shown beside the slider | Always inside the text duration control |
 | `menu-debug-panel-toggle` | `div` in `.menu-panel` | Wrapper for the debug panel checkbox | Always inside the options panel |
 | `debug-panel` | `aside#debug-panel` | The debug panel side panel | Shown only when the debug panel checkbox is checked |
 | `debug-panel-heading` | `h2` in `.debug-panel` | Section headings in the debug-panel (Prompts, Prompt packing, Timing, Flags, Runtime warnings, Load warnings, Scenes) | Always inside the debug-panel |
 | `debug-panel-scene-search` | `input type="search"` in `.debug-panel` | Search box that filters the scene list by name or title, ignoring case | Always inside the debug-panel |
-| `debug-panel-scenes` | `ul` in `.debug-panel` | Scene list; each item holds a button that starts fresh at that scene | Inside the debug-panel; one item per scene matching the search, in script order |
+| `debug-panel-scene-graph` | `button` in `.debug-panel` | Opens the scene graph dialog | Always inside the debug-panel, above the Scenes heading |
+| `debug-panel-scenes` | `ul` in `.debug-panel` | Scene list; each item holds a button that goes to that scene, keeping the flags | Inside the debug-panel; one item per scene matching the search, in script order |
 | `debug-panel-prompts` | `ul` in `.debug-panel` | Open prompts with radius and distance | Inside the debug-panel; shows "None" when empty |
 | `debug-panel-prompt-mode` | `select` in `.debug-panel` | Switches the prompt packing mode between cell mode and natural mode; the prompts listed at that moment are placed again | Inside the debug-panel; cell mode until changed, and the choice lasts until the page is reloaded |
 | `debug-panel-timing` | `p` in `.debug-panel` | Current timing span: kind, time left, characters left | Inside the debug-panel; shows "None" when no span is running |
 | `debug-panel-flags` | `ul` in `.debug-panel` | Flags, each with a checkbox | Inside the debug-panel; shows "None" when there are no flags |
 | `debug-panel-runtime-warnings` | `ul` in `.debug-panel` | Warnings raised while playing | Inside the debug-panel; shows "None" when empty |
 | `debug-panel-load-warnings` | `ul` in `.debug-panel` | Warnings from loading the script | Inside the debug-panel; shows "None" when empty |
-| `scene-select` | `dialog#scene-select` | The scene select dialog, over the game | Open (modal) from the menu's Scene select button until Escape, the close button or a choice closes it |
-| `scene-select-close` | `button` in `.scene-select` | Closes the scene select dialog | Always inside the dialog |
+| `scene-select` | `dialog#scene-select` | The scene graph dialog, over the game; display-only, no box responds to a click or key | Open (modal) from the debug panel's Scene graph button until Escape or the close button closes it |
+| `scene-select-close` | `button` in `.scene-select` | Closes the scene graph dialog | Always inside the dialog |
 | `scene-select-graph` | `div` in `.scene-select` | Holds the graph Mermaid draws (an `svg`); shows a short message while Mermaid loads or if it fails | Always inside the dialog; redrawn each time the dialog opens |
 | `node` | `g` in the graph `svg` | One box: a scene, or the start box for the top of the script. Set by Mermaid, which also adds its own classes and styles inside the drawing | One per box; clicking it (or Enter or Space on it) starts fresh there |
 | `scene-graph-current` | `g.node` | The box of the scene the player was in when the dialog opened (the start box before the first scene) | One box per drawing |
@@ -93,6 +93,6 @@ The scene select graph is an `svg` drawn by the vendored Mermaid copy, which put
 | `speed` | `input type="range"` | Text duration slider | Inside the options panel; its label is `for="speed"` |
 | `debug-panel-toggle` | `input type="checkbox"` | debug panel checkbox | Inside the options panel; its label is `for="debug-panel-toggle"` |
 | `debug-panel` | `aside` | The debug panel (also `.debug-panel`) | As `.debug-panel` |
-| `scene-select` | `dialog` | The scene select dialog (also `.scene-select`); target of the button's `aria-controls` | As `.scene-select` |
+| `scene-select` | `dialog` | The scene graph dialog (also `.scene-select`); target of the button's `aria-controls` | As `.scene-select` |
 | `errors` | `section` | The error screen (also `.error-screen`) | As `.error-screen` |
 | `pc-notice` | `p` | The PC notice (also `.pc-notice`) | As `.pc-notice` |

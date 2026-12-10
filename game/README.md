@@ -5,8 +5,8 @@ A browser text adventure engine. Plain HTML, CSS and JS modules: no build step, 
 - `story.adv`: the Script the page plays (see `docs/script-syntax.md` at the repo root). `?script=name` in the page's URL plays `name.adv` instead, and while `story.adv` doesn't exist the page falls back to `debug.adv`.
 - `debug.adv`: the debug room. Its first scene, `debug_start`, lists one prompt per feature scene, and each feature scene tests one feature, with every text a label saying what the player should see (expected times included). Every scene but the ending has a prompt back to `debug_start`. It loads with no warnings.
 - `engine/`: the engine, with no DOM. Its only public seam is `load()` in `engine/engine.js`. `engine/instructions.js` holds the instruction set and exports `INSTRUCTION_NAMES` (every instruction name) and `RESERVED` (those and `all`), for tools that must agree with the engine on the language.
-- `main.js`, `index.html`, `style.css`: the page. `mermaid-graph.js` turns the engine's scene graph into Mermaid text for the scene select dialog; the label of the box for the top of the script is `START_LABEL` in `main.js`.
-- `vendor/mermaid/`: a fixed copy of Mermaid, loaded by the page only when scene select first opens (see `docs/adr/0004-no-build-step-vendored-page-only-libraries.md`).
+- `main.js`, `index.html`, `style.css`: the page. `mermaid-graph.js` turns the engine's scene graph into Mermaid text for the scene graph dialog (display-only, opened from the debug panel); the label of the box for the top of the script is `START_LABEL` in `main.js`.
+- `vendor/mermaid/`: a fixed copy of Mermaid, loaded by the page only when the scene graph first opens (see `docs/adr/0004-no-build-step-vendored-page-only-libraries.md`).
 - `../tools/vscode-adv/`: the VS Code highlighter (see "Editor highlighting").
 - `test/`: engine tests, and tests of `mermaid-graph.js`.
 - `qa/`: the browser QA script for the page (see `docs/browser-qa.md`).
@@ -21,7 +21,7 @@ From this folder:
 node serve.js
 ```
 
-Then open http://localhost:8000/. Reload the page after editing the script. Opening `index.html` straight from disk does not work, because the page has to fetch the script. If the script has errors, the page lists them, each with its line, instead of the game. Warnings (things that are probably mistakes but might be intended) do not stop the game: the page logs them to the browser console, each with its line, and lists them in the debug panel (Options, "debug panel"), which also shows each open prompt's radius and distance, the pace in effect and the time left in a wait (or that the reveal is at a stop), runtime warnings, and a checkbox per flag.
+Then open http://localhost:8000/. Reload the page after editing the script. Opening `index.html` straight from disk does not work, because the page has to fetch the script. If the script has errors, the page lists them, each with its line, instead of the game. Warnings (things that are probably mistakes but might be intended) do not stop the game: the page logs them to the browser console, each with its line, and lists them in the debug panel (Options, "debug panel"), which opens the scene graph, goes to a scene keeping the flags as they are, and also shows each open prompt's radius and distance, the pace in effect and the time left in a wait (or that the reveal is at a stop), runtime warnings, and a checkbox per flag.
 
 Some checks only run once the script has no other errors, because they follow the flow of play through the whole script and mean little in a broken one: the flow checks (the reveal running off the end, unreachable text, a stop that may be stuck, and which stops are endings) and the neighbor checks between prompts that can be open at the same time (unreachable or shadowed prompts, typing one prompt straight through into another, kept input, shared ids). So fixing the errors shown can bring new ones to light: reload until the list is empty.
 

@@ -1,6 +1,6 @@
 # 01: Scene graph becomes display-only; going to a scene moves to the debug panel
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Category:** enhancement
 
@@ -40,14 +40,14 @@ The Options menu has a **Scene select** button that opens a modal dialog showing
 - `STYLING.md`'s class list, `game/README.md`'s page description, and browser QA follow the move.
 
 **Acceptance criteria:**
-- [ ] Engine test: set a flag, `goTo(scene)`, and the flag is still set; prose, prompts and input are cleared as before.
-- [ ] Engine test: a scene whose first instruction is a conditional jump on a flag takes the branch for a flag set before `goTo(scene)`.
-- [ ] Engine test: `goTo()` still sets every flag false.
-- [ ] The Options menu has no Scene select button; the debug panel opens the graph view.
-- [ ] Browser QA: clicking a box in the graph changes nothing (same scene, dialog still open); the current scene's box is marked; the close button and Escape close the dialog.
-- [ ] Browser QA: going to a scene from the debug panel's list keeps a flag toggled in the panel beforehand.
-- [ ] `STYLING.md`, `game/README.md` and the spec describe the new behavior; no doc still says the graph or the menu goes to a scene.
-- [ ] The gate in `game/README.md` passes. Tests use placeholder text only.
+- [x] Engine test: set a flag, `goTo(scene)`, and the flag is still set; prose, prompts and input are cleared as before.
+- [x] Engine test: a scene whose first instruction is a conditional jump on a flag takes the branch for a flag set before `goTo(scene)`.
+- [x] Engine test: `goTo()` still sets every flag false.
+- [x] The Options menu has no Scene select button; the debug panel opens the graph view.
+- [x] Browser QA: clicking a box in the graph changes nothing (same scene, dialog still open); the current scene's box is marked; the close button and Escape close the dialog.
+- [x] Browser QA: going to a scene from the debug panel's list keeps a flag toggled in the panel beforehand.
+- [x] `STYLING.md`, `game/README.md` and the spec describe the new behavior; no doc still says the graph or the menu goes to a scene.
+- [x] The gate in `game/README.md` passes. Tests use placeholder text only.
 
 **Out of scope:**
 - The player-side scene select built on the run's history (`.scratch/player-scene-select/`).

@@ -32,6 +32,7 @@ const PLACEHOLDER_SCRIPT = `
 rate 1000000000c
 scene scene_a title=[Scene A]
 [Lorem A.]
+jump scene_b if=flag_1
 prompt go_b [item one] scene_b
 stop
 
@@ -296,19 +297,36 @@ await until(async () => (await proseText()) === 'Lorem A.', 'Restart to show the
       await until(async () => (await proseText()) === 'Lorem B.', 'a scene button to jump there');
     });
 
-    await check('scene select opens its graph dialog', async () => {
+    await check('the scene graph opens from the debug panel and is display-only', async () => {
       await reload();
       await openOptions();
-      await page(`document.querySelector('.menu-scene-select').click()`);
+      assert(await page(`!document.querySelector('.menu-scene-select')`), 'the menu still has a scene select button');
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      const before = await proseText();
+      await page(`document.querySelector('.debug-panel-scene-graph').click()`);
       assert(await page(`document.getElementById('scene-select').open`), 'the dialog did not open');
       await until(() => page(`document.querySelectorAll('.scene-select-graph svg g.node').length >= 3`), 'the graph to draw', 15000);
+      assert(await page(`document.querySelectorAll('.scene-select-graph g.node.scene-graph-current').length === 1`), 'the current scene is not marked once');
+      assert(await page(`!document.querySelector('.scene-select-graph g.node[tabindex], .scene-select-graph g.node[role]')`), 'a box is in the tab order or a button');
       await page(`[...document.querySelectorAll('.scene-select-graph g.node')].find((n) => n.textContent.includes('Scene B')).dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-      await until(() => page(`!document.getElementById('scene-select').open`), 'choosing a box to close the dialog');
-      await until(async () => (await proseText()) === 'Lorem B.', 'the chosen scene to start');
-      // The close button closes it too.
-      await page(`document.querySelector('.menu-scene-select').click()`);
+      assert(await page(`document.getElementById('scene-select').open`), 'clicking a box closed the dialog');
+      assert((await proseText()) === before, 'clicking a box changed the scene');
       await page(`document.querySelector('.scene-select-close').click()`);
       assert(await page(`!document.getElementById('scene-select').open`), 'the close button did not close the dialog');
+      await page(`document.querySelector('.debug-panel-scene-graph').click()`);
+      await page(`document.getElementById('scene-select').dispatchEvent(new Event('cancel', { cancelable: true })); document.getElementById('scene-select').close()`);
+      assert(await page(`!document.getElementById('scene-select').open`), 'the dialog did not close');
+    });
+
+    await check('going to a scene from the debug panel keeps a flag toggled beforehand', async () => {
+      await reload();
+      await openOptions();
+      await page(`document.getElementById('debug-panel-toggle').click()`);
+      const boxes = `document.querySelectorAll('.debug-panel-flags input[type=checkbox]')`;
+      assert(await page(`${boxes}.length > 0`), 'the debug room has no flag checkbox');
+      await page(`(() => { const b = ${boxes}[0]; b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await page(`[...document.querySelectorAll('.debug-panel-scenes button')].find((b) => b.textContent === 'Scene B').click()`);
+      assert(await page(`${boxes}[0].checked`), 'the flag was cleared by going to a scene');
     });
 
     await check('the timing readout shows the pace, the time left in a wait, and a stop', async () => {

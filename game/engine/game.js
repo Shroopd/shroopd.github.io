@@ -131,9 +131,10 @@ export class Game {
   }
 
   // Starts fresh at a scene, or at the top of the script when called with no
-  // argument (restart; the top may come before any scene): all flags false,
-  // prose cleared, no prompts open, empty input, no pending time, the opening pace
-  // (none for a restart).
+  // argument (restart; the top may come before any scene): prose cleared, no
+  // prompts open, empty input, no pending time, the opening pace (none for a
+  // restart). A go-to into a scene keeps every flag as it is (the debug panel
+  // sets flags first); a restart sets all flags false.
   goTo(scene) {
     let index = 0;
     if (scene !== undefined) {
@@ -141,7 +142,7 @@ export class Game {
       if (index === undefined) throw new RangeError(`Unknown scene "${scene}"`);
     }
     this.#clearMarks();
-    for (const name of this.#flags.keys()) this.#flags.set(name, false);
+    if (scene === undefined) for (const name of this.#flags.keys()) this.#flags.set(name, false);
     this.#prose = '';
     this.#input = '';
     this.#open = [];

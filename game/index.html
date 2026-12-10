@@ -24,7 +24,6 @@
     <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu-panel">Options</button>
     <div id="menu-panel" class="menu-panel" hidden>
       <button type="button" class="menu-restart">Restart</button>
-      <button type="button" class="menu-scene-select" aria-haspopup="dialog" aria-controls="scene-select">Scene select</button>
       <div class="menu-speed">
         <label for="speed">Text duration</label>
         <input id="speed" type="range" min="0.25" max="8" step="0.25" value="1">
@@ -52,12 +51,13 @@
     <ul class="debug-panel-runtime-warnings"></ul>
     <h2 class="debug-panel-heading">Load warnings</h2>
     <ul class="debug-panel-load-warnings"></ul>
+    <button type="button" class="debug-panel-scene-graph" aria-haspopup="dialog" aria-controls="scene-select">Scene graph</button>
     <h2 class="debug-panel-heading">Scenes</h2>
     <input class="debug-panel-scene-search" type="search" aria-label="Search scenes"
            autocomplete="off" spellcheck="false">
     <ul class="debug-panel-scenes"></ul>
   </aside>
-  <dialog id="scene-select" class="scene-select" aria-label="Scene select">
+  <dialog id="scene-select" class="scene-select" aria-label="Scene graph">
     <button type="button" class="scene-select-close">Close</button>
     <div class="scene-select-graph"></div>
   </dialog>

@@ -144,16 +144,17 @@ function setUpMenu(game) {
   });
 }
 
-// Scene select is a modal dialog over the game, showing the engine's scene
-// graph drawn by Mermaid. The graph is rebuilt from the script each time it
-// opens. Escape (the dialog's own cancel) or the close button closes it,
+// The scene graph is a modal dialog over the game, opened from the debug
+// panel, showing the engine's scene graph drawn by Mermaid. It is for looking
+// at only: no box responds to a click or key. The graph is rebuilt from the
+// script each time it opens. Escape (the dialog's own cancel) or the close button closes it,
 // closing returns focus to the input, and its keystrokes stay in it.
 function setUpSceneSelect(game) {
   const graphEl = sceneSelectEl.querySelector('.scene-select-graph');
   for (const type of ['keydown', 'keyup', 'keypress']) {
     sceneSelectEl.addEventListener(type, (e) => e.stopPropagation());
   }
-  menuEl.querySelector('.menu-scene-select').addEventListener('click', () => {
+  debugPanelEl.querySelector('.debug-panel-scene-graph').addEventListener('click', () => {
     sceneSelectEl.showModal();
     drawSceneGraph(game, graphEl);
   });
@@ -206,20 +207,6 @@ async function drawSceneGraph(game, graphEl) {
     if (!sceneOf.has(id)) continue;
     const scene = sceneOf.get(id);
     if (scene === current) el.classList.add('scene-graph-current');
-    el.setAttribute('tabindex', '0');
-    el.setAttribute('role', 'button');
-    const choose = () => {
-      game.goTo(scene ?? undefined);
-      draw(game);
-      sceneSelectEl.close();
-    };
-    el.addEventListener('click', choose);
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        choose();
-      }
-    });
   }
 }
 

@@ -24,7 +24,8 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 2. Typing a prompt's text moves to its destination scene.
 3. Options opens and closes its panel; the speed slider updates its readout; Restart returns to the top.
 4. The debug panel (Options, "Debug panel") shows the scene list, search narrows it, and a scene button jumps there.
-5. Scene select opens its graph dialog, a box jumps to its scene, and Close closes the dialog.
+5. The debug panel opens the scene graph dialog; a click on a box changes nothing, the current scene is marked, and Close closes the dialog. The Options menu has no Scene select button.
+5a. Going to a scene from the debug panel keeps a flag toggled beforehand.
 6. Wrapped transcript text gives up empty prompt rows (one long line that wraps over many screen lines).
 7. In a 1600px-wide window, the speed slider keeps its left edge as the slider moves between its lowest, a middle and its highest value.
 8. The debug panel's timing readout shows the pace, the time left in a wait, and that the reveal is at a stop.
@@ -36,13 +37,13 @@ From `game/`: `node serve.js`, then open http://localhost:8000/ (see `game/READM
 
 ## Stories left to this checklist (by hand or by an agent with a browser tool)
 
-- Escape closes scene select; focus returns to the input after closing.
+- Escape closes the scene graph; focus returns to the input after closing.
 - The current scene's box is highlighted in the graph (`scene-graph-current`).
-- Keystrokes typed in the menu, debug panel and scene select do not reach the game input.
+- Keystrokes typed in the menu, debug panel and scene graph do not reach the game input.
 - Prompt rows keep their place and column; opening, closing and hand-over marks animate (a transition on `prompt-chained` runs on the kept element); the highlight shows as input nears a prompt.
 - Debug panel readouts: prompt radius and distance, runtime and load warnings, flag checkboxes, prompt packing mode select.
 - At an ending (a stop with no prompts open, such as `close all stop`) the input row is hidden and the menu still works.
-- An ending's scene is drawn as a rounded box in scene select.
+- An ending's scene is drawn as a rounded box in the scene graph.
 - Scrolling: the transcript follows new text, stays put when scrolled up, and snaps back on a keystroke.
 - The PC notice shows on a narrow screen.
 - Script errors: a script with a load error shows the error screen with line numbers (needs a broken script; the QA script only serves a good one).
