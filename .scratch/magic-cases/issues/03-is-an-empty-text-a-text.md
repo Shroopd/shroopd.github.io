@@ -1,15 +1,14 @@
-# 03: Decision: is an empty text `[]` a text?
+# 03: An empty text is not a text
 
-**Status:** needs-triage
+**What to build:** A text with no characters (`[]`) counts as no text at all at load time, as it already does in play. It no longer ends a scene's or procedure's **entrance**, and it no longer ends the walk that finds the **opening pace**. A text of only spaces (`[ ]`) has a character, so it is still a text everywhere.
 
-**Blocked by:** 01 (after it, the change is one field in the table)
+**Blocked by:** 01 (after it, the change is one field in the table of instruction facts)
 
-**The exception:** in play, an empty text is skipped: no gap, no time (`#stepFrom` in `game/engine/game.js`, ~537). At load time it still counts as a text:
+**Status:** ready-for-agent
 
-- It ends a scene's **entrance** (`ENTRANCE_END` in `program.js`), so a chain into a prompt opened after the `[]` is a load error.
-- It ends the walk for the **opening pace** (`openingPaceOf`), so settings after it are not part of `goTo`'s starting pace.
+**Category:** enhancement
 
-`docs/script-syntax.md` says both end at "the first text" and at where the game "first reveals anything". An empty text reveals nothing, so the docs don't settle it.
+**Background:** in play, an empty text is skipped with no gap and no time. At load time it still ended the entrance and the opening-pace walk. `GLOSSARY.md` ("Entrance") now states the decided rule.
 
 **Reproduction** (`.repro/magic-cases.mjs`):
 
@@ -18,19 +17,22 @@ scene a [lorem] prompt p1 [aa] b chain=p2
 scene b [] prompt p2 [bb] a
 stop
 ```
-gives `chain=p2: "p2" does not open in the entrance of b`; without the `[]` it loads.
+gave `chain=p2: "p2" does not open in the entrance of b`. Without the `[]` it loads.
 
 ```
 ratedef c /./s
 [] mate 5c
 scene a [abc] stop
 ```
-`goTo('a')` starts with mate unset; without the `[]` it starts with mate 5.
+`goTo('a')` started with mate unset. Without the `[]` it starts with mate 5.
 
-**Options:**
-- **A (recommended): an empty text is not a text anywhere.** The entrance and opening-pace walks skip it, as play does. Both examples above then behave as if the `[]` weren't there.
-- **B: an empty text is a text everywhere.** Play spends the next character's gap at the `[]` instead of skipping it. Instructions between the `[]` and the next character then act after that gap.
-- **C: keep the split** and document it in `docs/script-syntax.md` and the GLOSSARY "Entrance" and "Pace" entries.
+- [ ] Both reproductions behave exactly as they do without the `[]`: the first loads with no error, and the second starts `goTo('a')` with mate 5.
+- [ ] A text of one space (`[ ]`) still ends an entrance and the opening-pace walk. A test pins this.
+- [ ] Tests in the entrance (chain) and opening-pace test files cover `[]`, through `load()` and the game's public methods, with placeholder text.
+- [ ] `docs/script-syntax.md` says that "the first text" for entrances and the opening pace means a text with at least one character.
+- [ ] Play behaviour for `[]` is unchanged.
+- [ ] `.repro/magic-cases.mjs` output for ticket 03 is updated to the new expectation.
 
-- [ ] Owner picks A, B or C.
-- [ ] Tests in the entrance and opening-pace test files cover `[]`.
+## Comments
+
+**Decision (2026-12-09, owner, during triage):** option A. An empty text means zero characters, and it is not a text anywhere. A text of only spaces stays a text.

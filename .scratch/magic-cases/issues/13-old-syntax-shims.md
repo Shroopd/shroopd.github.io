@@ -1,21 +1,28 @@
-# 13: Decision: old-syntax compatibility shims
+# 13: Remove the old-syntax shims
 
-**Status:** needs-triage
+**What to build:** The parser stops recognising old syntax just to reject it with a tailored message. Old syntax then gets the general error for an unknown word or setting, with its line.
 
-**Blocked by:** none
+**Blocked by:** None (can start immediately)
 
-The parser still recognises old syntax only to reject it with a helpful message. Each one is a special case the general rule ("an unknown word or setting is an error") would cover with a plainer message. Keep them while old scripts are still around; drop them once none are.
+**Status:** ready-for-agent
 
-- `snapstop` (`game/engine/instructions.js` ~165) and the `snap=` setting (~143).
-- The `MIGRATION` hints for the old units `c`, `l`, `t` (`game/engine/program.js` ~248).
-- The seconds-per-gap message (`game/engine/parse.js` ~175).
-- `Reader.time` (`parse.js` ~140) still accepts the old `c` unit only so `wait` can reject it (`instructions.js` ~92). Its messages still say "like 20c or 0.05s" and "c (characters per second)".
+**Category:** enhancement
 
-Covered by `test/migration.test.js` and parts of `test/load-errors.test.js`.
+The shims to remove:
 
-**Options:**
-- **A:** keep all of them for now; recheck once `story.adv` has no old syntax.
-- **B:** remove them, and the tests that cover them. Old syntax then gets the general unknown-word error.
-- **C:** remove only the `c` in `Reader.time`, so time accepts only `s`. `wait 2c` then gets the general error, and `load-errors.test.js` (~118) is updated.
+- `snapstop`, and the `snap=` setting.
+- The migration hints for the old units `c`, `l`, `t`.
+- The seconds-per-gap message.
+- Time values accepting the old `c` unit only so `wait` can reject it. Time values then accept only `s`, and the messages stop mentioning `c` ("like 20c or 0.05s", "c (characters per second)").
 
-- [ ] Owner picks A, B or C.
+**Must keep working:** a unit the author declares is unrelated to the old built-in units. `story.adv` declares `ratedef c` and uses `mate 30c`; that has to load and behave exactly as before.
+
+- [ ] Each shim above is gone, and each old form now loads with the general error and its line. A test pins one example of each.
+- [ ] A test declares a unit named `c` (and one named `l`) and uses it in a pace setting; it loads and paces as declared.
+- [ ] The migration tests and the parts of the load-error tests that covered the tailored messages are removed or updated, and named in the report.
+- [ ] `game/story.adv` and `debug.adv` still load with no new errors.
+- [ ] No doc or comment still mentions the removed forms as accepted or as giving a tailored message.
+
+## Comments
+
+**Decision (2026-12-09, owner, during triage):** option B, remove all of them, plus a test that a declared unit named `c` still works.

@@ -1,21 +1,24 @@
-# 05: Decision: skip and snap met inside a step drop the owed gap
+# 05: Skip and snap keep the owed gap
 
-**Status:** needs-triage
+**What to build:** A skip or snap neither spends nor cancels a gap that is owed: the next character revealed after it still waits for its gap. This holds the same whether the skip or snap is met inside a step or by the main loop right after a jump.
 
 **Blocked by:** 02
 
-**The disagreement:** `skip`/`slip`/`snap`/`slap` are handled in two places in `game/engine/game.js`:
+**Status:** ready-for-agent
 
-- In the main loop `#run` (~283-297), `skip` and `snap` leave "a gap is owed" (`#gapDue`) as it was.
-- In the step branch of `#fastForward` (~645-657), all four set it to false.
+**Category:** bug
 
-So `[A] skip s land s [B]` shows B with no gap when the skip is reached inside a step, but with its gap when it is reached right after a jump. `docs/script-syntax.md` (~line 47) says only that "No gap is spent where the skip sits".
+**Background:** skip/slip/snap/slap were handled in two places in the game. The main loop left "a gap is owed" as it was at a skip or snap. The step branch of the fast-forward set it to false for all four. So `[A] skip s land s [B]` showed B with no gap when the skip was reached inside a step, but with its gap when reached right after a jump.
 
-The step branch also builds a fake op (`slap` becomes `snap`, `slip` becomes `skip`) before calling `#commandFastForward`. That function only checks snap-vs-skip, so passing the real op does the same.
+The step branch also built a substitute op (`slap` became `snap`, `slip` became `skip`) before calling the command fast-forward, which only checks snap-versus-skip. Passing the real op does the same.
 
-**Options:**
-- **A (recommended): one rule.** The step branch returns and lets `#run` handle all four kinds, as it already does for slip/slap with a gap to spend. B then keeps its gap in both cases.
-- **B: the gap is always dropped at a skip/snap.** Change `#run` to match the step branch, and document it.
+`GLOSSARY.md` ("Fast-forward") now states the decided rule.
 
-- [ ] Owner picks A or B; the doc line states the rule for both routes.
-- [ ] A test reaches the same skip both ways and expects the same gap.
+- [ ] The step branch returns and lets the main loop handle all four kinds, as it already does for slip/slap with a gap to spend. The substitute op is gone.
+- [ ] A test reaches the same `skip s … land s` once inside a step and once right after a jump, and expects the same gap before the next character both times. A second test does the same for `snap`.
+- [ ] The line in `docs/script-syntax.md` about where a skip sits states the rule for both routes: no gap is spent at the skip, and the gap owed is still waited before the next character.
+- [ ] Every existing test passes, or any test that relied on the dropped gap is updated and named in the report.
+
+## Comments
+
+**Decision (2026-12-09, owner, during triage):** option A, one rule. The owed gap is kept in both cases.

@@ -109,7 +109,7 @@ A gap of a set length written into live text, replacing whatever the pace would 
 _Avoid_: Pause, hold, sleep, delay
 
 **Fast-forward**:
-The clock catching up to a stopping point, so the live text up to it is revealed at once rather than dropped. It is a skip or a snap, and either can be late: a late one spends the gap where it sits at the pace first. Either leaves the pace as it was, apart from pace changes it passes. A fast-forward can never pass a stop, since a stop never ends, and a jump that is taken ends it early. A fast-forward the script asks for runs to its stopping point, called its landing.
+The clock catching up to a stopping point, so the live text up to it is revealed at once rather than dropped. It is a skip or a snap, and either can be late: a late one spends the gap where it sits at the pace first, and one that is not late neither spends nor cancels that gap, so the next character revealed still waits for it. Either leaves the pace as it was, apart from pace changes it passes. A fast-forward can never pass a stop, since a stop never ends, and a jump that is taken ends it early. A fast-forward the script asks for runs to its stopping point, called its landing.
 _Avoid_: Flush, auto-complete
 
 **Skip**:
@@ -129,7 +129,7 @@ A prompt's naming of the prompt that takes over its place in the prompt list whe
 _Avoid_: Bridge, reopen, link
 
 **Entrance**:
-The instructions at the very start of a scene or procedure that take no time, up to its first text, wait, stop, jump, call or next scene. A chained prompt must open in the entrance of the matched prompt's destination.
+The instructions at the very start of a scene or procedure that take no time, up to its first text with at least one character, wait, stop, fast-forward instruction, jump, call, return, or next scene or procedure. An empty text is no text at all, here as in play. A chained prompt must open in the entrance of the matched prompt's destination.
 _Avoid_: Entry, leading run, scene head, opening, threshold
 
 ### State

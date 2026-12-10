@@ -1,16 +1,21 @@
-# 09: Decision: the closeothers pre-scan in the flow analysis
+# 09: Only a reachable match puts a scene in play
 
-**Status:** needs-triage
+**What to build:** The flow analysis adds a match's source at its destination, and marks the destination as in play, inside its one loop over reachable points, for every kind of match. The separate pre-scan of every prompt (reachable or not) and the special `continue` for `closeothers` matches go.
 
 **Blocked by:** 02
 
-**The exception:** in `game/engine/flow.js` (~78-84, ~104, ~111), a match with `closeothers` on that goes to a scene `continue`s past the general rule ("a match adds a source at its destination"). It relies on scene sources seeded beforehand by a separate scan of every prompt, reachable or not (`startsInPlay`).
+**Status:** ready-for-agent
 
-**If folded into the one loop:** the result is the same for every reachable prompt, since the source key is deduplicated. The only difference: a scene targeted *only* by an unreachable `closeothers` prompt would stop counting as "in play". Scene select has since been removed (`.scratch/scene-graph-display-only/`), so check first whether "select-only" points still mean anything. If they don't, this difference is moot and the pre-scan can go.
+**Category:** enhancement
 
-**Options:**
-- **A (recommended if the check above shows no visible change):** add the source and the `startsInPlay` entry in the one loop for all targets, and drop the pre-scan and the `continue`.
-- **B:** keep it, and expand the comment at `flow.js` ~25-29 to say why.
+**Background:** a match with `closeothers` on that goes to a scene skipped the general rule ("a match adds a source at its destination") and relied on sources seeded beforehand by a scan of every prompt. For every reachable prompt the result is the same, since sources are deduplicated.
 
-- [ ] Owner picks A or B after the check.
+**The one visible change, accepted by the owner:** a scene reached *only* by an unreachable `closeothers` prompt no longer counts as in play. It becomes select-only, meaning only the debug panel's scene list can reach it. Scene select still exists there, so select-only points still matter: the neighbor checks prefer findings at points actually in play over select-only ones.
+
+- [ ] The pre-scan and the `continue` are gone. The comment above the flow analysis that explains select-only points still reads correctly.
+- [ ] A test with a scene reached only by an unreachable `closeothers` prompt shows that scene's points are now select-only.
 - [ ] Every existing test passes; `debug.adv` loads clean.
+
+## Comments
+
+**Decision (2026-12-09, owner, during triage):** option A, even though it makes the one change above. Only a reachable match puts a scene in play.

@@ -21,3 +21,7 @@ We chose this because shifting prompts must not move on screen, and nothing else
 - A hand-over shows neither the closing nor the opening mark, but its own mark (`prompt-chained`), which the default styling leaves plain.
 - The reservation follows `chain=` forward only. Prompts that chain to each other in a loop are grouped, so working out each prompt's reservation is linear in prompts plus `chain=` edges.
 - If a reopened prompt still does not fit its place at runtime, it keeps the place, overflows, and records a runtime warning, since this means the static check missed a case.
+
+## Notes
+
+- **2026-12-09:** The list of ops that end an entrance above is out of date. The engine's list is canonical: an entrance also ends at every fast-forward instruction (skip, slip, snap, slap), at `call` and `return`, and at the next procedure as well as the next scene. A text with no characters does not end it, matching play, which skips an empty text. See the GLOSSARY entry "Entrance" and `.scratch/magic-cases/issues/08-undocumented-exceptions.md`.
